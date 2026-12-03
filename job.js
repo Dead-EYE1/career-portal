@@ -326,6 +326,10 @@ window.copyJobLink = function (uid, btnElement) {
 };
 
 
+const isLocalStatic = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' || window.location.protocol === 'file:';
+const getMocktestHref = () => isLocalStatic ? '/mock-test/mocktest.html' : '/mocktest';
+const getJobHref = (uid) => isLocalStatic ? `/job.html?id=${uid}` : `/post/${uid}`;
+
 function generatePostHTML(data) {
   if (!data || data.length === 0) {
     return `
@@ -358,7 +362,7 @@ function generatePostHTML(data) {
       </div>
       
       <div class="compact-card-footer">
-        <a href="/post/${item.uid}" class="view-details-btn compact-btn">👁️ View Details</a>
+        <a href="${getJobHref(item.uid)}" class="view-details-btn compact-btn">👁️ View Details</a>
         
         <div class="compact-share-actions">
           <button type="button" class="icon-btn whatsapp" onclick="event.stopPropagation(); shareOnWhatsApp('${item.uid}')" aria-label="Share on WhatsApp">
@@ -367,7 +371,7 @@ function generatePostHTML(data) {
           <button type="button" class="icon-btn copy" onclick="event.stopPropagation(); copyJobLink('${item.uid}', this)" aria-label="Copy Link">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
           </button>
-          <a href="/mocktest" class="icon-btn mocktest" aria-label="Take NJU Mock Test" title="Take NJU Mock Test" onclick="event.stopPropagation()">
+          <a href="${getMocktestHref()}" class="icon-btn mocktest" aria-label="Take NJU Mock Test" title="Take NJU Mock Test" onclick="event.stopPropagation()">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
           </a>
         </div>
@@ -505,7 +509,7 @@ window.handleSearchResultClick = function (uid) {
   if (overlay) overlay.classList.remove("active");
 
   // Navigate to the job details page
-  window.location.href = `/post/${uid}`;
+  window.location.href = getJobHref(uid);
 };
 
 // ---- HAMBURGER MENU / TOGGLE ----

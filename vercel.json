@@ -62,35 +62,15 @@
     {
       "source": "/((?!.*\\.(?:css|js|svg|png|jpg|jpeg|gif|json|ico|txt|xml)$).*)",
       "has": [{ "type": "host", "value": "mocktest.newjobupdates.in" }],
-      "destination": "/mock-test/mocktest.html"
+      "destination": "/mock-test/mocktest"
     },
     {
       "source": "/mocktest",
-      "destination": "/mock-test/mocktest.html"
+      "destination": "/mock-test/mocktest"
     },
     {
       "source": "/mocktest/",
-      "destination": "/mock-test/mocktest.html"
-    },
-    {
-      "source": "/mocktest.html",
-      "destination": "/mock-test/mocktest.html"
-    },
-    {
-      "source": "/mock-test",
-      "destination": "/mock-test/mocktest.html"
-    },
-    {
-      "source": "/mock-test/",
-      "destination": "/mock-test/mocktest.html"
-    },
-    {
-      "source": "/mock-test/mocktest",
-      "destination": "/mock-test/mocktest.html"
-    },
-    {
-      "source": "/mock-test/mocktest.html",
-      "destination": "/mock-test/mocktest.html"
+      "destination": "/mock-test/mocktest"
     },
     {
       "source": "/mocktest.css",
@@ -102,35 +82,11 @@
     },
     {
       "source": "/post/(.*)",
-      "destination": "/job.html?id=$1"
-    },
-    {
-      "source": "/job.html",
-      "destination": "/job.html"
-    },
-    {
-      "source": "/archived-jobs",
-      "destination": "/index.html"
-    },
-    {
-      "source": "/archived-jobs.html",
-      "destination": "/index.html"
-    },
-    {
-      "source": "/job.css",
-      "destination": "/job.css"
-    },
-    {
-      "source": "/job.js",
-      "destination": "/job.js"
+      "destination": "/job?id=$1"
     },
     {
       "source": "/style.css",
       "destination": "/job.css"
-    },
-    {
-      "source": "/theme-light.css",
-      "destination": "/theme-light.css"
     },
     {
       "source": "/script.js",
@@ -149,10 +105,6 @@
       "destination": "/job.js"
     },
     {
-      "source": "/firebase.js",
-      "destination": "/firebase.js"
-    },
-    {
       "source": "/firebase-service.js",
       "destination": "/firebase.js"
     },
@@ -162,23 +114,11 @@
     },
     {
       "source": "/NJ-Hub",
-      "destination": "/index.html"
-    },
-    {
-      "source": "/NJ-Hub.html",
-      "destination": "/index.html"
-    },
-    {
-      "source": "/index.html",
-      "destination": "/index.html"
+      "destination": "/"
     },
     {
       "source": "/index",
-      "destination": "/index.html"
-    },
-    {
-      "source": "/",
-      "destination": "/index.html"
+      "destination": "/"
     }
   ]
 }
