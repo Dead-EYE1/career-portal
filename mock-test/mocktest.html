@@ -6,9 +6,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>NJU Test by NJ Hub — Free Online Mock Test Series | New Job Updates</title>
   <meta name="description"
-    content="Practice free online mock tests on NJU Test by NJ Hub (www.newjobupdates.in) for SSC (CGL, CHSL, MTS, GD), UPSC, Assam Police, ADRE Grade 3 &amp; 4, APSC, Banking &amp; Railways with real exam timers and negative marking." />
+    content="Practice free online mock tests on NJU Test by NJ Hub (www.newjobupdates.in) for RRB Clerk, RRB PO, IBPS PO, IBPS Clerk, SBI PO, SBI Clerk, RBI, RRB NTPC, RRB Group D, SSC (CGL, CHSL, MTS, GD), UPSC, Assam Police, ADRE &amp; APSC with real exam timers and negative marking." />
   <meta name="keywords"
-    content="NJ Hub, NJ Hub Mock Test, NJU Test, nju test, NJ Test, free mock test, ssc mock test, adre mock test, assam police mock test, upsc mock test, Free Mock Test Series, newjobupdates" />
+    content="NJ Hub, NJU Test, RRB Clerk free mock test, IBPS RRB Clerk mock test, IBPS PO mock test, SBI PO mock test, banking free mock test, RRB NTPC mock test, RRB Group D mock test, SSC CGL mock test, ADRE mock test, Assam Police mock test, free online mock test" />
   <meta name="robots" content="index, follow, max-image-preview:large" />
   <link rel="canonical" href="https://www.newjobupdates.in/mocktest" />
 
@@ -76,7 +76,7 @@
   <noscript>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
   </noscript>
-  <link rel="stylesheet" href="/mock-test/mocktest.css?v=45" />
+  <link rel="stylesheet" href="/mock-test/mocktest.css?v=46" />
   <link rel="stylesheet" href="/mock-test/theme-light.css?v=45" />
   <script>
     (function () {
@@ -340,6 +340,24 @@
     </div>
 
 
+    <!-- Search Free Mock Tests -->
+    <div class="mocktest-search-wrap" id="mocktest-search-wrap">
+      <div class="mocktest-search-input-row">
+        <svg class="mocktest-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input type="search" id="mocktest-search-input" class="mocktest-search-input"
+          placeholder="Search free mock test (e.g. RRB Clerk, IBPS PO, SBI PO, RRB NTPC, SSC CGL, Assam Police)..."
+          aria-label="Search free mock tests by exam or department" autocomplete="off" />
+        <button type="button" id="mocktest-search-clear" class="mocktest-search-clear hidden"
+          aria-label="Clear search">✕</button>
+      </div>
+      <div id="mocktest-search-results" class="mocktest-search-results hidden" role="listbox"
+        aria-label="Matching mock tests"></div>
+    </div>
+
     <!-- Category Dashboard -->
     <div class="category-section">
       <label class="category-label">Select Exam Category</label>
@@ -433,6 +451,25 @@
 
     </div>
 
+    <div class="seo-mocktest-directory" aria-label="Popular Free Mock Tests by Department">
+      <h2 class="seo-directory-title">Popular Department &amp; Exam Free Mock Tests</h2>
+      <div class="seo-dept-links">
+        <a href="/mocktest?exam=banking&amp;sub=rrb_clerk" class="seo-dept-link" data-exam="banking" data-sub="rrb_clerk">RRB Clerk Free Mock Test</a>
+        <a href="/mocktest?exam=banking&amp;sub=rrb_po" class="seo-dept-link" data-exam="banking" data-sub="rrb_po">RRB PO Free Mock Test</a>
+        <a href="/mocktest?exam=banking&amp;sub=ibps_po" class="seo-dept-link" data-exam="banking" data-sub="ibps_po">IBPS PO Free Mock Test</a>
+        <a href="/mocktest?exam=banking&amp;sub=ibps_clerk" class="seo-dept-link" data-exam="banking" data-sub="ibps_clerk">IBPS Clerk Free Mock Test</a>
+        <a href="/mocktest?exam=banking&amp;sub=sbi_po" class="seo-dept-link" data-exam="banking" data-sub="sbi_po">SBI PO Free Mock Test</a>
+        <a href="/mocktest?exam=banking&amp;sub=sbi_clerk" class="seo-dept-link" data-exam="banking" data-sub="sbi_clerk">SBI Clerk Free Mock Test</a>
+        <a href="/mocktest?exam=banking&amp;sub=subject_wise" class="seo-dept-link" data-exam="banking" data-sub="subject_wise">Banking Subject-Wise Test</a>
+        <a href="/mocktest?exam=railways&amp;sub=full_mock" class="seo-dept-link" data-exam="railways" data-sub="full_mock">RRB NTPC &amp; Group D Mock Test</a>
+        <a href="/mocktest?exam=ssc_cgl&amp;sub=full_mock" class="seo-dept-link" data-exam="ssc_cgl" data-sub="full_mock">SSC CGL Free Mock Test</a>
+        <a href="/mocktest?exam=ssc_gd&amp;sub=full_mock" class="seo-dept-link" data-exam="ssc_gd" data-sub="full_mock">SSC GD Free Mock Test</a>
+        <a href="/mocktest?exam=adre&amp;sub=full_mock" class="seo-dept-link" data-exam="adre" data-sub="full_mock">ADRE Grade 3 &amp; 4 Mock Test</a>
+        <a href="/mocktest?exam=assam_police&amp;sub=previous_year" class="seo-dept-link" data-exam="assam_police" data-sub="previous_year">Assam Police Mock Test</a>
+        <a href="/mocktest?exam=upsc&amp;sub=full_mock" class="seo-dept-link" data-exam="upsc" data-sub="full_mock">UPSC Free Mock Test</a>
+      </div>
+    </div>
+
   </div>
 
   <!-- ══════════════════════════════════════════════ -->
@@ -462,8 +499,8 @@
       <span class="exam-badge" id="sub-exam-badge">-</span>
     </div>
 
-    <h2 class="quiz-title">Select Test Type</h2>
-    <p class="quiz-desc">Choose a sub-category to begin your practice test. Instant results with detailed scoring.</p>
+    <h2 class="quiz-title" id="sub-screen-title">Select Test Type</h2>
+    <p class="quiz-desc" id="sub-screen-desc">Choose a sub-category to begin your practice test. Instant results with detailed scoring.</p>
 
     <!-- Info Chips moved to Sub-Category Screen -->
     <div class="info-chips sub-category-info-chips">
@@ -499,6 +536,20 @@
         −0.25 Wrong
       </span>
     </div>
+    <!-- Filter Sub-Categories -->
+    <div class="sub-filter-wrap hidden" id="sub-filter-wrap">
+      <div class="mocktest-search-input-row">
+        <svg class="mocktest-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+          stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"></circle>
+          <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+        </svg>
+        <input type="search" id="sub-search-input" class="mocktest-search-input"
+          placeholder="Filter tests (e.g. RRB Clerk, SBI PO, IBPS Clerk)..."
+          aria-label="Filter sub-categories" autocomplete="off" />
+      </div>
+    </div>
+
     <!-- Sub-Category Grid (dynamically populated by JS) -->
     <div class="sub-category-grid" id="sub-category-grid"></div>
 
@@ -896,7 +947,7 @@
   <!-- ══════════════════════════════════════════════ -->
   <!--  JAVASCRIPT (Firebase Firestore Integration)   -->
   <!-- ══════════════════════════════════════════════ -->
-  <script type="module" src="/mock-test/mocktest.js?v=45"></script>
+  <script type="module" src="/mock-test/mocktest.js?v=46"></script>
 </body>
 
 </html>

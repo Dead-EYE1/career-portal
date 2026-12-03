@@ -1682,9 +1682,32 @@ ${formatExplanation(explanationLangText)}</div>
         subExamBadge.textContent = categoryNames[category] || category.toUpperCase();
       }
 
+      const metaInfo = CATEGORY_META[category] || {
+        title: `${categoryNames[category] || category.toUpperCase()} Free Mock Tests`,
+        desc: `Practice free online ${categoryNames[category] || category.toUpperCase()} mock tests with real exam timers, negative marking, and instant detailed scoring.`
+      };
+      const subTitleEl = document.getElementById('sub-screen-title');
+      const subDescEl = document.getElementById('sub-screen-desc');
+      if (subTitleEl) {
+        subTitleEl.textContent = isStudyMode
+          ? `${categoryNames[category] || category.toUpperCase()} Study Mode`
+          : metaInfo.title;
+      }
+      if (subDescEl) {
+        subDescEl.textContent = isStudyMode
+          ? `Browse ${categoryNames[category] || category.toUpperCase()} practice questions with instant answers and explanations.`
+          : metaInfo.desc;
+      }
+      updatePageSeo(
+        `${metaInfo.title} | NJU Test by NJ Hub`,
+        metaInfo.desc
+      );
+
       startScreen.classList.add('hidden');
       if (subScreen) {
         subScreen.classList.remove('hidden');
+        const subSearchInput = document.getElementById('sub-search-input');
+        if (subSearchInput) subSearchInput.value = '';
         renderSubCategoryGrid(category);
       }
 
@@ -1766,8 +1789,77 @@ ${formatExplanation(explanationLangText)}</div>
       }
     }
 
+    const DEFAULT_PAGE_TITLE = 'NJU Test by NJ Hub — Free Online Mock Test Series | New Job Updates';
+    const DEFAULT_PAGE_DESC = 'Practice free online mock tests on NJU Test by NJ Hub (www.newjobupdates.in) for RRB Clerk, RRB PO, IBPS PO, IBPS Clerk, SBI PO, SBI Clerk, RBI, RRB NTPC, RRB Group D, SSC (CGL, CHSL, MTS, GD), UPSC, Assam Police, ADRE & APSC with real exam timers and negative marking.';
+
+    function updatePageSeo(title, desc) {
+      if (title) document.title = title;
+      const metaDesc = document.querySelector('meta[name="description"]');
+      if (metaDesc && desc) metaDesc.setAttribute('content', desc);
+    }
+
+    const CATEGORY_META = {
+      banking: {
+        title: 'Banking Free Mock Tests',
+        desc: 'Practice free online mock tests for RRB Clerk, RRB PO, IBPS PO, IBPS Clerk, IBPS SO, SBI PO, SBI Clerk, RBI Grade A/B & RBI Assistant. Instant results with detailed scoring.'
+      },
+      railways: {
+        title: 'Railways (RRB) Free Mock Tests',
+        desc: 'Practice free CBT mock tests for RRB NTPC, RRB Group D, RRB ALP, RRB Technician & Isolated Categories with real exam timing and negative marking.'
+      },
+      ssc_cgl: {
+        title: 'SSC CGL Free Mock Tests',
+        desc: 'Practice SSC Combined Graduate Level (CGL) Tier-I & Tier-II full mock tests, subject-wise quizzes, and previous year shift papers with instant scoring.'
+      },
+      ssc_chsl: {
+        title: 'SSC CHSL Free Mock Tests',
+        desc: 'Practice SSC Combined Higher Secondary Level (10+2) mock tests, sectional quizzes, and previous year papers with timer and negative marking.'
+      },
+      ssc_mts: {
+        title: 'SSC MTS & Havaldar Free Mock Tests',
+        desc: 'Practice SSC Multi-Tasking Staff (MTS) Session-I & Session-II free mock tests and previous year shift questions.'
+      },
+      ssc_cpo: {
+        title: 'SSC CPO Free Mock Tests',
+        desc: 'Practice SSC Sub-Inspector (CPO) Paper-I & Paper-II mock tests, speed boosters, and previous year question sets.'
+      },
+      ssc_gd: {
+        title: 'SSC GD Constable Free Mock Tests',
+        desc: 'Practice SSC GD Constable full-length mock tests and subject-wise practice sets in English, Hindi, Assamese & Bengali.'
+      },
+      upsc: {
+        title: 'UPSC Civil Services Free Mock Tests',
+        desc: 'Practice UPSC Prelims General Studies mock tests, subject-wise MCQs, and previous year papers with detailed analysis.'
+      },
+      agniveer: {
+        title: 'Agniveer Free Mock Tests',
+        desc: 'Practice Indian Army, Navy & Air Force Agniveer mock tests and subject-wise timed practice sets.'
+      },
+      adre: {
+        title: 'ADRE Grade 3 & 4 Free Mock Tests',
+        desc: 'Practice Assam Direct Recruitment (ADRE) Class III & IV mock tests covering Assam GK, Maths, Reasoning, and English.'
+      },
+      apsc_cce: {
+        title: 'APSC CCE Free Mock Tests',
+        desc: 'Practice Assam Public Service Commission (APSC) Prelims GS & CSAT mock tests with Assam-specific current affairs.'
+      },
+      assam_tet: {
+        title: 'Assam TET Free Mock Tests',
+        desc: 'Practice Assam Teacher Eligibility Test (LP & UP) Child Development, Pedagogy, English, Assamese, and Maths mock tests.'
+      },
+      assam_police: {
+        title: 'Assam Police (SI & Constable) Free Mock Tests',
+        desc: 'Practice Assam Police AB/UB Constable & Sub-Inspector full mock tests and previous year OMR papers with instant scoring.'
+      },
+      weekly_quiz: {
+        title: 'Weekly GK & Subject Practice Quizzes',
+        desc: 'Attempt 10-minute rapid weekly quizzes across General Knowledge, Maths, Reasoning, Hindi & English.'
+      }
+    };
+
     // ── Back Button Action ────────────────────────────────
     function goBackToCategories() {
+      updatePageSeo(DEFAULT_PAGE_TITLE, DEFAULT_PAGE_DESC);
       pushUrlState(null, null, null);
       initFromURL(true);
     }
@@ -1782,15 +1874,23 @@ ${formatExplanation(explanationLangText)}</div>
         { key: 'english',   icon: 'A',  name: 'English',     desc: 'English Language' }
       ],
       banking: [
-        { key: 'ibps_po', icon: '🏛️', name: 'IBPS PO', desc: 'Probationary Officers' },
-        { key: 'ibps_clerk', icon: '📝', name: 'IBPS Clerk', desc: 'Clerical Cadre' },
-        { key: 'ibps_so', icon: '👔', name: 'IBPS SO', desc: 'Specialist Officers' },
-        { key: 'ibps_rrb', icon: '🌾', name: 'IBPS RRB', desc: 'PO & Clerk in RRBs' },
-        { key: 'sbi_po', icon: '🏦', name: 'SBI PO', desc: 'Entry-level Officers' },
-        { key: 'sbi_clerk', icon: '📋', name: 'SBI Clerk', desc: 'Junior Associates' },
-        { key: 'rbi_grade_b', icon: '🪙', name: 'RBI Grade B', desc: 'Officer Recruitment' },
-        { key: 'rbi_assistant', icon: '💼', name: 'RBI Assistant', desc: 'Clerical Support' },
-        { key: 'other_banking', icon: '🏢', name: 'Other Banking', desc: 'NABARD, SIDBI, LIC, IDBI' }
+        { key: 'rrb_clerk',     icon: '🌾', name: 'RRB Clerk (IBPS RRB)',   desc: 'Office Assistant Free Mock Test', keywords: 'ibps rrb clerk office assistant gramin bank' },
+        { key: 'rrb_po',        icon: '🏦', name: 'RRB PO (IBPS RRB)',      desc: 'Officer Scale I, II & III Mock Test', keywords: 'ibps rrb po officer scale 1 2 3' },
+        { key: 'ibps_po',       icon: '🏛️', name: 'IBPS PO',                desc: 'Probationary Officers Free Mock Test', keywords: 'ibps po probationary officer' },
+        { key: 'ibps_clerk',    icon: '📝', name: 'IBPS Clerk',             desc: 'Clerical Cadre (CSA) Mock Test', keywords: 'ibps clerk csa clerical' },
+        { key: 'ibps_so',       icon: '👔', name: 'IBPS SO',                desc: 'Specialist Officers Mock Test', keywords: 'ibps so specialist officer' },
+        { key: 'sbi_po',        icon: '💳', name: 'SBI PO',                 desc: 'State Bank Probationary Officer', keywords: 'sbi po state bank of india' },
+        { key: 'sbi_clerk',     icon: '📋', name: 'SBI Clerk',              desc: 'Junior Associates Free Mock Test', keywords: 'sbi clerk junior associate' },
+        { key: 'rbi_grade_b',   icon: '🪙', name: 'RBI Grade A / B',        desc: 'Reserve Bank Officer Mock Test', keywords: 'rbi grade a grade b officer' },
+        { key: 'rbi_assistant', icon: '💼', name: 'RBI Assistant',          desc: 'Reserve Bank Clerical Mock Test', keywords: 'rbi assistant' },
+        { key: 'subject_wise',  icon: '📚', name: 'Banking Subject-Wise',   desc: 'Reasoning, Quant, English & Banking GA', keywords: 'reasoning quant math english banking awareness subject wise' },
+        { key: 'other_banking', icon: '🏢', name: 'Other Banking',          desc: 'NABARD, SIDBI, LIC, IDBI & Punjab & Sind Bank', keywords: 'nabard sidbi lic idbi punjab sind bank sco' }
+      ],
+      railways: [
+        { key: 'full_mock',     icon: '🚃', name: 'RRB Full Mock (NTPC / Group D)', desc: 'Full-length CBT practice paper', keywords: 'rrb ntpc group d alp technician full mock' },
+        { key: 'previous_year', icon: '📄', name: 'RRB Previous Year Papers',       desc: 'Real Railway shift papers', keywords: 'rrb ntpc group d alp previous year pyq' },
+        { key: 'subject_wise',  icon: '📚', name: 'RRB Subject-Wise Test',          desc: 'Maths, Reasoning & General Science', keywords: 'railway math reasoning gk science' },
+        { key: 'speed_booster', icon: '⚡', name: 'RRB Speed Boosters',             desc: 'Timed rapid fire CBT round', keywords: 'railway speed booster' }
       ],
       _default: [
         { key: 'full_mock',      icon: '🏆', name: 'Full Mock Test',       desc: 'Full length practice paper' },
@@ -1800,12 +1900,40 @@ ${formatExplanation(explanationLangText)}</div>
       ]
     };
 
-    function renderSubCategoryGrid(category) {
+    function renderSubCategoryGrid(category, filterText = '') {
       const grid = document.getElementById('sub-category-grid');
       if (!grid) return;
       grid.innerHTML = '';
 
-      const items = SUB_CATEGORIES[category] || SUB_CATEGORIES._default;
+      const allItems = SUB_CATEGORIES[category] || SUB_CATEGORIES._default;
+      const filterWrap = document.getElementById('sub-filter-wrap');
+      const subSearchInput = document.getElementById('sub-search-input');
+      if (filterWrap) {
+        if (allItems.length > 4) {
+          filterWrap.classList.remove('hidden');
+          if (subSearchInput) {
+            subSearchInput.placeholder = `Filter ${categoryNames[category] || category} tests (e.g. RRB Clerk, SBI PO, Subject-Wise)...`;
+          }
+        } else {
+          filterWrap.classList.add('hidden');
+        }
+      }
+
+      const q = (filterText || '').toLowerCase().trim();
+      const stopWords = new Set(['free', 'mock', 'test', 'tests', 'exam', 'exams', 'online', 'practice']);
+      const tokens = q.split(/\s+/).filter(t => t && !stopWords.has(t));
+      const items = tokens.length === 0
+        ? allItems
+        : allItems.filter(item => {
+            const hay = `${item.name} ${item.desc} ${item.key} ${item.keywords || ''}`.toLowerCase();
+            return tokens.every(tok => hay.includes(tok));
+          });
+
+      if (items.length === 0) {
+        grid.innerHTML = `<div class="mocktest-search-empty">No matching test type found for "<strong>${filterText.replace(/</g, '&lt;')}</strong>". Try clearing the filter.</div>`;
+        return;
+      }
+
       items.forEach(item => {
         const btn = document.createElement('button');
         btn.className = 'sub-card';
@@ -1842,8 +1970,14 @@ ${formatExplanation(explanationLangText)}</div>
 
       if (testSelectionExamBadge) {
         const catName = categoryNames[category] || category.toUpperCase();
-        const subName = (subCategory) ? ` - ${subCategory.replace('_', ' ').toUpperCase()}` : '';
-        testSelectionExamBadge.textContent = `${catName}${subName}`;
+        const subItems = SUB_CATEGORIES[category] || SUB_CATEGORIES._default;
+        const matchedSub = subItems.find(item => item.key === subCategory);
+        const subLabel = matchedSub ? matchedSub.name : (subCategory ? subCategory.replace(/_/g, ' ').toUpperCase() : '');
+        testSelectionExamBadge.textContent = subLabel ? `${catName} - ${subLabel}` : catName;
+        updatePageSeo(
+          `${subLabel || catName} Free Mock Test | NJU Test by NJ Hub`,
+          `Take free online ${subLabel || catName} mock tests on NJU Test by NJ Hub with real exam timers, negative marking, and instant solutions.`
+        );
       }
 
       const mockLangContainer = document.getElementById('mock-lang-container');
@@ -2857,6 +2991,7 @@ ${formatExplanation(explanationLangText)}</div>
       } else if (examParam) {
         selectCategory(examParam, null);
       } else {
+        updatePageSeo(DEFAULT_PAGE_TITLE, DEFAULT_PAGE_DESC);
         if (isPopState) {
           startScreen.classList.remove('hidden');
           const cards = document.querySelectorAll('.category-card');
@@ -2916,13 +3051,146 @@ ${formatExplanation(explanationLangText)}</div>
       }
     }
 
+    function initMocktestSearch() {
+      const searchInput = document.getElementById('mocktest-search-input');
+      const clearBtn = document.getElementById('mocktest-search-clear');
+      const resultsBox = document.getElementById('mocktest-search-results');
+      const subSearchInput = document.getElementById('sub-search-input');
+
+      // Build searchable catalog covering departments, exams, and sub-categories
+      const searchCatalog = [
+        { exam: 'banking', sub: 'rrb_clerk', icon: '🌾', title: 'RRB Clerk (IBPS RRB) Free Mock Test', subtitle: 'Banking • Office Assistant Practice Tests', keywords: 'rrb clerk ibps rrb office assistant gramin bank banking' },
+        { exam: 'banking', sub: 'rrb_po', icon: '🏦', title: 'RRB PO (IBPS RRB) Free Mock Test', subtitle: 'Banking • Officer Scale I, II & III', keywords: 'rrb po ibps rrb officer scale banking' },
+        { exam: 'banking', sub: 'ibps_po', icon: '🏛️', title: 'IBPS PO Free Mock Test', subtitle: 'Banking • Probationary Officers', keywords: 'ibps po banking probationary officer' },
+        { exam: 'banking', sub: 'ibps_clerk', icon: '📝', title: 'IBPS Clerk Free Mock Test', subtitle: 'Banking • Clerical Cadre (CSA)', keywords: 'ibps clerk banking csa' },
+        { exam: 'banking', sub: 'ibps_so', icon: '👔', title: 'IBPS SO Free Mock Test', subtitle: 'Banking • Specialist Officers', keywords: 'ibps so specialist officer banking' },
+        { exam: 'banking', sub: 'sbi_po', icon: '💳', title: 'SBI PO Free Mock Test', subtitle: 'Banking • State Bank of India PO', keywords: 'sbi po state bank banking' },
+        { exam: 'banking', sub: 'sbi_clerk', icon: '📋', title: 'SBI Clerk Free Mock Test', subtitle: 'Banking • Junior Associates', keywords: 'sbi clerk junior associate banking' },
+        { exam: 'banking', sub: 'rbi_grade_b', icon: '🪙', title: 'RBI Grade A / B Free Mock Test', subtitle: 'Banking • Reserve Bank Officers', keywords: 'rbi grade a grade b officer banking' },
+        { exam: 'banking', sub: 'rbi_assistant', icon: '💼', title: 'RBI Assistant Free Mock Test', subtitle: 'Banking • Reserve Bank Clerical', keywords: 'rbi assistant banking' },
+        { exam: 'banking', sub: 'subject_wise', icon: '📚', title: 'Banking Subject-Wise Practice Test', subtitle: 'Banking • Reasoning, Quant, English & GA', keywords: 'banking reasoning quant math english subject wise' },
+        { exam: 'banking', sub: null, icon: '🏦', title: 'All Banking Free Mock Tests', subtitle: 'Department • IBPS, RRB Clerk/PO, SBI, RBI, NABARD', keywords: 'banking bank department all' },
+        { exam: 'railways', sub: 'full_mock', icon: '🚃', title: 'RRB NTPC / Group D / ALP Free Mock Test', subtitle: 'Railways (RRB) • Full-Length CBT', keywords: 'rrb ntpc group d alp technician isolated railway railways' },
+        { exam: 'railways', sub: null, icon: '🚆', title: 'All Railways (RRB) Free Mock Tests', subtitle: 'Department • NTPC, Group D, ALP & Technician', keywords: 'railways railway rrb department' },
+        { exam: 'ssc_cgl', sub: null, icon: '💼', title: 'SSC CGL Free Mock Test', subtitle: 'Central Govt • Tier-I & Tier-II', keywords: 'ssc cgl graduate level central govt' },
+        { exam: 'ssc_chsl', sub: null, icon: '📄', title: 'SSC CHSL Free Mock Test', subtitle: 'Central Govt • 10+2 Level', keywords: 'ssc chsl 10+2 ldc deo central govt' },
+        { exam: 'ssc_mts', sub: null, icon: '🛠️', title: 'SSC MTS & Havaldar Free Mock Test', subtitle: 'Central Govt • Matric Level', keywords: 'ssc mts havaldar central govt' },
+        { exam: 'ssc_cpo', sub: null, icon: '🛡️', title: 'SSC CPO Free Mock Test', subtitle: 'Central Govt • Sub-Inspector', keywords: 'ssc cpo si delhi police capf' },
+        { exam: 'ssc_gd', sub: null, icon: '🎖️', title: 'SSC GD Constable Free Mock Test', subtitle: 'Central Govt • CAPFs & Assam Rifles', keywords: 'ssc gd constable capf assam rifles' },
+        { exam: 'upsc', sub: null, icon: '🏛️', title: 'UPSC Prelims Free Mock Test', subtitle: 'Central Govt • Civil Services GS & CSAT', keywords: 'upsc ias ips civil services prelims' },
+        { exam: 'agniveer', sub: null, icon: '🔥', title: 'Agniveer Free Mock Test', subtitle: 'Defence • Army, Navy & Air Force', keywords: 'agniveer army navy air force defence' },
+        { exam: 'adre', sub: null, icon: '📋', title: 'ADRE Grade 3 & 4 Free Mock Test', subtitle: 'Assam State • Direct Recruitment', keywords: 'adre grade 3 grade 4 assam direct recruitment slrc' },
+        { exam: 'apsc_cce', sub: null, icon: '🎯', title: 'APSC CCE Free Mock Test', subtitle: 'Assam State • Combined Competitive Exam', keywords: 'apsc cce assam public service commission' },
+        { exam: 'assam_tet', sub: null, icon: '🎓', title: 'Assam TET Free Mock Test', subtitle: 'Assam State • LP & UP Teacher Eligibility', keywords: 'assam tet teacher lp up' },
+        { exam: 'assam_police', sub: null, icon: '👮', title: 'Assam Police Free Mock Test', subtitle: 'Assam State • Constable AB/UB & SI SLPRB', keywords: 'assam police constable si slprb forest guard' },
+        { exam: 'weekly_quiz', sub: null, icon: '📚', title: 'Weekly Subject Quizzes', subtitle: 'GK, Maths, Reasoning, Hindi & English', keywords: 'weekly quiz gk math reasoning hindi english' }
+      ];
+
+      function navigateToSearchItem(exam, sub) {
+        if (!exam) return;
+        if (sub) {
+          selectedCategory = exam;
+          selectedSubCategory = sub;
+          selectCategory(exam, null);
+          selectSubCategory(sub);
+        } else {
+          selectCategory(exam, null);
+        }
+      }
+
+      function renderStartSearch(queryText) {
+        if (!resultsBox) return;
+        const raw = (queryText || '').trim();
+        if (clearBtn) clearBtn.classList.toggle('hidden', raw.length === 0);
+
+        if (raw.length < 2) {
+          resultsBox.classList.add('hidden');
+          resultsBox.innerHTML = '';
+          return;
+        }
+
+        const stopWords = new Set(['free', 'mock', 'test', 'tests', 'exam', 'exams', 'online', 'practice', 'series', 'for', 'in']);
+        const rawTokens = raw.toLowerCase().split(/\s+/).filter(Boolean);
+        const meaningfulTokens = rawTokens.filter(t => !stopWords.has(t));
+        const tokens = meaningfulTokens.length > 0 ? meaningfulTokens : rawTokens;
+
+        const matches = searchCatalog.filter(item => {
+          const hay = `${item.title} ${item.subtitle} ${item.keywords}`.toLowerCase();
+          return tokens.every(tok => hay.includes(tok));
+        });
+
+        resultsBox.classList.remove('hidden');
+        resultsBox.innerHTML = '';
+
+        if (matches.length === 0) {
+          resultsBox.innerHTML = `<div class="mocktest-search-empty">No mock test found for "<strong>${raw.replace(/</g, '&lt;')}</strong>". Try searching e.g. <em>RRB Clerk</em>, <em>IBPS PO</em>, <em>SBI Clerk</em>, <em>RRB NTPC</em>, <em>SSC CGL</em>, or <em>Assam Police</em>.</div>`;
+          return;
+        }
+
+        matches.slice(0, 8).forEach(item => {
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = 'mocktest-search-item';
+          btn.setAttribute('role', 'option');
+          btn.innerHTML = `
+            <span class="mocktest-search-item-icon">${item.icon}</span>
+            <span class="mocktest-search-item-info">
+              <span class="mocktest-search-item-title">${item.title}</span>
+              <span class="mocktest-search-item-sub">${item.subtitle}</span>
+            </span>
+          `;
+          btn.onclick = () => navigateToSearchItem(item.exam, item.sub);
+          resultsBox.appendChild(btn);
+        });
+      }
+
+      if (searchInput) {
+        searchInput.addEventListener('input', (e) => renderStartSearch(e.target.value));
+        const urlQ = new URLSearchParams(window.location.search).get('q');
+        if (urlQ && urlQ.trim().length >= 2) {
+          searchInput.value = urlQ.trim();
+          renderStartSearch(urlQ.trim());
+        }
+      }
+
+      if (clearBtn && searchInput) {
+        clearBtn.addEventListener('click', () => {
+          searchInput.value = '';
+          renderStartSearch('');
+          searchInput.focus();
+        });
+      }
+
+      if (subSearchInput) {
+        subSearchInput.addEventListener('input', (e) => {
+          if (selectedCategory) {
+            renderSubCategoryGrid(selectedCategory, e.target.value);
+          }
+        });
+      }
+
+      // Smooth SPA navigation for crawlable popular department links
+      document.querySelectorAll('.seo-dept-link').forEach(link => {
+        link.addEventListener('click', (e) => {
+          const exam = link.dataset.exam;
+          const sub = link.dataset.sub || null;
+          if (exam) {
+            e.preventDefault();
+            navigateToSearchItem(exam, sub);
+          }
+        });
+      });
+    }
+
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', () => {
         initFromURL(false);
+        initMocktestSearch();
         loadCategoryCounts();
       });
     } else {
       initFromURL(false);
+      initMocktestSearch();
       loadCategoryCounts();
     }
 
