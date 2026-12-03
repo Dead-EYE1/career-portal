@@ -273,7 +273,7 @@ window.shareOnWhatsApp = function (uid) {
   if (!job) return;
 
   const title = job.title || '';
-  const url = `https://newjobupdates.in/post/${uid}`;
+  const url = `https://www.newjobupdates.in/post/${uid}`;
 
   let text = '';
   if (job.section === "Result & Admit" || job.section === "Scholarship") {
@@ -300,7 +300,7 @@ window.shareGeneral = function (uid) {
   const job = allData.find(j => j.uid === uid);
   if (!job) return;
   const title = job.title || 'NJ Hub';
-  const url = `https://newjobupdates.in/post/${uid}`;
+  const url = `https://www.newjobupdates.in/post/${uid}`;
 
   if (navigator.share) {
     navigator.share({
@@ -313,7 +313,7 @@ window.shareGeneral = function (uid) {
 };
 
 window.copyJobLink = function (uid, btnElement) {
-  const url = `https://newjobupdates.in/post/${uid}`;
+  const url = `https://www.newjobupdates.in/post/${uid}`;
   navigator.clipboard.writeText(url).then(() => {
     const originalHTML = btnElement.innerHTML;
     btnElement.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>Copied!`;
@@ -358,7 +358,7 @@ function generatePostHTML(data) {
       </div>
       
       <div class="compact-card-footer">
-        <a href="/job.html?id=${item.uid}" class="view-details-btn compact-btn">👁️ View Details</a>
+        <a href="/post/${item.uid}" class="view-details-btn compact-btn">👁️ View Details</a>
         
         <div class="compact-share-actions">
           <button type="button" class="icon-btn whatsapp" onclick="event.stopPropagation(); shareOnWhatsApp('${item.uid}')" aria-label="Share on WhatsApp">
@@ -505,7 +505,7 @@ window.handleSearchResultClick = function (uid) {
   if (overlay) overlay.classList.remove("active");
 
   // Navigate to the job details page
-  window.location.href = `/job.html?id=${uid}`;
+  window.location.href = `/post/${uid}`;
 };
 
 // ---- HAMBURGER MENU / TOGGLE ----
@@ -825,6 +825,7 @@ function generateJobSchema(jobs) {
       return {
         "@type": "JobPosting",
         "title": job.title,
+        "url": `https://www.newjobupdates.in/post/${job.uid}`,
         "description": job.other_details || job.title,
         "datePosted": datePosted.toISOString(),
         "validThrough": validThroughDate.toISOString(),
@@ -832,7 +833,7 @@ function generateJobSchema(jobs) {
         "hiringOrganization": {
           "@type": "Organization",
           "name": job.tag || "Government of India",
-          "sameAs": "https://newjobupdates.in"
+          "sameAs": "https://www.newjobupdates.in"
         },
         "jobLocation": {
           "@type": "Place",
@@ -1017,6 +1018,12 @@ async function initApp() {
   // Handle direct hash navigation to archived section
   if (window.location.hash.includes('archived')) {
     setTimeout(() => openArchivedJobsTab(), 150);
+  }
+
+  // Handle ?q= search query parameter (supports schema.org SearchAction)
+  const urlSearchQuery = new URLSearchParams(window.location.search).get('q');
+  if (urlSearchQuery && urlSearchQuery.trim().length >= 2) {
+    doSearch(urlSearchQuery.trim());
   }
 
   // Delay animations slightly
