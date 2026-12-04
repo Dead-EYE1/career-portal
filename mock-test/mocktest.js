@@ -592,6 +592,70 @@
       'speed_boost': 'speed_boost'
     };
 
+    const OPTION_LABELS = ['A', 'B', 'C', 'D', 'E'];
+    const OPTION_KEYS = ['a', 'b', 'c', 'd', 'e'];
+
+    function buildOptionLangMap(data, prefix) {
+      return {
+        en: data[`${prefix}_en`] || '',
+        hi: data[`${prefix}_hi`] || data[prefix] || '',
+        as: data[`${prefix}_as`] || '',
+        bn: data[`${prefix}_bn`] || '',
+        brx: data[`${prefix}_brx`] || ''
+      };
+    }
+
+    function hasOptionContent(optMap, imgUrl) {
+      if (imgUrl && String(imgUrl).trim() !== '') return true;
+      return Object.values(optMap).some(v => v !== undefined && v !== null && String(v).trim() !== '');
+    }
+
+    function buildQuestionObj(docSnap, rawSec) {
+      const data = docSnap.data();
+      const options = [
+        buildOptionLangMap(data, 'a'),
+        buildOptionLangMap(data, 'b'),
+        buildOptionLangMap(data, 'c'),
+        buildOptionLangMap(data, 'd')
+      ];
+      const optionImages = [
+        data.a_imageUrl || '',
+        data.b_imageUrl || '',
+        data.c_imageUrl || '',
+        data.d_imageUrl || ''
+      ];
+
+      const optE = buildOptionLangMap(data, 'e');
+      const optEImg = data.e_imageUrl || '';
+      if (hasOptionContent(optE, optEImg)) {
+        options.push(optE);
+        optionImages.push(optEImg);
+      }
+
+      return {
+        id: docSnap.id,
+        section: rawSec,
+        imageUrl: data.imageUrl || '',
+        question: {
+          en: data.questionText_en || (typeof data.question === 'string' ? data.question : '') || '',
+          hi: data.questionText_hi || data.questionText || '',
+          as: data.questionText_as || '',
+          bn: data.questionText_bn || '',
+          brx: data.questionText_brx || ''
+        },
+        options,
+        optionImages,
+        answer: data.correct,
+        explanation: {
+          en: data.explanation_en || '',
+          hi: data.explanation_hi || data.explanation || '',
+          as: data.explanation_as || '',
+          bn: data.explanation_bn || '',
+          brx: data.explanation_brx || ''
+        }
+      };
+    }
+
     // ── Fetch & Sort Sectional Questions ─────────────────
     async function fetchQuestions(category, subCategory, testId, testLang = 'en') {
       // Update the URL to allow resuming on refresh
@@ -656,38 +720,7 @@
           if (rawSec === 'math' || rawSec === 'mathematics' || rawSec === 'maths') rawSec = 'quant';
           if (rawSec === 'general knowledge' || rawSec === 'general_knowledge' || rawSec === 'general awareness' || rawSec === 'general_awareness') rawSec = 'gk';
 
-          const questionObj = {
-            id: doc.id,
-            section: rawSec,
-            imageUrl: data.imageUrl || '',
-            question: {
-              en: data.questionText_en || (typeof data.question === 'string' ? data.question : '') || '',
-              hi: data.questionText_hi || data.questionText || '',
-              as: data.questionText_as || '',
-              bn: data.questionText_bn || '',
-              brx: data.questionText_brx || ''
-            },
-            options: [
-              { en: data.a_en || '', hi: data.a_hi || data.a || '', as: data.a_as || '', bn: data.a_bn || '', brx: data.a_brx || '' },
-              { en: data.b_en || '', hi: data.b_hi || data.b || '', as: data.b_as || '', bn: data.b_bn || '', brx: data.b_brx || '' },
-              { en: data.c_en || '', hi: data.c_hi || data.c || '', as: data.c_as || '', bn: data.c_bn || '', brx: data.c_brx || '' },
-              { en: data.d_en || '', hi: data.d_hi || data.d || '', as: data.d_as || '', bn: data.d_bn || '', brx: data.d_brx || '' }
-            ],
-            optionImages: [
-              data.a_imageUrl || '',
-              data.b_imageUrl || '',
-              data.c_imageUrl || '',
-              data.d_imageUrl || ''
-            ],
-            answer: data.correct,
-            explanation: {
-              en: data.explanation_en || '',
-              hi: data.explanation_hi || data.explanation || '',
-              as: data.explanation_as || '',
-              bn: data.explanation_bn || '',
-              brx: data.explanation_brx || ''
-            }
-          };
+          const questionObj = buildQuestionObj(doc, rawSec);
 
           if (allQuestionsBySection[questionObj.section]) {
             allQuestionsBySection[questionObj.section].push(questionObj);
@@ -1070,8 +1103,9 @@
       }
 
       optionsList.innerHTML = '';
-      const keys = ['A', 'B', 'C', 'D'];
-      const optionKeys = ['a', 'b', 'c', 'd'];
+      optionsList.classList.toggle('has-five-options', q.options.length === 5);
+      const keys = OPTION_LABELS;
+      const optionKeys = OPTION_KEYS;
       const correctKey = String(q.answer || '').toLowerCase();
       const correctIndex = optionKeys.indexOf(correctKey);
 
@@ -1153,7 +1187,7 @@
       allBtns.forEach(b => b.classList.remove('selected'));
       btn.classList.add('selected');
 
-      const optionKeys = ['a', 'b', 'c', 'd'];
+      const optionKeys = OPTION_KEYS;
       const selectedKey = optionKeys[index];
       const correctKey = String(q.answer || '').toLowerCase();
       const isCorrect = (selectedKey === correctKey);
@@ -1491,8 +1525,8 @@
       const container = document.getElementById('solutions-container');
       container.innerHTML = '<h3>Solutions Review</h3>';
       
-      const optionLabels = ['A', 'B', 'C', 'D'];
-      const optionKeys = ['a', 'b', 'c', 'd'];
+      const optionLabels = OPTION_LABELS;
+      const optionKeys = OPTION_KEYS;
       
       const tabsContainer = document.createElement('div');
       tabsContainer.className = 'review-tabs';
@@ -2494,38 +2528,7 @@ ${formatExplanation(explanationLangText)}</div>
           if (rawSec === 'math' || rawSec === 'mathematics' || rawSec === 'maths') rawSec = 'quant';
           if (rawSec === 'general knowledge' || rawSec === 'general_knowledge' || rawSec === 'general awareness' || rawSec === 'general_awareness') rawSec = 'gk';
 
-          const questionObj = {
-            id: docSnap.id,
-            section: rawSec,
-            imageUrl: data.imageUrl || '',
-            question: {
-              en: data.questionText_en || '',
-              hi: data.questionText_hi || data.questionText || '',
-              as: data.questionText_as || '',
-              bn: data.questionText_bn || '',
-              brx: data.questionText_brx || ''
-            },
-            options: [
-              { en: data.a_en || '', hi: data.a_hi || data.a || '', as: data.a_as || '', bn: data.a_bn || '', brx: data.a_brx || '' },
-              { en: data.b_en || '', hi: data.b_hi || data.b || '', as: data.b_as || '', bn: data.b_bn || '', brx: data.b_brx || '' },
-              { en: data.c_en || '', hi: data.c_hi || data.c || '', as: data.c_as || '', bn: data.c_bn || '', brx: data.c_brx || '' },
-              { en: data.d_en || '', hi: data.d_hi || data.d || '', as: data.d_as || '', bn: data.d_bn || '', brx: data.d_brx || '' }
-            ],
-            optionImages: [
-              data.a_imageUrl || '',
-              data.b_imageUrl || '',
-              data.c_imageUrl || '',
-              data.d_imageUrl || ''
-            ],
-            answer: data.correct,
-            explanation: {
-              en: data.explanation_en || '',
-              hi: data.explanation_hi || data.explanation || '',
-              as: data.explanation_as || '',
-              bn: data.explanation_bn || '',
-              brx: data.explanation_brx || ''
-            }
-          };
+          const questionObj = buildQuestionObj(docSnap, rawSec);
 
           if (allQuestionsBySection[questionObj.section]) {
             allQuestionsBySection[questionObj.section].push(questionObj);
@@ -2664,8 +2667,8 @@ ${formatExplanation(explanationLangText)}</div>
       if (!container) return;
       container.innerHTML = '';
 
-      const optionLabels = ['A', 'B', 'C', 'D'];
-      const optionKeys = ['a', 'b', 'c', 'd'];
+      const optionLabels = OPTION_LABELS;
+      const optionKeys = OPTION_KEYS;
       let globalNum = 1;
 
       const secKey = SECTION_ORDER[activeStudySectionIndex];

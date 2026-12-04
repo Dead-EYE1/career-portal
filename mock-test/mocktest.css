@@ -3772,4 +3772,10 @@ body {
   background: var(--bg-option-hover);
 }
 
+@media (min-width: 1024px) {
+  .options-list.has-five-options .option-btn:nth-child(5) {
+    grid-column: 1 / -1;
+  }
+}
+
 
