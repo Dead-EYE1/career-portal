@@ -608,6 +608,8 @@
           SECTION_ORDER = [sec];
         } else if (category === 'assam_police') {
           SECTION_ORDER = ['reasoning', 'gk', 'quant', 'english', 'general', 'assamese', 'bengali', 'bodo'];
+        } else if (category === 'banking') {
+          SECTION_ORDER = ['reasoning', 'quant', 'gk', 'english', 'hindi'];
         } else if (selectedMockTestLanguage === 'hi') {
           SECTION_ORDER = ['reasoning', 'gk', 'quant', 'hindi'];
         } else if (selectedMockTestLanguage === 'as') {
@@ -923,6 +925,15 @@
       startSectionQuiz();
     }
 
+    function getSectionDurationSeconds(category, sectionKey) {
+      if (category === 'banking') {
+        if (sectionKey === 'reasoning') return 25 * 60;
+        if (sectionKey === 'quant') return 20 * 60;
+      }
+      if (category === 'weekly_quiz') return 10 * 60;
+      return TIME_PER_SECTION;
+    }
+
     // ── Start A Specific Section ─────────────────────────
     function startSectionQuiz() {
       const currentSectionKey = SECTION_ORDER[activeSectionIndex];
@@ -955,7 +966,7 @@
           clearInterval(timerInterval);
           timerInterval = null;
         }
-        sectionTimeLeft = TIME_PER_SECTION;
+        sectionTimeLeft = getSectionDurationSeconds(selectedCategory, currentSectionKey);
         timerBadge.classList.remove('danger');
         startSectionTimer();
       }
@@ -1757,6 +1768,9 @@ ${formatExplanation(explanationLangText)}</div>
       if (category === 'weekly_quiz') {
         TIME_PER_SECTION = 10 * 60;
         if (timeChip) timeChip.textContent = '10 Minutes';
+      } else if (category === 'banking') {
+        TIME_PER_SECTION = 20 * 60;
+        if (timeChip) timeChip.textContent = '25m Reas / 20m Math';
       } else {
         TIME_PER_SECTION = 15 * 60;
         if (timeChip) timeChip.textContent = '15 Minutes';
@@ -1982,7 +1996,7 @@ ${formatExplanation(explanationLangText)}</div>
 
       const mockLangContainer = document.getElementById('mock-lang-container');
       if (mockLangContainer) {
-        if (subCategory === 'full_mock' || subCategory === 'previous_year') {
+        if (subCategory === 'full_mock' || subCategory === 'previous_year' || category === 'banking') {
           mockLangContainer.style.display = 'block';
         } else {
           mockLangContainer.style.display = 'none';
@@ -2116,7 +2130,7 @@ ${formatExplanation(explanationLangText)}</div>
               `;
               btn.onclick = () => {
                 let testLang = 'en';
-                if (subCategory === 'full_mock' || subCategory === 'previous_year') {
+                if (subCategory === 'full_mock' || subCategory === 'previous_year' || category === 'banking') {
                   const langSelect = document.getElementById('mock-lang-select');
                   if (langSelect) testLang = langSelect.value;
                 } else {
@@ -2343,8 +2357,6 @@ ${formatExplanation(explanationLangText)}</div>
     // ── Live Language Toggle ──────────────────────────────
     // Only changes the display language for the current quiz session.
     function toggleLanguage(lang) {
-      if (selectedSubCategory !== 'full_mock' && selectedSubCategory !== 'previous_year' && selectedCategory !== 'weekly_quiz') return;
-      
       // Prevent switching to regional languages for exams that don't support them
       if (['as', 'bn', 'brx'].includes(lang) && !REGIONAL_LANG_ALLOWED_EXAMS.includes(selectedCategory)) {
         const liveToggle = document.getElementById('live-lang-toggle');
@@ -2427,6 +2439,8 @@ ${formatExplanation(explanationLangText)}</div>
           SECTION_ORDER = [sec];
         } else if (category === 'assam_police') {
           SECTION_ORDER = ['reasoning', 'gk', 'quant', 'english', 'general', 'assamese', 'bengali', 'bodo'];
+        } else if (category === 'banking') {
+          SECTION_ORDER = ['reasoning', 'quant', 'gk', 'english', 'hindi'];
         } else if (testLang === 'hi') {
           SECTION_ORDER = ['reasoning', 'gk', 'quant', 'hindi'];
         } else {
