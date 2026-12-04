@@ -390,20 +390,22 @@
 
       try {
         const testId = resultData.testId || '';
-        await setDoc(doc(db, 'scores', currentUser.uid + '_' + resultData.exam + '_' + testId), {
+        const subKey = resultData.subCategory || 'default';
+        const scoreDocId = `${currentUser.uid}_${resultData.exam}_${subKey}_${testId}`;
+        await setDoc(doc(db, 'user_scores', scoreDocId), {
           userId: currentUser.uid,
-          studentName: currentUser.displayName,
-          email: currentUser.email,
-          exam: resultData.exam,
-          subCategory: resultData.subCategory,
+          studentName: currentUser.displayName || 'User',
+          email: currentUser.email || '',
+          exam: resultData.exam || '',
+          subCategory: resultData.subCategory || '',
           testId: testId,
-          totalQuestions: resultData.totalQuestions,
-          attempted: resultData.attempted,
-          correct: resultData.correct,
-          wrong: resultData.wrong,
-          score: resultData.score,
-          totalMarks: resultData.totalMarks,
-          percentage: resultData.percentage,
+          totalQuestions: resultData.totalQuestions || 0,
+          attempted: resultData.attempted || 0,
+          correct: resultData.correct || 0,
+          wrong: resultData.wrong || 0,
+          score: resultData.score || 0,
+          totalMarks: resultData.totalMarks || 0,
+          percentage: resultData.percentage || 0,
           sectionBreakdown: resultData.sectionBreakdown || {},
           quizState: resultData.quizState || {},
           timeSpentPerQuestion: resultData.timeSpentPerQuestion || {},
@@ -498,7 +500,7 @@
 
 
     // ── Scoring & Sectional Constants ────────────────────
-    const CORRECT_MARKS = 2;
+    const CORRECT_MARKS = 1;
     const WRONG_PENALTY = 0.25;
     
     // Define the sequence of sections and timing (e.g., 15 minutes per section)
@@ -741,8 +743,11 @@
         let hasSavedScore = false;
         if (currentUser && !isReattempting) {
           try {
-            const scoreDocRef = doc(db, 'scores', currentUser.uid + '_' + category + '_' + (testId || ''));
-            const scoreDocSnap = await getDoc(scoreDocRef);
+            const subKey = subCategory || 'default';
+            let scoreDocSnap = await getDoc(doc(db, 'user_scores', `${currentUser.uid}_${category}_${subKey}_${testId || ''}`));
+            if (!scoreDocSnap.exists()) {
+              scoreDocSnap = await getDoc(doc(db, 'user_scores', `${currentUser.uid}_${category}_${testId || ''}`));
+            }
             if (scoreDocSnap.exists()) {
               const savedData = scoreDocSnap.data();
               hasSavedScore = true;
@@ -1742,6 +1747,9 @@ ${formatExplanation(explanationLangText)}</div>
           </div>
         `;
       } else if (infoChips && !isStudyMode) {
+        const isAssamPolice = (category === 'assam_police');
+        const correctChipText = isAssamPolice ? '+0.5 Correct' : `+${CORRECT_MARKS} Correct`;
+        const wrongChipText = isAssamPolice ? 'No Negative' : `\u2212${WRONG_PENALTY} Wrong`;
         // Restore default mock test info chips
         infoChips.innerHTML = `
           <span class="chip accent">
@@ -1754,11 +1762,11 @@ ${formatExplanation(explanationLangText)}</div>
           </span>
           <span class="chip green">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
-            +2 Correct
+            ${correctChipText}
           </span>
           <span class="chip red">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" /></svg>
-            \u22120.25 Wrong
+            ${wrongChipText}
           </span>
         `;
       }
@@ -3241,7 +3249,7 @@ ${formatExplanation(explanationLangText)}</div>
 
       try {
         const scoresQuery = query(
-          collection(db, 'scores'),
+          collection(db, 'user_scores'),
           where('userId', '==', currentUser.uid)
         );
         const snapshot = await getDocs(scoresQuery);
