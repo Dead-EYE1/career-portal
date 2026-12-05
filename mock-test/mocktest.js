@@ -605,6 +605,16 @@
       };
     }
 
+    const IMAGE_REPO_BASE = 'https://raw.githubusercontent.com/Dead-EYE1/SSC-IMAGES/main/';
+
+    function resolveMediaUrl(val) {
+      if (!val) return '';
+      const trimmed = String(val).trim();
+      if (!trimmed) return '';
+      if (/^(https?:\/\/|\/|data:)/i.test(trimmed)) return trimmed;
+      return IMAGE_REPO_BASE + trimmed.replace(/^\/+/, '');
+    }
+
     function hasOptionContent(optMap, imgUrl) {
       if (imgUrl && String(imgUrl).trim() !== '') return true;
       return Object.values(optMap).some(v => v !== undefined && v !== null && String(v).trim() !== '');
@@ -619,14 +629,14 @@
         buildOptionLangMap(data, 'd')
       ];
       const optionImages = [
-        data.a_imageUrl || '',
-        data.b_imageUrl || '',
-        data.c_imageUrl || '',
-        data.d_imageUrl || ''
+        resolveMediaUrl(data.a_imageUrl),
+        resolveMediaUrl(data.b_imageUrl),
+        resolveMediaUrl(data.c_imageUrl),
+        resolveMediaUrl(data.d_imageUrl)
       ];
 
       const optE = buildOptionLangMap(data, 'e');
-      const optEImg = data.e_imageUrl || '';
+      const optEImg = resolveMediaUrl(data.e_imageUrl);
       if (hasOptionContent(optE, optEImg)) {
         options.push(optE);
         optionImages.push(optEImg);
@@ -635,7 +645,7 @@
       return {
         id: docSnap.id,
         section: rawSec,
-        imageUrl: data.imageUrl || '',
+        imageUrl: resolveMediaUrl(data.imageUrl),
         question: {
           en: data.questionText_en || (typeof data.question === 'string' ? data.question : '') || '',
           hi: data.questionText_hi || data.questionText || '',
@@ -653,13 +663,13 @@
           bn: data.explanation_bn || '',
           brx: data.explanation_brx || ''
         },
-        explanationImageUrl: data.expUrl || data.explanationImageUrl || data.explanation_imageUrl || '',
+        explanationImageUrl: resolveMediaUrl(data.expUrl || data.explanationImageUrl || data.explanation_imageUrl),
         explanationImages: {
-          en: data.expUrl_en || data.explanationImageUrl_en || data.explanation_imageUrl_en || '',
-          hi: data.expUrl_hi || data.explanationImageUrl_hi || data.explanation_imageUrl_hi || '',
-          as: data.expUrl_as || data.explanationImageUrl_as || data.explanation_imageUrl_as || '',
-          bn: data.expUrl_bn || data.explanationImageUrl_bn || data.explanation_imageUrl_bn || '',
-          brx: data.expUrl_brx || data.explanationImageUrl_brx || data.explanation_imageUrl_brx || ''
+          en: resolveMediaUrl(data.expUrl_en || data.explanationImageUrl_en || data.explanation_imageUrl_en),
+          hi: resolveMediaUrl(data.expUrl_hi || data.explanationImageUrl_hi || data.explanation_imageUrl_hi),
+          as: resolveMediaUrl(data.expUrl_as || data.explanationImageUrl_as || data.explanation_imageUrl_as),
+          bn: resolveMediaUrl(data.expUrl_bn || data.explanationImageUrl_bn || data.explanation_imageUrl_bn),
+          brx: resolveMediaUrl(data.expUrl_brx || data.explanationImageUrl_brx || data.explanation_imageUrl_brx)
         }
       };
     }
