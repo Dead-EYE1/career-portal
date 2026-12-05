@@ -652,6 +652,14 @@
           as: data.explanation_as || '',
           bn: data.explanation_bn || '',
           brx: data.explanation_brx || ''
+        },
+        explanationImageUrl: data.expUrl || data.explanationImageUrl || data.explanation_imageUrl || '',
+        explanationImages: {
+          en: data.expUrl_en || data.explanationImageUrl_en || data.explanation_imageUrl_en || '',
+          hi: data.expUrl_hi || data.explanationImageUrl_hi || data.explanation_imageUrl_hi || '',
+          as: data.expUrl_as || data.explanationImageUrl_as || data.explanation_imageUrl_as || '',
+          bn: data.expUrl_bn || data.explanationImageUrl_bn || data.explanation_imageUrl_bn || '',
+          brx: data.expUrl_brx || data.explanationImageUrl_brx || data.explanation_imageUrl_brx || ''
         }
       };
     }
@@ -1480,12 +1488,21 @@
     function formatExplanation(text) {
       if (!text) return '';
       
-      // Tokenize to protect math blocks from being altered
-      const mathRegex = /(\$\$[\s\S]*?\$\$|\$[\s\S]*?\$|\\\[[\s\S]*?\\\]|\\\([\s\S]*?\\\))/g;
-      const tokens = text.split(mathRegex);
+      // Tokenize math blocks AND inline markdown images (![alt](url)) so regexes don't alter URLs
+      const tokenRegex = /(!\[[^\]]*\]\([^)]+\)|\$\$[\s\S]*?\$\$|\$[\s\S]*?\$|\\\[[\s\S]*?\\\]|\\\([\s\S]*?\\\))/g;
+      const tokens = text.split(tokenRegex);
 
       for (let i = 0; i < tokens.length; i++) {
-        // Even indices are regular text, odd indices are math blocks
+        // Odd indices are protected blocks (math or markdown images)
+        if (i % 2 === 1) {
+          const mdImgMatch = tokens[i].match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
+          if (mdImgMatch) {
+            const safeAlt = mdImgMatch[1].replace(/"/g, '&quot;');
+            const safeUrl = mdImgMatch[2].trim();
+            tokens[i] = `<img class="explanation-image" src="${safeUrl}" loading="lazy" decoding="async" alt="${safeAlt || 'Explanation illustration'}" />`;
+          }
+          continue;
+        }
         if (i % 2 === 0) {
           let textPart = tokens[i];
           
@@ -1518,6 +1535,25 @@
         }
         return processedLine;
       }).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+    }
+
+    function getExplanationContent(q, applyLang) {
+      const text = typeof q.explanation === 'object'
+        ? (q.explanation[applyLang] || q.explanation['en'] || q.explanation['hi'] || q.explanation['as'] || q.explanation['bn'] || q.explanation['brx'] || '')
+        : (q.explanation || '');
+      const langImg = q.explanationImages
+        ? (q.explanationImages[applyLang] || q.explanationImages['en'] || q.explanationImages['hi'] || '')
+        : '';
+      const imgUrl = (langImg || q.explanationImageUrl || '').trim();
+      const bodyParts = [];
+      if (text && String(text).trim()) bodyParts.push(formatExplanation(text));
+      if (imgUrl) {
+        bodyParts.push(`<img class="explanation-image" src="${imgUrl}" loading="lazy" decoding="async" alt="Explanation illustration" />`);
+      }
+      return {
+        hasContent: bodyParts.length > 0,
+        html: bodyParts.join('')
+      };
     }
 
     // ── Render Solutions Review ───────────────────────────
@@ -1581,7 +1617,7 @@
             
             // Fallback chain: selected lang → English → Hindi → others
             const questionLangText = typeof q.question === 'object' ? (q.question[applyLang] || q.question['en'] || q.question['hi'] || q.question['as'] || q.question['bn'] || q.question['brx'] || '') : q.question;
-            const explanationLangText = typeof q.explanation === 'object' ? (q.explanation[applyLang] || q.explanation['en'] || q.explanation['hi'] || q.explanation['as'] || q.explanation['bn'] || q.explanation['brx'] || '') : q.explanation;
+            const explanationInfo = getExplanationContent(q, applyLang);
             
             let optionsHtml = '';
             q.options.forEach((opt, optIdx) => {
@@ -1610,7 +1646,7 @@
                 </div>
               `;
               // Insert explanation toggle button + hidden content after the correct option
-              if (optIdx === correctIdx && explanationLangText) {
+              if (optIdx === correctIdx && explanationInfo.hasContent) {
                 const explId = `expl-${secKey}-${idx}`;
                 optionsHtml += `
                   <button type="button" class="explanation-toggle-btn" onclick="toggleExplanation('${explId}', this)">
@@ -1618,7 +1654,7 @@
                     View Explanation
                   </button>
                   <div class="review-explanation" id="${explId}"><strong>Explanation</strong>
-${formatExplanation(explanationLangText)}</div>
+${explanationInfo.html}</div>
                 `;
               }
             });
@@ -2753,12 +2789,9 @@ ${formatExplanation(explanationLangText)}</div>
           }
 
           // Explanation
-          const explanationLangText = typeof q.explanation === 'object'
-            ? (q.explanation[applyLang] || q.explanation['en'] || q.explanation['hi'] || q.explanation['as'] || q.explanation['bn'] || q.explanation['brx'] || '')
-            : (q.explanation || '');
-
-          const explanationHtml = explanationLangText
-            ? `<div class="study-explanation"><strong>Explanation</strong>${formatExplanation(explanationLangText)}</div>`
+          const explanationInfo = getExplanationContent(q, applyLang);
+          const explanationHtml = explanationInfo.hasContent
+            ? `<div class="study-explanation"><strong>Explanation</strong>${explanationInfo.html}</div>`
             : '';
 
           // Image

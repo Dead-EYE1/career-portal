@@ -341,6 +341,18 @@ body {
   display: block;
 }
 
+/* ── Explanation Image ───────────────────────── */
+.explanation-image {
+  display: block;
+  max-width: 100%;
+  max-height: 360px;
+  object-fit: contain;
+  border-radius: var(--radius-sm);
+  margin-top: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-badge);
+}
+
 /* ── Option Images (non-verbal reasoning) ──────── */
 .option-btn .option-image {
   max-height: 80px;
@@ -3772,9 +3784,10 @@ body {
   background: var(--bg-option-hover);
 }
 
-@media (min-width: 1024px) {
-  .options-list.has-five-options .option-btn:nth-child(5) {
-    grid-column: 1 / -1;
+@media (min-width: 768px) {
+  .options-list.has-five-options {
+    grid-template-columns: 1fr;
+    gap: 12px;
   }
 }
 
