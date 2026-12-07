@@ -3641,6 +3641,7 @@ ${explanationInfo.html}</div>
     function hideMyResults() {
       if (myResultsScreen) myResultsScreen.classList.add('hidden');
       if (startScreen) startScreen.classList.remove('hidden');
+      renderRecentTests();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
 
