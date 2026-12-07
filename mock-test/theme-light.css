@@ -46,9 +46,19 @@
   color: #15803d;
 }
 
-.light-theme .feature-item {
+.light-theme .recent-test-item {
   background: #f8fafc;
   border-color: #e2e8f0;
+}
+
+.light-theme .recent-test-item:hover {
+  background: rgba(109, 40, 217, 0.06);
+  border-color: var(--accent);
+}
+
+.light-theme .recent-tests-empty {
+  background: #f8fafc;
+  border-color: #cbd5e1;
 }
 
 /* ── Explanations & Review ────────────────────────────────────── */

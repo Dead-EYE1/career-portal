@@ -561,6 +561,182 @@
       'others': 'Others'
     };
 
+    const categoryIcons = {
+      'ssc_gd': '🎖️',
+      'ssc_cgl': '💼',
+      'ssc_chsl': '📄',
+      'ssc_mts': '🛠️',
+      'ssc_cpo': '🛡️',
+      'upsc': '🏛️',
+      'assam_police': '👮',
+      'agniveer': '🔥',
+      'adre': '📋',
+      'apsc_cce': '🎯',
+      'assam_tet': '🎓',
+      'banking': '🏦',
+      'railways': '🚃',
+      'weekly_quiz': '📚',
+      'others': '📝'
+    };
+
+    const RECENT_TESTS_KEY = 'nju_recent_tests';
+    const MAX_RECENT_TESTS = 4;
+    const testNameCache = new Map();
+
+    function formatFallbackLabel(val) {
+      return String(val || '')
+        .replace(/[_-]+/g, ' ')
+        .trim()
+        .replace(/\b\w/g, c => c.toUpperCase());
+    }
+
+    function getRecentTests() {
+      try {
+        const raw = localStorage.getItem(RECENT_TESTS_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return Array.isArray(parsed) ? parsed.filter(item => item && item.exam) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function saveRecentTests(items) {
+      try {
+        localStorage.setItem(RECENT_TESTS_KEY, JSON.stringify(items.slice(0, MAX_RECENT_TESTS)));
+      } catch (e) {
+        console.warn('Could not save recent tests:', e);
+      }
+    }
+
+    function recordRecentVisit({ exam, sub = null, testId = null, testName = '', mode = null, lang = null } = {}) {
+      if (!exam) return;
+      const cleanSub = sub || null;
+      const cleanTestId = testId || null;
+      const catName = categoryNames[exam] || formatFallbackLabel(exam);
+      const subItems = (SUB_CATEGORIES[exam] || SUB_CATEGORIES._default || []);
+      const subMeta = cleanSub ? subItems.find(item => item.key === cleanSub) : null;
+      const subLabel = subMeta ? subMeta.name : (cleanSub ? formatFallbackLabel(cleanSub) : '');
+      const cachedName = cleanTestId ? (testNameCache.get(`${exam}::${cleanSub || ''}::${cleanTestId}`) || '') : '';
+      const resolvedTestName = (testName || cachedName || (cleanTestId ? formatFallbackLabel(cleanTestId) : '')).trim();
+      const icon = (subMeta && subMeta.icon) || categoryIcons[exam] || '📝';
+
+      let title = catName;
+      let subtitle = 'Exam Category';
+      if (cleanTestId) {
+        title = resolvedTestName || subLabel || catName;
+        subtitle = subLabel ? `${catName} · ${subLabel}` : catName;
+      } else if (cleanSub) {
+        title = subLabel || catName;
+        subtitle = catName;
+      }
+
+      const entry = {
+        exam,
+        sub: cleanSub,
+        testId: cleanTestId,
+        testName: resolvedTestName,
+        title,
+        subtitle,
+        icon,
+        mode: mode || (isStudyMode ? 'study' : 'mocktest'),
+        lang: lang || selectedMockTestLanguage || 'en',
+        visitedAt: Date.now()
+      };
+
+      const existing = getRecentTests();
+      const filtered = existing.filter(item => {
+        if (item.exam === exam && (item.sub || null) === cleanSub && (item.testId || null) === cleanTestId) {
+          return false;
+        }
+        // Upgrade a shallower visit for the same exam/sub-category instead of duplicating it
+        if (cleanTestId && item.exam === exam && !item.testId && (!item.sub || item.sub === cleanSub)) {
+          return false;
+        }
+        if (cleanSub && !cleanTestId && item.exam === exam && !item.sub && !item.testId) {
+          return false;
+        }
+        return true;
+      });
+
+      filtered.unshift(entry);
+      saveRecentTests(filtered);
+      renderRecentTests();
+    }
+
+    function openRecentTest(item) {
+      if (!item || !item.exam) return;
+      selectedCategory = item.exam;
+      selectedSubCategory = item.sub || '';
+      selectCategory(item.exam, null, { skipRecent: true });
+
+      if (item.testId) {
+        const targetLang = item.lang || 'en';
+        if (isStudyMode) {
+          startStudyMode(item.exam, item.sub, item.testId, targetLang);
+        } else if (item.exam === 'assam_police' && (item.sub === 'full_mock' || item.sub === 'previous_year')) {
+          timingMode = 'overall';
+          fetchQuestions(item.exam, item.sub, item.testId, targetLang);
+        } else if (item.exam.startsWith('ssc_') && (item.sub === 'full_mock' || item.sub === 'previous_year')) {
+          showTimerModal(() => {
+            fetchQuestions(item.exam, item.sub, item.testId, targetLang);
+          });
+        } else {
+          timingMode = 'sectional';
+          fetchQuestions(item.exam, item.sub, item.testId, targetLang);
+        }
+      } else if (item.sub) {
+        selectSubCategory(item.sub);
+      } else {
+        recordRecentVisit({ exam: item.exam });
+      }
+    }
+
+    function renderRecentTests() {
+      const grid = document.getElementById('recent-tests-grid');
+      const emptyEl = document.getElementById('recent-tests-empty');
+      const clearBtn = document.getElementById('recent-clear-btn');
+      if (!grid) return;
+
+      const items = getRecentTests();
+      grid.innerHTML = '';
+
+      if (items.length === 0) {
+        grid.classList.add('hidden');
+        if (emptyEl) emptyEl.classList.remove('hidden');
+        if (clearBtn) clearBtn.classList.add('hidden');
+        return;
+      }
+
+      grid.classList.remove('hidden');
+      if (emptyEl) emptyEl.classList.add('hidden');
+      if (clearBtn) clearBtn.classList.remove('hidden');
+
+      items.slice(0, MAX_RECENT_TESTS).forEach(item => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'recent-test-item';
+        btn.title = item.subtitle ? `${item.title} (${item.subtitle})` : item.title;
+
+        const iconSpan = document.createElement('span');
+        iconSpan.className = 'recent-test-icon';
+        iconSpan.textContent = item.icon || categoryIcons[item.exam] || '📝';
+
+        const titleSpan = document.createElement('span');
+        titleSpan.className = 'recent-test-title';
+        titleSpan.textContent = item.title || categoryNames[item.exam] || item.exam;
+
+        const subSpan = document.createElement('span');
+        subSpan.className = 'recent-test-sub';
+        subSpan.textContent = item.subtitle || 'Recent';
+
+        btn.appendChild(iconSpan);
+        btn.appendChild(titleSpan);
+        btn.appendChild(subSpan);
+        btn.addEventListener('click', () => openRecentTest(item));
+        grid.appendChild(btn);
+      });
+    }
+
     // ── DOM Refs ─────────────────────────────────────────
     const startScreen   = document.getElementById('start-screen');
     const subScreen     = document.getElementById('sub-category-screen');
@@ -680,6 +856,7 @@
       pushUrlState(category, subCategory, testId);
 
       selectedTestId = testId || '';
+      recordRecentVisit({ exam: category, sub: subCategory, testId: testId || null, mode: 'mocktest', lang: testLang });
       showGlobalLoader('Preparing questions...', fetchQuestions, category, subCategory, testId, testLang);
       try {
         selectedMockTestLanguage = testLang;
@@ -1705,7 +1882,7 @@ ${explanationInfo.html}</div>
     const BODO_ALLOWED_EXAMS = ['assam_police', 'adre', 'apsc_cce', 'assam_tet'];
 
     // ── Category Select Handler ──────────────────────────
-    function selectCategory(category, btn) {
+    function selectCategory(category, btn, options = {}) {
       const cards = document.querySelectorAll('.category-card');
       cards.forEach(c => c.classList.remove('selected'));
       
@@ -1718,6 +1895,9 @@ ${explanationInfo.html}</div>
       }
 
       selectedCategory = category;
+      if (!options.skipRecent) {
+        recordRecentVisit({ exam: category });
+      }
 
       // Toggle language options across all dropdowns (Test Selection, Live Quiz, Study Mode)
       const showRegional = REGIONAL_LANG_ALLOWED_EXAMS.includes(category);
@@ -2052,6 +2232,7 @@ ${explanationInfo.html}</div>
     function selectSubCategory(subCategory) {
       selectedSubCategory = subCategory;
       pushUrlState(selectedCategory, subCategory, null);
+      recordRecentVisit({ exam: selectedCategory, sub: subCategory });
       
       if (isStudyMode) {
         let testLang = 'en';
@@ -2209,6 +2390,9 @@ ${explanationInfo.html}</div>
 
             filteredDocs.forEach(doc => {
               const testData = doc.data();
+              if (testData.testId && testData.testName) {
+                testNameCache.set(`${category}::${subCategory || ''}::${testData.testId}`, testData.testName);
+              }
               const btn = document.createElement('button');
               btn.className = 'sub-card';
               btn.innerHTML = `
@@ -2516,6 +2700,7 @@ ${explanationInfo.html}</div>
       selectedSubCategory = subCategory;
       selectedTestId = testId || '';
       selectedMockTestLanguage = testLang;
+      recordRecentVisit({ exam: category, sub: subCategory, testId: testId || null, mode: 'study', lang: testLang });
 
       showGlobalLoader('Loading study material...', startStudyMode, category, subCategory, testId, testLang);
       
@@ -3044,7 +3229,7 @@ ${explanationInfo.html}</div>
         selectedSubCategory = subParam;
         
         // Initialize the sub-category screen state in case they navigate back
-        selectCategory(examParam, null);
+        selectCategory(examParam, null, { skipRecent: true });
         
         if (modeParam === 'study') {
           startStudyMode(examParam, subParam, testParam, 'en');
@@ -3054,12 +3239,14 @@ ${explanationInfo.html}</div>
       } else if (examParam && subParam) {
         selectedCategory = examParam;
         selectedSubCategory = subParam;
-        selectCategory(examParam, null);
+        selectCategory(examParam, null, { skipRecent: true });
         loadTestsDynamically(examParam, subParam);
+        recordRecentVisit({ exam: examParam, sub: subParam });
       } else if (examParam) {
         selectCategory(examParam, null);
       } else {
         updatePageSeo(DEFAULT_PAGE_TITLE, DEFAULT_PAGE_DESC);
+        renderRecentTests();
         if (isPopState) {
           startScreen.classList.remove('hidden');
           const cards = document.querySelectorAll('.category-card');
@@ -3250,13 +3437,28 @@ ${explanationInfo.html}</div>
       });
     }
 
+    function initRecentTestsUI() {
+      const clearBtn = document.getElementById('recent-clear-btn');
+      if (clearBtn) {
+        clearBtn.addEventListener('click', () => {
+          try {
+            localStorage.removeItem(RECENT_TESTS_KEY);
+          } catch (e) {}
+          renderRecentTests();
+        });
+      }
+      renderRecentTests();
+    }
+
     if (document.readyState === 'loading') {
       document.addEventListener('DOMContentLoaded', () => {
+        initRecentTestsUI();
         initFromURL(false);
         initMocktestSearch();
         loadCategoryCounts();
       });
     } else {
+      initRecentTestsUI();
       initFromURL(false);
       initMocktestSearch();
       loadCategoryCounts();

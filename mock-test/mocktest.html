@@ -293,24 +293,14 @@
     <h1 class="quiz-title">NJU Mock Test by NJ Hub</h1>
     <p class="quiz-desc">Practice full-length &amp; sectional mock tests for SSC, ADRE, Assam Police, Banking &amp; Railways with real exam timers and instant negative marking.</p>
 
-    <!-- Professional Features Row -->
-    <div class="test-features-bar">
-      <div class="feature-item">
-        <span class="feature-icon">⏱️</span>
-        <span class="feature-title">Exam Timers</span>
+    <!-- Recently Visited Tests -->
+    <div class="recent-tests-bar" id="recent-tests-section" aria-label="Recently visited tests">
+      <div class="recent-tests-header">
+        <span class="recent-tests-label">🕒 Recently Visited</span>
+        <button type="button" class="recent-clear-btn hidden" id="recent-clear-btn">Clear</button>
       </div>
-      <div class="feature-item">
-        <span class="feature-icon">⚖️</span>
-        <span class="feature-title">Negative Marking</span>
-      </div>
-      <div class="feature-item">
-        <span class="feature-icon">📊</span>
-        <span class="feature-title">Instant Analysis</span>
-      </div>
-      <div class="feature-item">
-        <span class="feature-icon">🌐</span>
-        <span class="feature-title">5 Languages</span>
-      </div>
+      <div class="recent-tests-grid" id="recent-tests-grid"></div>
+      <p class="recent-tests-empty hidden" id="recent-tests-empty">Tests you open (like SSC or Banking) will appear here for quick access.</p>
     </div>
 
     <!-- Mode Toggle -->
