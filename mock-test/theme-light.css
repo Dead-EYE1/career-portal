@@ -56,6 +56,12 @@
   border-color: var(--accent);
 }
 
+.light-theme .hub-pill {
+  background: rgba(109, 40, 217, 0.09);
+  border-color: rgba(109, 40, 217, 0.22);
+  color: var(--accent);
+}
+
 /* ── Explanations & Review ────────────────────────────────────── */
 .light-theme .explanation-toggle-btn {
   background: rgba(22, 163, 74, 0.06);

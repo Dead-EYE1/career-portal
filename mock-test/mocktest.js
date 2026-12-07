@@ -183,34 +183,6 @@
       }
     }
 
-    // ── Timer Modal Controls ─────────────────────────────
-    function showTimerModal(callback) {
-      timerModalCallback = callback;
-      const timerModal = document.getElementById('timer-modal');
-      if (timerModal) timerModal.classList.remove('hidden');
-    }
-
-    function selectTimerMode(mode) {
-      timingMode = mode;
-      const timerModal = document.getElementById('timer-modal');
-      if (timerModal) timerModal.classList.add('hidden');
-      if (timerModalCallback) {
-        timerModalCallback();
-        timerModalCallback = null;
-      }
-    }
-
-    function closeTimerModal() {
-      const timerModal = document.getElementById('timer-modal');
-      if (timerModal) timerModal.classList.add('hidden');
-      timerModalCallback = null;
-    }
-    
-    // Make them globally available
-    window.showTimerModal = showTimerModal;
-    window.selectTimerMode = selectTimerMode;
-    window.closeTimerModal = closeTimerModal;
-
     // ── Login Modal Controls ─────────────────────────────
     function showLoginModal(resultData) {
       pendingResultData = resultData;
@@ -538,7 +510,6 @@
     let questionStartTime = 0;      // Timestamp when current question was loaded
     let timeSpentPerQuestion = {};  // { sectionKey: [seconds, ...] }
     let timingMode = 'sectional';   // 'sectional' or 'overall'
-    let timerModalCallback = null;  // Callback for when timer mode is selected
     let isStudyMode = false;        // Study Mode flag
     let studyAllRevealed = false;   // Track if all study answers are revealed
     let activeStudySectionIndex = 0;
@@ -581,12 +552,11 @@
 
     const RECENT_TESTS_KEY = 'nju_recent_tests';
     const MAX_RECENT_TESTS = 4;
-    const testNameCache = new Map();
     const DEFAULT_RECENT_TESTS = [
-      { exam: 'ssc_cgl', sub: null, testId: null, title: 'SSC CGL', subtitle: 'SSC CGL', icon: '💼' },
-      { exam: 'banking', sub: null, testId: null, title: 'Banking', subtitle: 'Banking', icon: '🏦' },
-      { exam: 'railways', sub: null, testId: null, title: 'Railways', subtitle: 'Railways', icon: '🚃' },
-      { exam: 'adre', sub: null, testId: null, title: 'ADRE', subtitle: 'ADRE Grade 3 & 4', icon: '📋' }
+      { exam: 'ssc_cgl', sub: null, title: 'SSC CGL', subtitle: 'SSC CGL', icon: '💼' },
+      { exam: 'banking', sub: null, title: 'Banking', subtitle: 'Banking', icon: '🏦' },
+      { exam: 'railways', sub: null, title: 'Railways', subtitle: 'Railways', icon: '🚃' },
+      { exam: 'adre', sub: null, title: 'ADRE Grade 3 & 4', subtitle: 'ADRE Grade 3 & 4', icon: '📋' }
     ];
 
     function formatFallbackLabel(val) {
@@ -596,11 +566,43 @@
         .replace(/\b\w/g, c => c.toUpperCase());
     }
 
+    function buildRecentExamEntry(exam, sub = null, visitedAt = Date.now()) {
+      if (!exam) return null;
+      // Only keep sub-category when it represents a distinct exam (e.g. RRB Clerk, IBPS PO under Banking)
+      const isExamSub = (exam === 'banking' && sub && sub !== 'subject_wise');
+      const cleanSub = isExamSub ? sub : null;
+      const catName = categoryNames[exam] || formatFallbackLabel(exam);
+      const subItems = (typeof SUB_CATEGORIES !== 'undefined' && (SUB_CATEGORIES[exam] || SUB_CATEGORIES._default)) || [];
+      const subMeta = cleanSub ? subItems.find(item => item.key === cleanSub) : null;
+      const subLabel = subMeta ? subMeta.name.replace(/\s*\([^)]*\)/g, '').trim() : (cleanSub ? formatFallbackLabel(cleanSub) : '');
+
+      return {
+        exam,
+        sub: cleanSub,
+        title: cleanSub ? (subLabel || catName) : catName,
+        subtitle: cleanSub ? `${catName} · ${subLabel}` : catName,
+        icon: (subMeta && subMeta.icon) || categoryIcons[exam] || '📝',
+        visitedAt
+      };
+    }
+
     function getRecentTests() {
       try {
         const raw = localStorage.getItem(RECENT_TESTS_KEY);
         const parsed = raw ? JSON.parse(raw) : [];
-        return Array.isArray(parsed) ? parsed.filter(item => item && item.exam) : [];
+        if (!Array.isArray(parsed)) return [];
+        const seen = new Set();
+        const normalized = [];
+        for (const item of parsed) {
+          if (!item || !item.exam) continue;
+          const entry = buildRecentExamEntry(item.exam, item.sub || null, item.visitedAt || Date.now());
+          if (!entry) continue;
+          const key = `${entry.exam}::${entry.sub || ''}`;
+          if (seen.has(key)) continue;
+          seen.add(key);
+          normalized.push(entry);
+        }
+        return normalized;
       } catch (e) {
         return [];
       }
@@ -614,51 +616,17 @@
       }
     }
 
-    function recordRecentVisit({ exam, sub = null, testId = null, testName = '', mode = null, lang = null } = {}) {
-      if (!exam) return;
-      const cleanSub = sub || null;
-      const cleanTestId = testId || null;
-      const catName = categoryNames[exam] || formatFallbackLabel(exam);
-      const subItems = (SUB_CATEGORIES[exam] || SUB_CATEGORIES._default || []);
-      const subMeta = cleanSub ? subItems.find(item => item.key === cleanSub) : null;
-      const subLabel = subMeta ? subMeta.name : (cleanSub ? formatFallbackLabel(cleanSub) : '');
-      const cachedName = cleanTestId ? (testNameCache.get(`${exam}::${cleanSub || ''}::${cleanTestId}`) || '') : '';
-      const resolvedTestName = (testName || cachedName || (cleanTestId ? formatFallbackLabel(cleanTestId) : '')).trim();
-      const icon = (subMeta && subMeta.icon) || categoryIcons[exam] || '📝';
-
-      let title = catName;
-      let subtitle = 'Exam Category';
-      if (cleanTestId) {
-        title = resolvedTestName || subLabel || catName;
-        subtitle = subLabel ? `${catName} · ${subLabel}` : catName;
-      } else if (cleanSub) {
-        title = subLabel || catName;
-        subtitle = catName;
-      }
-
-      const entry = {
-        exam,
-        sub: cleanSub,
-        testId: cleanTestId,
-        testName: resolvedTestName,
-        title,
-        subtitle,
-        icon,
-        mode: mode || (isStudyMode ? 'study' : 'mocktest'),
-        lang: lang || selectedMockTestLanguage || 'en',
-        visitedAt: Date.now()
-      };
+    function recordRecentVisit({ exam, sub = null } = {}) {
+      const entry = buildRecentExamEntry(exam, sub);
+      if (!entry) return;
 
       const existing = getRecentTests();
       const filtered = existing.filter(item => {
-        if (item.exam === exam && (item.sub || null) === cleanSub && (item.testId || null) === cleanTestId) {
+        if (item.exam === entry.exam && (item.sub || null) === entry.sub) {
           return false;
         }
-        // Upgrade a shallower visit for the same exam/sub-category instead of duplicating it
-        if (cleanTestId && item.exam === exam && !item.testId && (!item.sub || item.sub === cleanSub)) {
-          return false;
-        }
-        if (cleanSub && !cleanTestId && item.exam === exam && !item.sub && !item.testId) {
+        // Upgrade a shallow Banking visit when a specific banking exam (e.g. RRB Clerk) is selected
+        if (entry.sub && item.exam === entry.exam && !item.sub) {
           return false;
         }
         return true;
@@ -673,27 +641,12 @@
       if (!item || !item.exam) return;
       selectedCategory = item.exam;
       selectedSubCategory = item.sub || '';
-      selectCategory(item.exam, null, { skipRecent: true });
 
-      if (item.testId) {
-        const targetLang = item.lang || 'en';
-        if (isStudyMode) {
-          startStudyMode(item.exam, item.sub, item.testId, targetLang);
-        } else if (item.exam === 'assam_police' && (item.sub === 'full_mock' || item.sub === 'previous_year')) {
-          timingMode = 'overall';
-          fetchQuestions(item.exam, item.sub, item.testId, targetLang);
-        } else if (item.exam.startsWith('ssc_') && (item.sub === 'full_mock' || item.sub === 'previous_year')) {
-          showTimerModal(() => {
-            fetchQuestions(item.exam, item.sub, item.testId, targetLang);
-          });
-        } else {
-          timingMode = 'sectional';
-          fetchQuestions(item.exam, item.sub, item.testId, targetLang);
-        }
-      } else if (item.sub) {
+      if (item.sub) {
+        selectCategory(item.exam, null, { skipRecent: true });
         selectSubCategory(item.sub);
       } else {
-        recordRecentVisit({ exam: item.exam });
+        selectCategory(item.exam, null);
       }
     }
 
@@ -849,7 +802,7 @@
       pushUrlState(category, subCategory, testId);
 
       selectedTestId = testId || '';
-      recordRecentVisit({ exam: category, sub: subCategory, testId: testId || null, mode: 'mocktest', lang: testLang });
+      recordRecentVisit({ exam: category, sub: subCategory });
       showGlobalLoader('Preparing questions...', fetchQuestions, category, subCategory, testId, testLang);
       try {
         selectedMockTestLanguage = testLang;
@@ -2132,6 +2085,43 @@ ${explanationInfo.html}</div>
       }
     };
 
+    const CATEGORY_GROUP_META = {
+      ssc: '🏛️ SSC Exams (Staff Selection Commission)',
+      state: '🏔️ State Exams',
+      upsc_psc: '⚖️ UPSC & State PSC'
+    };
+
+    function openCategoryGroup(groupKey) {
+      const hubGrid = document.getElementById('category-hub-grid');
+      const panel = document.getElementById('category-group-panel');
+      const titleEl = document.getElementById('category-group-panel-title');
+      const labelEl = document.getElementById('category-section-label');
+      if (!hubGrid || !panel) return;
+
+      hubGrid.classList.add('hidden');
+      panel.classList.remove('hidden');
+      if (labelEl) labelEl.classList.add('hidden');
+      if (titleEl) titleEl.textContent = CATEGORY_GROUP_META[groupKey] || 'Select Exam';
+
+      panel.querySelectorAll('.category-group[data-group]').forEach(group => {
+        group.classList.toggle('hidden', group.dataset.group !== groupKey);
+      });
+    }
+
+    function closeCategoryGroup() {
+      const hubGrid = document.getElementById('category-hub-grid');
+      const panel = document.getElementById('category-group-panel');
+      const labelEl = document.getElementById('category-section-label');
+      if (!hubGrid || !panel) return;
+
+      panel.classList.add('hidden');
+      hubGrid.classList.remove('hidden');
+      if (labelEl) labelEl.classList.remove('hidden');
+      panel.querySelectorAll('.category-group[data-group]').forEach(group => {
+        group.classList.add('hidden');
+      });
+    }
+
     // ── Back Button Action ────────────────────────────────
     function goBackToCategories() {
       updatePageSeo(DEFAULT_PAGE_TITLE, DEFAULT_PAGE_DESC);
@@ -2383,9 +2373,6 @@ ${explanationInfo.html}</div>
 
             filteredDocs.forEach(doc => {
               const testData = doc.data();
-              if (testData.testId && testData.testName) {
-                testNameCache.set(`${category}::${subCategory || ''}::${testData.testId}`, testData.testName);
-              }
               const btn = document.createElement('button');
               btn.className = 'sub-card';
               btn.innerHTML = `
@@ -2422,12 +2409,8 @@ ${explanationInfo.html}</div>
                 if (category === 'assam_police' && (subCategory === 'full_mock' || subCategory === 'previous_year')) {
                   timingMode = 'overall';
                   fetchQuestions(category, subCategory, testData.testId, testLang);
-                } else if (category.startsWith('ssc_') && (subCategory === 'full_mock' || subCategory === 'previous_year')) {
-                  showTimerModal(() => {
-                    fetchQuestions(category, subCategory, testData.testId, testLang);
-                  });
                 } else {
-                  timingMode = 'sectional'; // Default for non-SSC or other subCategories
+                  timingMode = 'sectional'; // 15 minutes per section default
                   fetchQuestions(category, subCategory, testData.testId, testLang);
                 }
               };
@@ -2492,6 +2475,7 @@ ${explanationInfo.html}</div>
       }
       timerBadge.classList.remove('danger');
       resultScreen.classList.add('hidden');
+      closeCategoryGroup();
       
       const statusContainer = document.getElementById('save-status-container');
       if (statusContainer) statusContainer.innerHTML = '';
@@ -2693,7 +2677,7 @@ ${explanationInfo.html}</div>
       selectedSubCategory = subCategory;
       selectedTestId = testId || '';
       selectedMockTestLanguage = testLang;
-      recordRecentVisit({ exam: category, sub: subCategory, testId: testId || null, mode: 'study', lang: testLang });
+      recordRecentVisit({ exam: category, sub: subCategory });
 
       showGlobalLoader('Loading study material...', startStudyMode, category, subCategory, testId, testLang);
       
@@ -3152,6 +3136,8 @@ ${explanationInfo.html}</div>
     window.restartQuiz = restartQuiz;
     window.reattemptTest = reattemptTest;
     window.selectCategory = selectCategory;
+    window.openCategoryGroup = openCategoryGroup;
+    window.closeCategoryGroup = closeCategoryGroup;
     window.goBackToCategories = goBackToCategories;
     window.selectSubCategory = selectSubCategory;
     window.loadTestsDynamically = loadTestsDynamically;
@@ -3641,6 +3627,7 @@ ${explanationInfo.html}</div>
     function hideMyResults() {
       if (myResultsScreen) myResultsScreen.classList.add('hidden');
       if (startScreen) startScreen.classList.remove('hidden');
+      closeCategoryGroup();
       renderRecentTests();
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
