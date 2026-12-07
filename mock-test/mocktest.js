@@ -3255,7 +3255,7 @@ ${explanationInfo.html}</div>
 
     // ── Fetch Category Test Counts ───────────────────────
     async function loadCategoryCounts() {
-      const categories = document.querySelectorAll('.category-card');
+      const categories = document.querySelectorAll('.category-card:not(.hub-card)');
       for (const card of categories) {
         const onclickAttr = card.getAttribute('onclick');
         if (onclickAttr && onclickAttr.includes('selectCategory')) {
