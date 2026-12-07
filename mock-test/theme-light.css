@@ -56,11 +56,6 @@
   border-color: var(--accent);
 }
 
-.light-theme .recent-tests-empty {
-  background: #f8fafc;
-  border-color: #cbd5e1;
-}
-
 /* ── Explanations & Review ────────────────────────────────────── */
 .light-theme .explanation-toggle-btn {
   background: rgba(22, 163, 74, 0.06);

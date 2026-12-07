@@ -582,6 +582,12 @@
     const RECENT_TESTS_KEY = 'nju_recent_tests';
     const MAX_RECENT_TESTS = 4;
     const testNameCache = new Map();
+    const DEFAULT_RECENT_TESTS = [
+      { exam: 'ssc_cgl', sub: null, testId: null, title: 'SSC CGL', subtitle: 'SSC CGL', icon: '💼' },
+      { exam: 'banking', sub: null, testId: null, title: 'Banking', subtitle: 'Banking', icon: '🏦' },
+      { exam: 'railways', sub: null, testId: null, title: 'Railways', subtitle: 'Railways', icon: '🚃' },
+      { exam: 'adre', sub: null, testId: null, title: 'ADRE', subtitle: 'ADRE Grade 3 & 4', icon: '📋' }
+    ];
 
     function formatFallbackLabel(val) {
       return String(val || '')
@@ -693,23 +699,15 @@
 
     function renderRecentTests() {
       const grid = document.getElementById('recent-tests-grid');
-      const emptyEl = document.getElementById('recent-tests-empty');
       const clearBtn = document.getElementById('recent-clear-btn');
       if (!grid) return;
 
-      const items = getRecentTests();
+      const savedItems = getRecentTests();
+      const hasSaved = savedItems.length > 0;
+      const items = hasSaved ? savedItems : DEFAULT_RECENT_TESTS;
+
       grid.innerHTML = '';
-
-      if (items.length === 0) {
-        grid.classList.add('hidden');
-        if (emptyEl) emptyEl.classList.remove('hidden');
-        if (clearBtn) clearBtn.classList.add('hidden');
-        return;
-      }
-
-      grid.classList.remove('hidden');
-      if (emptyEl) emptyEl.classList.add('hidden');
-      if (clearBtn) clearBtn.classList.remove('hidden');
+      if (clearBtn) clearBtn.classList.toggle('hidden', !hasSaved);
 
       items.slice(0, MAX_RECENT_TESTS).forEach(item => {
         const btn = document.createElement('button');
@@ -725,13 +723,8 @@
         titleSpan.className = 'recent-test-title';
         titleSpan.textContent = item.title || categoryNames[item.exam] || item.exam;
 
-        const subSpan = document.createElement('span');
-        subSpan.className = 'recent-test-sub';
-        subSpan.textContent = item.subtitle || 'Recent';
-
         btn.appendChild(iconSpan);
         btn.appendChild(titleSpan);
-        btn.appendChild(subSpan);
         btn.addEventListener('click', () => openRecentTest(item));
         grid.appendChild(btn);
       });
