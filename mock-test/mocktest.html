@@ -76,8 +76,8 @@
   <noscript>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
   </noscript>
-  <link rel="stylesheet" href="/mock-test/mocktest.css?v=61" />
-  <link rel="stylesheet" href="/mock-test/theme-light.css?v=61" />
+  <link rel="stylesheet" href="/mock-test/mocktest.css?v=63" />
+  <link rel="stylesheet" href="/mock-test/theme-light.css?v=63" />
   <script>
     (function () {
       const savedTheme = localStorage.getItem('mocktest_theme');
@@ -357,38 +357,38 @@
         </button>
 
         <button type="button" class="category-card hub-card" onclick="selectCategory('railways', this)">
-          <span class="hub-pill">1 Exam</span>
+          <span class="hub-pill">6 Exams</span>
           <span class="icon">🚃</span>
           <span class="name">Railway Exam</span>
-          <span class="desc">RRB NTPC, Group D &amp; ALP</span>
+          <span class="desc">NTPC, Group D, ALP, Tech, JE &amp; RPF</span>
         </button>
 
         <button type="button" class="category-card hub-card" onclick="openCategoryGroup('upsc_psc')">
-          <span class="hub-pill">2 Exams</span>
+          <span class="hub-pill">8 Exams</span>
           <span class="icon">⚖️</span>
           <span class="name">UPSC &amp; State PSC</span>
-          <span class="desc">UPSC Prelims &amp; APSC CCE</span>
+          <span class="desc">CSE, CDS, NDA, CAPF, EPFO &amp; APSC</span>
         </button>
 
         <button type="button" class="category-card hub-card" onclick="selectCategory('assam_tet', this)">
-          <span class="hub-pill">1 Exam</span>
+          <span class="hub-pill">4 Exams</span>
           <span class="icon">🎓</span>
           <span class="name">Teaching Exams</span>
-          <span class="desc">Assam TET (LP &amp; UP)</span>
+          <span class="desc">Assam TET (LP/UP), GT/PGT &amp; CTET</span>
         </button>
 
         <button type="button" class="category-card hub-card" onclick="selectCategory('agniveer', this)">
-          <span class="hub-pill">1 Exam</span>
+          <span class="hub-pill">4 Exams</span>
           <span class="icon">🛡️</span>
           <span class="name">Defence Exams</span>
-          <span class="desc">Agniveer (Army, Navy, AF)</span>
+          <span class="desc">Army, Navy, Air Force &amp; NDA/CDS</span>
         </button>
 
         <button type="button" class="category-card hub-card" onclick="selectCategory('weekly_quiz', this)">
-          <span class="hub-pill">1 Exam</span>
+          <span class="hub-pill">5 Quizzes</span>
           <span class="icon">📚</span>
           <span class="name">Other Exams</span>
-          <span class="desc">Weekly GK &amp; Subject Quiz</span>
+          <span class="desc">GK, Math, Reasoning, Hindi &amp; English</span>
         </button>
       </div>
 
@@ -455,15 +455,45 @@
 
         <!-- UPSC & State PSC -->
         <div class="category-group hidden" data-group="upsc_psc">
-          <div class="category-grid two-col">
+          <div class="category-grid">
             <button type="button" class="category-card" onclick="selectCategory('upsc', this)">
               <span class="icon">🏛️</span>
-              <span class="name">UPSC</span>
-              <span class="desc">Union Public Service Commission</span>
+              <span class="name">UPSC CSE (IAS / IPS)</span>
+              <span class="desc">Civil Services Exam</span>
+            </button>
+            <button type="button" class="category-card" onclick="openExamPost('upsc', 'upsc_cds')">
+              <span class="icon">🎖️</span>
+              <span class="name">UPSC CDS</span>
+              <span class="desc">Combined Defence Services</span>
+            </button>
+            <button type="button" class="category-card" onclick="openExamPost('upsc', 'upsc_nda')">
+              <span class="icon">🛡️</span>
+              <span class="name">UPSC NDA</span>
+              <span class="desc">National Defence Academy</span>
+            </button>
+            <button type="button" class="category-card" onclick="openExamPost('upsc', 'upsc_capf')">
+              <span class="icon">⚔️</span>
+              <span class="name">UPSC CAPF (AC)</span>
+              <span class="desc">Central Armed Police Forces</span>
+            </button>
+            <button type="button" class="category-card" onclick="openExamPost('upsc', 'upsc_epfo')">
+              <span class="icon">📋</span>
+              <span class="name">UPSC EPFO</span>
+              <span class="desc">EO / AO &amp; APFC Recruitment</span>
+            </button>
+            <button type="button" class="category-card" onclick="openExamPost('upsc', 'upsc_ies')">
+              <span class="icon">⚙️</span>
+              <span class="name">UPSC ESE / IES</span>
+              <span class="desc">Engineering Services Exam</span>
+            </button>
+            <button type="button" class="category-card" onclick="openExamPost('upsc', 'upsc_cms')">
+              <span class="icon">🩺</span>
+              <span class="name">UPSC CMS</span>
+              <span class="desc">Combined Medical Services</span>
             </button>
             <button type="button" class="category-card" onclick="selectCategory('apsc_cce', this)">
               <span class="icon">🎯</span>
-              <span class="name">APSC CCE</span>
+              <span class="name">APSC CCE (ACS / APS)</span>
               <span class="desc">Assam Public Service Commission</span>
             </button>
           </div>
@@ -980,7 +1010,7 @@
   <!-- ══════════════════════════════════════════════ -->
   <!--  JAVASCRIPT (Firebase Firestore Integration)   -->
   <!-- ══════════════════════════════════════════════ -->
-  <script type="module" src="/mock-test/mocktest.js?v=61"></script>
+  <script type="module" src="/mock-test/mocktest.js?v=63"></script>
 </body>
 
 </html>

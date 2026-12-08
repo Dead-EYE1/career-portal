@@ -566,10 +566,13 @@
         .replace(/\b\w/g, c => c.toUpperCase());
     }
 
+    const GENERIC_SUB_TYPES = new Set(['full_mock', 'subject_wise', 'previous_year', 'speed_booster', 'speed_boost']);
+    const POST_EXAM_CATEGORIES = new Set(['banking', 'railways', 'assam_tet', 'agniveer', 'upsc', 'apsc_cce']);
+
     function buildRecentExamEntry(exam, sub = null, visitedAt = Date.now()) {
       if (!exam) return null;
-      // Only keep sub-category when it represents a distinct exam (e.g. RRB Clerk, IBPS PO under Banking)
-      const isExamSub = (exam === 'banking' && sub && sub !== 'subject_wise');
+      // Keep sub-category only when it represents a distinct exam/post (e.g. RRB Clerk, RRB NTPC, Agniveer Army)
+      const isExamSub = (POST_EXAM_CATEGORIES.has(exam) && sub && !GENERIC_SUB_TYPES.has(sub));
       const cleanSub = isExamSub ? sub : null;
       const catName = categoryNames[exam] || formatFallbackLabel(exam);
       const subItems = (typeof SUB_CATEGORIES !== 'undefined' && (SUB_CATEGORIES[exam] || SUB_CATEGORIES._default)) || [];
@@ -2161,6 +2164,16 @@ ${explanationInfo.html}</div>
       });
     }
 
+    function openExamPost(exam, sub) {
+      if (!exam) return;
+      selectedCategory = exam;
+      selectedSubCategory = sub || '';
+      selectCategory(exam, null, { skipRecent: true });
+      if (sub) {
+        selectSubCategory(sub);
+      }
+    }
+
     // ── Back Button Action ────────────────────────────────
     function goBackToCategories() {
       updatePageSeo(DEFAULT_PAGE_TITLE, DEFAULT_PAGE_DESC);
@@ -2191,10 +2204,58 @@ ${explanationInfo.html}</div>
         { key: 'other_banking', icon: '🏢', name: 'Other Banking',          desc: 'NABARD, SIDBI, LIC, IDBI & Punjab & Sind Bank', keywords: 'nabard sidbi lic idbi punjab sind bank sco' }
       ],
       railways: [
-        { key: 'full_mock',     icon: '🚃', name: 'RRB Full Mock (NTPC / Group D)', desc: 'Full-length CBT practice paper', keywords: 'rrb ntpc group d alp technician full mock' },
+        { key: 'rrb_ntpc',      icon: '🚆', name: 'RRB NTPC',                       desc: 'Graduate & Undergraduate Posts', keywords: 'rrb ntpc non technical railway' },
+        { key: 'rrb_group_d',   icon: '🛠️', name: 'RRB Group D',                    desc: 'Level-1 Track & Helper Posts', keywords: 'rrb group d level 1 railway' },
+        { key: 'rrb_alp',       icon: '🚄', name: 'RRB ALP',                        desc: 'Assistant Loco Pilot CBT', keywords: 'rrb alp assistant loco pilot railway' },
+        { key: 'rrb_technician',icon: '⚙️', name: 'RRB Technician',                 desc: 'Technician Grade I & III', keywords: 'rrb technician tech grade railway' },
+        { key: 'rrb_je',        icon: '📐', name: 'RRB JE',                         desc: 'Junior Engineer CBT', keywords: 'rrb je junior engineer railway' },
+        { key: 'rpf',           icon: '🛡️', name: 'RPF Constable & SI',             desc: 'Railway Protection Force', keywords: 'rpf constable si sub inspector railway' },
+        { key: 'full_mock',     icon: '🚃', name: 'RRB Full Mock (All Posts)',      desc: 'Full-length CBT practice paper', keywords: 'rrb ntpc group d alp technician full mock' },
         { key: 'previous_year', icon: '📄', name: 'RRB Previous Year Papers',       desc: 'Real Railway shift papers', keywords: 'rrb ntpc group d alp previous year pyq' },
         { key: 'subject_wise',  icon: '📚', name: 'RRB Subject-Wise Test',          desc: 'Maths, Reasoning & General Science', keywords: 'railway math reasoning gk science' },
         { key: 'speed_booster', icon: '⚡', name: 'RRB Speed Boosters',             desc: 'Timed rapid fire CBT round', keywords: 'railway speed booster' }
+      ],
+      upsc: [
+        { key: 'upsc_gs',       icon: '🏛️', name: 'UPSC CSE Prelims GS (Paper-I)',  desc: 'Polity, History, Economy, Geo & Current', keywords: 'upsc cse ias ips prelims gs paper 1' },
+        { key: 'upsc_csat',     icon: '🧠', name: 'UPSC CSE CSAT (Paper-II)',       desc: 'Comprehension, Reasoning & Numeracy', keywords: 'upsc csat paper 2 aptitude' },
+        { key: 'upsc_cds',      icon: '🎖️', name: 'UPSC CDS',                       desc: 'Combined Defence Services (IMA/INA/AFA/OTA)', keywords: 'upsc cds combined defence services' },
+        { key: 'upsc_nda',      icon: '🛡️', name: 'UPSC NDA',                       desc: 'National Defence Academy & Naval Academy', keywords: 'upsc nda national defence academy' },
+        { key: 'upsc_capf',     icon: '⚔️', name: 'UPSC CAPF (AC)',                 desc: 'Assistant Commandant (BSF, CRPF, CISF, ITBP, SSB)', keywords: 'upsc capf ac assistant commandant' },
+        { key: 'upsc_epfo',     icon: '📋', name: 'UPSC EPFO',                      desc: 'Enforcement Officer / Accounts Officer & APFC', keywords: 'upsc epfo eo ao apfc' },
+        { key: 'upsc_ies',      icon: '⚙️', name: 'UPSC ESE / IES',                 desc: 'Engineering Services Examination', keywords: 'upsc ese ies engineering services' },
+        { key: 'upsc_cms',      icon: '🩺', name: 'UPSC CMS',                       desc: 'Combined Medical Services Examination', keywords: 'upsc cms combined medical services' },
+        { key: 'full_mock',     icon: '🏆', name: 'Full Mock Test',                 desc: 'Full length practice paper' },
+        { key: 'subject_wise',  icon: '📚', name: 'Subject-Wise Test',              desc: 'Target specific subjects' },
+        { key: 'previous_year', icon: '📄', name: 'Previous Year Papers',           desc: 'Real UPSC exam questions' },
+        { key: 'speed_booster', icon: '⚡', name: 'Speed Boosters',                 desc: 'Timed rapid fire round' }
+      ],
+      apsc_cce: [
+        { key: 'apsc_gs',       icon: '🎯', name: 'APSC Prelims GS (Paper-I)',      desc: 'General Studies & Assam GK', keywords: 'apsc cce acs aps gs paper 1 assam' },
+        { key: 'apsc_csat',     icon: '🧠', name: 'APSC Prelims CSAT (Paper-II)',   desc: 'Aptitude, Reasoning & Comprehension', keywords: 'apsc csat paper 2' },
+        { key: 'full_mock',     icon: '🏆', name: 'Full Mock Test',                 desc: 'Full length practice paper' },
+        { key: 'subject_wise',  icon: '📚', name: 'Subject-Wise Test',              desc: 'Target specific subjects' },
+        { key: 'previous_year', icon: '📄', name: 'Previous Year Papers',           desc: 'Real APSC exam questions' },
+        { key: 'speed_booster', icon: '⚡', name: 'Speed Boosters',                 desc: 'Timed rapid fire round' }
+      ],
+      assam_tet: [
+        { key: 'tet_lp',        icon: '🎒', name: 'Assam TET (Lower Primary)',      desc: 'LP Paper-I (Class I to V)', keywords: 'assam tet lp lower primary paper 1' },
+        { key: 'tet_up',        icon: '🎓', name: 'Assam TET (Upper Primary)',      desc: 'UP Paper-II (Class VI to VIII)', keywords: 'assam tet up upper primary paper 2' },
+        { key: 'gt_pgt',        icon: '📘', name: 'Graduate & PG Teacher (GT/PGT)', desc: 'High & Higher Secondary Teacher', keywords: 'assam graduate teacher gt pgt high school' },
+        { key: 'ctet',          icon: '🏫', name: 'CTET (Paper I & II)',            desc: 'Central Teacher Eligibility Test', keywords: 'ctet central teacher eligibility' },
+        { key: 'full_mock',     icon: '🏆', name: 'Full Mock Test',                 desc: 'Full length teaching mock paper' },
+        { key: 'subject_wise',  icon: '📚', name: 'Subject-Wise Test',              desc: 'CDP, Pedagogy, Assamese & Maths' },
+        { key: 'previous_year', icon: '📄', name: 'Previous Year Papers',           desc: 'Real TET question papers' },
+        { key: 'speed_booster', icon: '⚡', name: 'Speed Boosters',                 desc: 'Timed rapid fire round' }
+      ],
+      agniveer: [
+        { key: 'agniveer_army',     icon: '🪖', name: 'Agniveer Army',              desc: 'GD, Clerk, Technical & Tradesman', keywords: 'agniveer army gd clerk technical tradesman' },
+        { key: 'agniveer_navy',     icon: '⚓', name: 'Agniveer Navy (SSR / MR)',   desc: 'Indian Navy Sailor Entry', keywords: 'agniveer navy ssr mr' },
+        { key: 'agniveer_airforce', icon: '✈️', name: 'Agniveer Air Force (X / Y)', desc: 'Agniveer Vayu Science & Non-Science', keywords: 'agniveer air force vayu group x y' },
+        { key: 'cds_nda',           icon: '🎖️', name: 'NDA & CDS',                  desc: 'Officer Entry Defence Exam', keywords: 'nda cds defence officer' },
+        { key: 'full_mock',         icon: '🏆', name: 'Full Mock Test',             desc: 'Full length defence practice paper' },
+        { key: 'subject_wise',      icon: '📚', name: 'Subject-Wise Test',          desc: 'Maths, Reasoning, GK & Science' },
+        { key: 'previous_year',     icon: '📄', name: 'Previous Year Papers',       desc: 'Real defence exam questions' },
+        { key: 'speed_booster',     icon: '⚡', name: 'Speed Boosters',             desc: 'Timed rapid fire round' }
       ],
       _default: [
         { key: 'full_mock',      icon: '🏆', name: 'Full Mock Test',       desc: 'Full length practice paper' },
@@ -2216,7 +2277,8 @@ ${explanationInfo.html}</div>
         if (allItems.length > 4) {
           filterWrap.classList.remove('hidden');
           if (subSearchInput) {
-            subSearchInput.placeholder = `Filter ${categoryNames[category] || category} tests (e.g. RRB Clerk, SBI PO, Subject-Wise)...`;
+            const sampleNames = allItems.slice(0, 3).map(i => i.name.replace(/\s*\([^)]*\)/g, '').trim()).join(', ');
+            subSearchInput.placeholder = `Filter ${categoryNames[category] || category} tests (e.g. ${sampleNames})...`;
           }
         } else {
           filterWrap.classList.add('hidden');
@@ -2286,12 +2348,9 @@ ${explanationInfo.html}</div>
       }
 
       const mockLangContainer = document.getElementById('mock-lang-container');
+      const showMockLang = (subCategory === 'full_mock' || subCategory === 'previous_year' || (POST_EXAM_CATEGORIES.has(category) && !GENERIC_SUB_TYPES.has(subCategory)));
       if (mockLangContainer) {
-        if (subCategory === 'full_mock' || subCategory === 'previous_year' || category === 'banking') {
-          mockLangContainer.style.display = 'block';
-        } else {
-          mockLangContainer.style.display = 'none';
-        }
+        mockLangContainer.style.display = showMockLang ? 'block' : 'none';
       }
 
       // Ensure language visibility stays in sync when navigating back to test selection
@@ -2334,18 +2393,56 @@ ${explanationInfo.html}</div>
 
       showGlobalLoader('Loading available tests...', loadTestsDynamically, category, subCategory);
 
+      const POST_FILTER_KEYWORDS = {
+        rrb_ntpc: ['ntpc'],
+        rrb_group_d: ['group d', 'group-d', 'level 1'],
+        rrb_alp: ['alp', 'loco pilot'],
+        rrb_technician: ['technician', 'tech'],
+        rrb_je: ['je', 'junior engineer'],
+        rpf: ['rpf'],
+        upsc_gs: ['gs', 'general studies', 'paper 1', 'paper-1', 'paper i'],
+        upsc_csat: ['csat', 'paper 2', 'paper-2', 'paper ii'],
+        upsc_cds: ['cds', 'combined defence'],
+        upsc_nda: ['nda', 'national defence'],
+        upsc_capf: ['capf', 'commandant'],
+        upsc_epfo: ['epfo', 'apfc', 'enforcement officer'],
+        upsc_ies: ['ese', 'ies', 'engineering services'],
+        upsc_cms: ['cms', 'medical services'],
+        apsc_gs: ['gs', 'general studies', 'paper 1', 'paper-1', 'paper i'],
+        apsc_csat: ['csat', 'paper 2', 'paper-2', 'paper ii'],
+        tet_lp: ['lp', 'lower primary', 'paper 1', 'paper i'],
+        tet_up: ['up', 'upper primary', 'paper 2', 'paper ii'],
+        gt_pgt: ['gt', 'pgt', 'graduate teacher'],
+        ctet: ['ctet'],
+        agniveer_army: ['army', 'gd', 'clerk', 'tradesman'],
+        agniveer_navy: ['navy', 'ssr', 'mr'],
+        agniveer_airforce: ['air force', 'airforce', 'vayu', 'group x', 'group y'],
+        cds_nda: ['nda', 'cds']
+      };
+
       try {
-        let q;
         const dbSubCategory = dbSubCategoryMap[subCategory] || subCategory;
-        q = query(
+        let q = query(
           collection(db, 'tests'),
           where('exam', '==', category),
           where('subCategory', '==', dbSubCategory)
         );
 
-        const snapshot = await getDocs(q);
+        let snapshot = await getDocs(q);
+        let matchedDocs = snapshot.docs;
 
-        if (snapshot.empty) {
+        // If a post sub-category has no dedicated Firestore subCategory yet, filter existing tests by post keyword
+        if (matchedDocs.length === 0 && POST_FILTER_KEYWORDS[subCategory]) {
+          const allExamSnap = await getDocs(query(collection(db, 'tests'), where('exam', '==', category)));
+          const kws = POST_FILTER_KEYWORDS[subCategory];
+          matchedDocs = allExamSnap.docs.filter(docSnap => {
+            const d = docSnap.data();
+            const hay = `${d.testName || ''} ${d.title || ''} ${d.section || ''} ${d.subCategory || ''}`.toLowerCase();
+            return kws.some(kw => hay.includes(kw));
+          });
+        }
+
+        if (matchedDocs.length === 0) {
           listContainer.innerHTML = `<div style="grid-column: span 2; text-align: center; color: var(--text-secondary); padding: 20px;">No tests available for this selection.</div>`;
         } else {
           // Sort tests by extracting the number from testId (e.g. "test12" → 12), newest first
@@ -2353,7 +2450,7 @@ ${explanationInfo.html}</div>
             const match = (str || '').match(/(\d+)/);
             return match ? parseInt(match[1], 10) : 0;
           };
-          const sortedDocs = [...snapshot.docs].sort((a, b) => {
+          const sortedDocs = [...matchedDocs].sort((a, b) => {
             const aData = a.data();
             const bData = b.data();
             const aNum = extractNum(aData.testId) || extractNum(aData.testName);
@@ -2420,8 +2517,9 @@ ${explanationInfo.html}</div>
                 <span class="sub-desc">${isStudyMode ? 'Study questions & answers' : 'Start practice mock test'}</span>
               `;
               btn.onclick = () => {
+                const actualSub = testData.subCategory || subCategory;
                 let testLang = 'en';
-                if (subCategory === 'full_mock' || subCategory === 'previous_year' || category === 'banking') {
+                if (showMockLang) {
                   const langSelect = document.getElementById('mock-lang-select');
                   if (langSelect) testLang = langSelect.value;
                 } else {
@@ -2440,17 +2538,17 @@ ${explanationInfo.html}</div>
 
                 // ── Study Mode Branch ──
                 if (isStudyMode) {
-                  startStudyMode(category, subCategory, testData.testId, testLang);
+                  startStudyMode(category, actualSub, testData.testId, testLang);
                   return;
                 }
 
                 // ── Mock Test Mode (original flow) ──
-                if (category === 'assam_police' && (subCategory === 'full_mock' || subCategory === 'previous_year')) {
+                if (category === 'assam_police' && (actualSub === 'full_mock' || actualSub === 'previous_year')) {
                   timingMode = 'overall';
-                  fetchQuestions(category, subCategory, testData.testId, testLang);
+                  fetchQuestions(category, actualSub, testData.testId, testLang);
                 } else {
                   timingMode = 'sectional'; // 15 minutes per section default
-                  fetchQuestions(category, subCategory, testData.testId, testLang);
+                  fetchQuestions(category, actualSub, testData.testId, testLang);
                 }
               };
               listContainer.appendChild(btn);
@@ -3181,6 +3279,7 @@ ${explanationInfo.html}</div>
     window.restartQuiz = restartQuiz;
     window.reattemptTest = reattemptTest;
     window.selectCategory = selectCategory;
+    window.openExamPost = openExamPost;
     window.openCategoryGroup = openCategoryGroup;
     window.closeCategoryGroup = closeCategoryGroup;
     window.goBackToCategories = goBackToCategories;
@@ -3349,18 +3448,36 @@ ${explanationInfo.html}</div>
         { exam: 'banking', sub: 'rbi_assistant', icon: '💼', title: 'RBI Assistant Free Mock Test', subtitle: 'Banking • Reserve Bank Clerical', keywords: 'rbi assistant banking' },
         { exam: 'banking', sub: 'subject_wise', icon: '📚', title: 'Banking Subject-Wise Practice Test', subtitle: 'Banking • Reasoning, Quant, English & GA', keywords: 'banking reasoning quant math english subject wise' },
         { exam: 'banking', sub: null, icon: '🏦', title: 'All Banking Free Mock Tests', subtitle: 'Department • IBPS, RRB Clerk/PO, SBI, RBI, NABARD', keywords: 'banking bank department all' },
-        { exam: 'railways', sub: 'full_mock', icon: '🚃', title: 'RRB NTPC / Group D / ALP Free Mock Test', subtitle: 'Railways (RRB) • Full-Length CBT', keywords: 'rrb ntpc group d alp technician isolated railway railways' },
-        { exam: 'railways', sub: null, icon: '🚆', title: 'All Railways (RRB) Free Mock Tests', subtitle: 'Department • NTPC, Group D, ALP & Technician', keywords: 'railways railway rrb department' },
+        { exam: 'railways', sub: 'rrb_ntpc', icon: '🚆', title: 'RRB NTPC Free Mock Test', subtitle: 'Railways • Graduate & Undergraduate Posts', keywords: 'rrb ntpc railway non technical' },
+        { exam: 'railways', sub: 'rrb_group_d', icon: '🛠️', title: 'RRB Group D Free Mock Test', subtitle: 'Railways • Level-1 Posts', keywords: 'rrb group d railway level 1' },
+        { exam: 'railways', sub: 'rrb_alp', icon: '🚄', title: 'RRB ALP Free Mock Test', subtitle: 'Railways • Assistant Loco Pilot', keywords: 'rrb alp assistant loco pilot railway' },
+        { exam: 'railways', sub: 'rrb_technician', icon: '⚙️', title: 'RRB Technician Free Mock Test', subtitle: 'Railways • Grade I & III', keywords: 'rrb technician railway' },
+        { exam: 'railways', sub: 'rpf', icon: '🛡️', title: 'RPF Constable & SI Mock Test', subtitle: 'Railways • Railway Protection Force', keywords: 'rpf constable si railway protection force' },
+        { exam: 'railways', sub: null, icon: '🚆', title: 'All Railways (RRB) Free Mock Tests', subtitle: 'Department • NTPC, Group D, ALP, Tech, JE & RPF', keywords: 'railways railway rrb department' },
         { exam: 'ssc_cgl', sub: null, icon: '💼', title: 'SSC CGL Free Mock Test', subtitle: 'Central Govt • Tier-I & Tier-II', keywords: 'ssc cgl graduate level central govt' },
         { exam: 'ssc_chsl', sub: null, icon: '📄', title: 'SSC CHSL Free Mock Test', subtitle: 'Central Govt • 10+2 Level', keywords: 'ssc chsl 10+2 ldc deo central govt' },
         { exam: 'ssc_mts', sub: null, icon: '🛠️', title: 'SSC MTS & Havaldar Free Mock Test', subtitle: 'Central Govt • Matric Level', keywords: 'ssc mts havaldar central govt' },
         { exam: 'ssc_cpo', sub: null, icon: '🛡️', title: 'SSC CPO Free Mock Test', subtitle: 'Central Govt • Sub-Inspector', keywords: 'ssc cpo si delhi police capf' },
         { exam: 'ssc_gd', sub: null, icon: '🎖️', title: 'SSC GD Constable Free Mock Test', subtitle: 'Central Govt • CAPFs & Assam Rifles', keywords: 'ssc gd constable capf assam rifles' },
-        { exam: 'upsc', sub: null, icon: '🏛️', title: 'UPSC Prelims Free Mock Test', subtitle: 'Central Govt • Civil Services GS & CSAT', keywords: 'upsc ias ips civil services prelims' },
-        { exam: 'agniveer', sub: null, icon: '🔥', title: 'Agniveer Free Mock Test', subtitle: 'Defence • Army, Navy & Air Force', keywords: 'agniveer army navy air force defence' },
+        { exam: 'upsc', sub: 'upsc_gs', icon: '🏛️', title: 'UPSC CSE Prelims GS Paper-I Mock Test', subtitle: 'UPSC • General Studies', keywords: 'upsc cse ias ips civil services prelims gs' },
+        { exam: 'upsc', sub: 'upsc_csat', icon: '🧠', title: 'UPSC CSE Prelims CSAT Mock Test', subtitle: 'UPSC • Paper-II Aptitude', keywords: 'upsc csat paper 2 aptitude' },
+        { exam: 'upsc', sub: 'upsc_cds', icon: '🎖️', title: 'UPSC CDS Free Mock Test', subtitle: 'UPSC • Combined Defence Services', keywords: 'upsc cds combined defence services ima ota' },
+        { exam: 'upsc', sub: 'upsc_nda', icon: '🛡️', title: 'UPSC NDA Free Mock Test', subtitle: 'UPSC • National Defence Academy', keywords: 'upsc nda national defence academy' },
+        { exam: 'upsc', sub: 'upsc_capf', icon: '⚔️', title: 'UPSC CAPF (AC) Free Mock Test', subtitle: 'UPSC • Assistant Commandant', keywords: 'upsc capf ac assistant commandant' },
+        { exam: 'upsc', sub: 'upsc_epfo', icon: '📋', title: 'UPSC EPFO Free Mock Test', subtitle: 'UPSC • EO / AO & APFC', keywords: 'upsc epfo eo ao apfc' },
+        { exam: 'upsc', sub: 'upsc_ies', icon: '⚙️', title: 'UPSC ESE / IES Free Mock Test', subtitle: 'UPSC • Engineering Services', keywords: 'upsc ese ies engineering services' },
+        { exam: 'upsc', sub: 'upsc_cms', icon: '🩺', title: 'UPSC CMS Free Mock Test', subtitle: 'UPSC • Combined Medical Services', keywords: 'upsc cms medical services' },
+        { exam: 'upsc', sub: null, icon: '🏛️', title: 'All UPSC Free Mock Tests', subtitle: 'UPSC • CSE, CDS, NDA, CAPF, EPFO, ESE & CMS', keywords: 'upsc ias ips cds nda capf epfo ese ies cms civil services' },
+        { exam: 'agniveer', sub: 'agniveer_army', icon: '🪖', title: 'Agniveer Army Free Mock Test', subtitle: 'Defence • GD, Clerk, Technical & Tradesman', keywords: 'agniveer army gd clerk technical tradesman defence' },
+        { exam: 'agniveer', sub: 'agniveer_navy', icon: '⚓', title: 'Agniveer Navy (SSR / MR) Mock Test', subtitle: 'Defence • Indian Navy', keywords: 'agniveer navy ssr mr defence' },
+        { exam: 'agniveer', sub: 'agniveer_airforce', icon: '✈️', title: 'Agniveer Air Force Mock Test', subtitle: 'Defence • Agniveer Vayu X & Y', keywords: 'agniveer air force vayu defence' },
+        { exam: 'agniveer', sub: null, icon: '🛡️', title: 'All Defence / Agniveer Free Mock Tests', subtitle: 'Defence • Army, Navy, Air Force & NDA/CDS', keywords: 'agniveer army navy air force nda cds defence' },
         { exam: 'adre', sub: null, icon: '📋', title: 'ADRE Grade 3 & 4 Free Mock Test', subtitle: 'Assam State • Direct Recruitment', keywords: 'adre grade 3 grade 4 assam direct recruitment slrc' },
         { exam: 'apsc_cce', sub: null, icon: '🎯', title: 'APSC CCE Free Mock Test', subtitle: 'Assam State • Combined Competitive Exam', keywords: 'apsc cce assam public service commission' },
-        { exam: 'assam_tet', sub: null, icon: '🎓', title: 'Assam TET Free Mock Test', subtitle: 'Assam State • LP & UP Teacher Eligibility', keywords: 'assam tet teacher lp up' },
+        { exam: 'assam_tet', sub: 'tet_lp', icon: '🎒', title: 'Assam TET (Lower Primary) Mock Test', subtitle: 'Teaching • LP Paper-I', keywords: 'assam tet lp lower primary teaching' },
+        { exam: 'assam_tet', sub: 'tet_up', icon: '🎓', title: 'Assam TET (Upper Primary) Mock Test', subtitle: 'Teaching • UP Paper-II', keywords: 'assam tet up upper primary teaching' },
+        { exam: 'assam_tet', sub: 'ctet', icon: '🏫', title: 'CTET Free Mock Test', subtitle: 'Teaching • Central Teacher Eligibility Test', keywords: 'ctet teaching teacher eligibility' },
+        { exam: 'assam_tet', sub: null, icon: '🎓', title: 'All Teaching / Assam TET Mock Tests', subtitle: 'Teaching • LP/UP TET, GT/PGT & CTET', keywords: 'assam tet teacher lp up gt pgt ctet teaching' },
         { exam: 'assam_police', sub: null, icon: '👮', title: 'Assam Police Free Mock Test', subtitle: 'Assam State • Constable AB/UB & SI SLPRB', keywords: 'assam police constable si slprb forest guard' },
         { exam: 'weekly_quiz', sub: null, icon: '📚', title: 'Weekly Subject Quizzes', subtitle: 'GK, Maths, Reasoning, Hindi & English', keywords: 'weekly quiz gk math reasoning hindi english' }
       ];
