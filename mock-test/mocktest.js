@@ -912,6 +912,9 @@
         activeSectionIndex = 0;
         initializeQuizState();
 
+        // Sync available language options for both live quiz and result solutions review
+        syncQuizAndResultLanguageDropdowns(category);
+
         const isReattempting = sessionStorage.getItem('is_reattempting') === 'true';
 
         let hasSavedScore = false;
@@ -985,51 +988,7 @@
           if (testSelectionScreen) testSelectionScreen.classList.add('hidden');
           hideGlobalLoader();
           quizScreen.classList.remove('hidden');
-          
-          const liveToggle = document.getElementById('live-lang-toggle');
-          if (liveToggle) {
-             liveToggle.value = selectedMockTestLanguage;
-             liveToggle.disabled = false;
-             liveToggle.title = "";
-          }
 
-          // Determine available languages in the fetched questions
-          const availableLangs = new Set(['en']); // English is always assumed available
-          Object.values(allQuestionsBySection).forEach(questionsArr => {
-            questionsArr.forEach(q => {
-              if (typeof q.question === 'object') {
-                if (q.question['hi'] && q.question['hi'].trim() !== '') availableLangs.add('hi');
-                if (q.question['as'] && q.question['as'].trim() !== '') availableLangs.add('as');
-                if (q.question['bn'] && q.question['bn'].trim() !== '') availableLangs.add('bn');
-                if (q.question['brx'] && q.question['brx'].trim() !== '') availableLangs.add('brx');
-              }
-            });
-          });
-
-          // Show/hide language options in the live toggle based on exam category AND availability in the database
-          const liveAsOpt = document.getElementById('live-assamese-option');
-          const liveBnOpt = document.getElementById('live-bengali-option');
-          const liveBrxOpt = document.getElementById('live-bodo-option');
-          const liveHiOpt = document.getElementById('live-hindi-option');
-
-          const showRegionalLive = REGIONAL_LANG_ALLOWED_EXAMS.includes(category);
-          const showBodoLive = BODO_ALLOWED_EXAMS.includes(category);
-          const hideHindiLive = (category === 'assam_police');
-
-          if (liveAsOpt) liveAsOpt.style.display = (showRegionalLive && availableLangs.has('as')) ? '' : 'none';
-          if (liveBnOpt) liveBnOpt.style.display = (showRegionalLive && availableLangs.has('bn')) ? '' : 'none';
-          if (liveBrxOpt) liveBrxOpt.style.display = (showBodoLive && availableLangs.has('brx')) ? '' : 'none';
-          if (liveHiOpt) liveHiOpt.style.display = (!hideHindiLive && availableLangs.has('hi')) ? '' : 'none';
-
-          // If a hidden language was somehow selected, reset to English
-          if (liveToggle) {
-             const selectedOpt = liveToggle.querySelector(`option[value="${selectedMockTestLanguage}"]`);
-             if (!selectedOpt || selectedOpt.style.display === 'none') {
-               selectedMockTestLanguage = 'en';
-               liveToggle.value = 'en';
-             }
-          }
-          
           currentIndex = 0;
           startSectionQuiz();
         }
@@ -1689,10 +1648,78 @@
       };
     }
 
+    function syncQuizAndResultLanguageDropdowns(category) {
+      const availableLangs = new Set(['en']);
+      Object.values(allQuestionsBySection).forEach(questionsArr => {
+        questionsArr.forEach(q => {
+          if (typeof q.question === 'object') {
+            if (q.question['hi'] && q.question['hi'].trim() !== '') availableLangs.add('hi');
+            if (q.question['as'] && q.question['as'].trim() !== '') availableLangs.add('as');
+            if (q.question['bn'] && q.question['bn'].trim() !== '') availableLangs.add('bn');
+            if (q.question['brx'] && q.question['brx'].trim() !== '') availableLangs.add('brx');
+          }
+        });
+      });
+
+      const showRegional = REGIONAL_LANG_ALLOWED_EXAMS.includes(category);
+      const showBodo = BODO_ALLOWED_EXAMS.includes(category);
+      const hideHindi = (category === 'assam_police');
+
+      const targets = [
+        {
+          id: 'live-lang-toggle',
+          hi: 'live-hindi-option',
+          as: 'live-assamese-option',
+          bn: 'live-bengali-option',
+          brx: 'live-bodo-option'
+        },
+        {
+          id: 'result-lang-toggle',
+          hi: 'result-hindi-option',
+          as: 'result-assamese-option',
+          bn: 'result-bengali-option',
+          brx: 'result-bodo-option'
+        }
+      ];
+
+      targets.forEach(t => {
+        const hiOpt = document.getElementById(t.hi);
+        const asOpt = document.getElementById(t.as);
+        const bnOpt = document.getElementById(t.bn);
+        const brxOpt = document.getElementById(t.brx);
+
+        if (asOpt) asOpt.style.display = (showRegional && availableLangs.has('as')) ? '' : 'none';
+        if (bnOpt) bnOpt.style.display = (showRegional && availableLangs.has('bn')) ? '' : 'none';
+        if (brxOpt) brxOpt.style.display = (showBodo && availableLangs.has('brx')) ? '' : 'none';
+        if (hiOpt) hiOpt.style.display = (!hideHindi && availableLangs.has('hi')) ? '' : 'none';
+
+        const toggle = document.getElementById(t.id);
+        if (toggle) {
+          toggle.disabled = false;
+          toggle.title = '';
+          const selectedOpt = toggle.querySelector(`option[value="${selectedMockTestLanguage}"]`);
+          if (!selectedOpt || selectedOpt.style.display === 'none') {
+            selectedMockTestLanguage = 'en';
+          }
+          toggle.value = selectedMockTestLanguage;
+        }
+      });
+    }
+
     // ── Render Solutions Review ───────────────────────────
     function renderSolutionsReview() {
-      const container = document.getElementById('solutions-container');
-      container.innerHTML = '<h3>Solutions Review</h3>';
+      const container = document.getElementById('solutions-review-body') || document.getElementById('solutions-container');
+      if (!container) return;
+
+      const prevActiveBtn = container.querySelector('.review-tab-btn.active');
+      const prevActiveSec = prevActiveBtn ? prevActiveBtn.dataset.sec : null;
+
+      container.innerHTML = '';
+
+      const resultLangToggle = document.getElementById('result-lang-toggle');
+      if (resultLangToggle) {
+        resultLangToggle.value = selectedMockTestLanguage;
+      }
       
       const optionLabels = OPTION_LABELS;
       const optionKeys = OPTION_KEYS;
@@ -1700,17 +1727,21 @@
       const tabsContainer = document.createElement('div');
       tabsContainer.className = 'review-tabs';
       container.appendChild(tabsContainer);
+
+      const validSections = SECTION_ORDER.filter(secKey => (allQuestionsBySection[secKey] || []).length > 0);
+      const activeSecKey = (prevActiveSec && validSections.includes(prevActiveSec)) ? prevActiveSec : validSections[0];
       
       let globalQuestionNumber = 1;
-      let firstTab = true;
       
       SECTION_ORDER.forEach(secKey => {
         const questionsArr = allQuestionsBySection[secKey] || [];
         const stateArr = quizState[secKey] || [];
         
         if (questionsArr.length > 0) {
+          const isActive = (secKey === activeSecKey);
           const tabBtn = document.createElement('button');
-          tabBtn.className = `review-tab-btn ${firstTab ? 'active' : ''}`;
+          tabBtn.className = `review-tab-btn ${isActive ? 'active' : ''}`;
+          tabBtn.dataset.sec = secKey;
           tabBtn.textContent = SECTION_NAMES[secKey] || secKey;
           tabBtn.onclick = () => {
             document.querySelectorAll('.review-tab-btn').forEach(btn => btn.classList.remove('active'));
@@ -1721,7 +1752,7 @@
           tabsContainer.appendChild(tabBtn);
           
           const tabContent = document.createElement('div');
-          tabContent.className = `review-tab-content ${firstTab ? 'active' : ''}`;
+          tabContent.className = `review-tab-content ${isActive ? 'active' : ''}`;
           tabContent.id = `review-content-${secKey}`;
           
           questionsArr.forEach((q, idx) => {
@@ -1812,7 +1843,6 @@ ${explanationInfo.html}</div>
           });
           
           container.appendChild(tabContent);
-          firstTab = false;
         }
       });
 
@@ -1867,6 +1897,15 @@ ${explanationInfo.html}</div>
             bn: document.getElementById('live-bengali-option'),
             brx: document.getElementById('live-bodo-option'),
             hi: document.getElementById('live-hindi-option')
+          }
+        },
+        {
+          id: 'result-lang-toggle',
+          opts: {
+            as: document.getElementById('result-assamese-option'),
+            bn: document.getElementById('result-bengali-option'),
+            brx: document.getElementById('result-bodo-option'),
+            hi: document.getElementById('result-hindi-option')
           }
         },
         {
@@ -2606,21 +2645,27 @@ ${explanationInfo.html}</div>
     // ── Live Language Toggle ──────────────────────────────
     // Only changes the display language for the current quiz session.
     function toggleLanguage(lang) {
+      const syncLanguageSelects = () => {
+        ['live-lang-toggle', 'result-lang-toggle'].forEach(id => {
+          const el = document.getElementById(id);
+          if (el) el.value = selectedMockTestLanguage;
+        });
+      };
+
       // Prevent switching to regional languages for exams that don't support them
       if (['as', 'bn', 'brx'].includes(lang) && !REGIONAL_LANG_ALLOWED_EXAMS.includes(selectedCategory)) {
-        const liveToggle = document.getElementById('live-lang-toggle');
-        if (liveToggle) liveToggle.value = selectedMockTestLanguage;
+        syncLanguageSelects();
         return;
       }
       
       // Prevent switching to Hindi for Assam Police
       if (lang === 'hi' && selectedCategory === 'assam_police') {
-        const liveToggle = document.getElementById('live-lang-toggle');
-        if (liveToggle) liveToggle.value = selectedMockTestLanguage;
+        syncLanguageSelects();
         return;
       }
 
       selectedMockTestLanguage = lang;
+      syncLanguageSelects();
       
       // Re-render based on which screen is active
       if (!quizScreen.classList.contains('hidden')) {

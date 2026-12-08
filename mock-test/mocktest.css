@@ -643,11 +643,18 @@ body {
   border-top: 1px solid var(--border);
   padding-top: 24px;
 }
+.solutions-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
 .solutions-container h3 {
   font-size: 1.2rem;
   font-weight: 800;
-  margin-bottom: 12px;
-  text-align: center;
+  margin-bottom: 0;
+  text-align: left;
 }
 .review-card {
   background: var(--bg-card);
@@ -1831,7 +1838,8 @@ body {
 }
 
 
-#live-lang-toggle {
+#live-lang-toggle,
+#result-lang-toggle {
   background: var(--bg-card-solid);
   color: var(--text-primary);
   border: 1.5px solid var(--accent);
@@ -1844,11 +1852,13 @@ body {
   text-transform: uppercase;
   transition: all 0.2s ease;
 }
-#live-lang-toggle:hover {
+#live-lang-toggle:hover,
+#result-lang-toggle:hover {
   border-color: var(--accent-light);
   box-shadow: 0 0 8px var(--accent-glow);
 }
-#live-lang-toggle option {
+#live-lang-toggle option,
+#result-lang-toggle option {
   background: var(--bg-card-solid);
   color: var(--text-primary);
 }

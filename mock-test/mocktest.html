@@ -76,8 +76,8 @@
   <noscript>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
   </noscript>
-  <link rel="stylesheet" href="/mock-test/mocktest.css?v=60" />
-  <link rel="stylesheet" href="/mock-test/theme-light.css?v=60" />
+  <link rel="stylesheet" href="/mock-test/mocktest.css?v=61" />
+  <link rel="stylesheet" href="/mock-test/theme-light.css?v=61" />
   <script>
     (function () {
       const savedTheme = localStorage.getItem('mocktest_theme');
@@ -904,7 +904,19 @@
       <button class="back-select-btn action-flex-1 action-compact" onclick="restartQuiz()">🏠 Home</button>
     </div>
 
-    <div class="solutions-container" id="solutions-container"></div>
+    <div class="solutions-container" id="solutions-container">
+      <div class="solutions-header">
+        <h3>Solutions Review</h3>
+        <select id="result-lang-toggle" onchange="toggleLanguage(this.value)" aria-label="Switch solutions review language" title="Switch language">
+          <option value="en">English</option>
+          <option value="hi" id="result-hindi-option">हिन्दी</option>
+          <option value="as" id="result-assamese-option">অসমীয়া</option>
+          <option value="bn" id="result-bengali-option">বাংলা</option>
+          <option value="brx" id="result-bodo-option">बड़ो</option>
+        </select>
+      </div>
+      <div id="solutions-review-body"></div>
+    </div>
 
     <!-- Score Save Status -->
     <div id="save-status-container"></div>
@@ -968,7 +980,7 @@
   <!-- ══════════════════════════════════════════════ -->
   <!--  JAVASCRIPT (Firebase Firestore Integration)   -->
   <!-- ══════════════════════════════════════════════ -->
-  <script type="module" src="/mock-test/mocktest.js?v=60"></script>
+  <script type="module" src="/mock-test/mocktest.js?v=61"></script>
 </body>
 
 </html>
