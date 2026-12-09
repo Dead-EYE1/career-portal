@@ -321,6 +321,7 @@ body {
   line-height: 1.55;
   margin-bottom: 22px;
   letter-spacing: -0.01em;
+  white-space: pre-line;
 }
 
 /* ── Question Image ───────────────────────────── */
@@ -668,6 +669,7 @@ body {
   margin-bottom: 12px;
   font-size: 0.95rem;
   line-height: 1.5;
+  white-space: pre-line;
 }
 .review-status-label {
   display: inline-block;
@@ -3306,6 +3308,7 @@ body {
   color: var(--text-primary);
   margin-bottom: 10px;
   word-wrap: break-word;
+  white-space: pre-line;
 }
 
 .study-question-image {
