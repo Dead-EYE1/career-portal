@@ -76,8 +76,8 @@
   <noscript>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
   </noscript>
-  <link rel="stylesheet" href="/mock-test/mocktest.css?v=64" />
-  <link rel="stylesheet" href="/mock-test/theme-light.css?v=63" />
+  <link rel="stylesheet" href="/mock-test/mocktest.css?v=65" />
+  <link rel="stylesheet" href="/mock-test/theme-light.css?v=65" />
   <script>
     (function () {
       const savedTheme = localStorage.getItem('mocktest_theme');
@@ -937,13 +937,37 @@
     <div class="solutions-container" id="solutions-container">
       <div class="solutions-header">
         <h3>Solutions Review</h3>
-        <select id="result-lang-toggle" onchange="toggleLanguage(this.value)" aria-label="Switch solutions review language" title="Switch language">
-          <option value="en">English</option>
-          <option value="hi" id="result-hindi-option">हिन्दी</option>
-          <option value="as" id="result-assamese-option">অসমীয়া</option>
-          <option value="bn" id="result-bengali-option">বাংলা</option>
-          <option value="brx" id="result-bodo-option">बड़ो</option>
-        </select>
+        <div class="solutions-header-actions">
+          <button type="button" class="palette-toggle-btn result-palette-toggle-btn" id="result-palette-toggle-btn"
+            onclick="toggleResultPalette()" title="Toggle Question Palette" aria-label="Toggle Question Palette"
+            aria-expanded="false">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+              stroke-linejoin="round">
+              <rect x="3" y="3" width="7" height="7"></rect>
+              <rect x="14" y="3" width="7" height="7"></rect>
+              <rect x="14" y="14" width="7" height="7"></rect>
+              <rect x="3" y="14" width="7" height="7"></rect>
+            </svg>
+          </button>
+          <select id="result-lang-toggle" onchange="toggleLanguage(this.value)" aria-label="Switch solutions review language" title="Switch language">
+            <option value="en">English</option>
+            <option value="hi" id="result-hindi-option">हिन्दी</option>
+            <option value="as" id="result-assamese-option">অসমীয়া</option>
+            <option value="bn" id="result-bengali-option">বাংলা</option>
+            <option value="brx" id="result-bodo-option">बड़ो</option>
+          </select>
+        </div>
+      </div>
+      <div class="result-palette-panel hidden" id="result-palette-panel">
+        <div class="result-palette-header">
+          <span class="result-palette-title" id="result-palette-title">Question Palette</span>
+          <div class="result-palette-legend">
+            <span class="result-legend-item"><span class="legend-dot green"></span>Correct</span>
+            <span class="result-legend-item"><span class="legend-dot red"></span>Wrong</span>
+            <span class="result-legend-item"><span class="legend-dot gray"></span>Skipped</span>
+          </div>
+        </div>
+        <div class="result-palette-grid" id="result-palette-grid"></div>
       </div>
       <div id="solutions-review-body"></div>
     </div>
@@ -1010,7 +1034,7 @@
   <!-- ══════════════════════════════════════════════ -->
   <!--  JAVASCRIPT (Firebase Firestore Integration)   -->
   <!-- ══════════════════════════════════════════════ -->
-  <script type="module" src="/mock-test/mocktest.js?v=63"></script>
+  <script type="module" src="/mock-test/mocktest.js?v=65"></script>
 </body>
 
 </html>

@@ -1709,6 +1709,78 @@
       });
     }
 
+    function closeResultPalette() {
+      const panel = document.getElementById('result-palette-panel');
+      const btn = document.getElementById('result-palette-toggle-btn');
+      if (panel) panel.classList.add('hidden');
+      if (btn) {
+        btn.classList.remove('active');
+        btn.setAttribute('aria-expanded', 'false');
+      }
+    }
+
+    function toggleResultPalette() {
+      const panel = document.getElementById('result-palette-panel');
+      const btn = document.getElementById('result-palette-toggle-btn');
+      if (!panel) return;
+      const willOpen = panel.classList.contains('hidden');
+      panel.classList.toggle('hidden', !willOpen);
+      if (btn) {
+        btn.classList.toggle('active', willOpen);
+        btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+      }
+      if (willOpen) {
+        const activeTab = document.querySelector('#solutions-review-body .review-tab-btn.active');
+        const activeSec = activeTab ? activeTab.dataset.sec : SECTION_ORDER.find(s => (allQuestionsBySection[s] || []).length > 0);
+        if (activeSec) renderResultPalette(activeSec);
+      }
+    }
+
+    function renderResultPalette(secKey) {
+      const grid = document.getElementById('result-palette-grid');
+      const titleEl = document.getElementById('result-palette-title');
+      if (!grid || !secKey) return;
+
+      grid.innerHTML = '';
+      let startNum = 1;
+      for (const s of SECTION_ORDER) {
+        if (s === secKey) break;
+        startNum += (allQuestionsBySection[s] || []).length;
+      }
+
+      const questionsArr = allQuestionsBySection[secKey] || [];
+      const stateArr = quizState[secKey] || [];
+      if (titleEl) {
+        titleEl.textContent = `${SECTION_NAMES[secKey] || secKey} Palette`;
+      }
+
+      questionsArr.forEach((_, idx) => {
+        const state = stateArr[idx];
+        const isAnswered = state && state.status === 'answered';
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'palette-btn';
+        btn.textContent = startNum + idx;
+
+        if (isAnswered) {
+          btn.classList.add(state.isCorrect ? 'answered' : 'skipped');
+        }
+
+        btn.addEventListener('click', () => {
+          const card = document.getElementById(`review-card-${secKey}-${idx}`);
+          if (card) {
+            card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            card.classList.remove('review-card-highlight');
+            void card.offsetWidth;
+            card.classList.add('review-card-highlight');
+            setTimeout(() => card.classList.remove('review-card-highlight'), 1400);
+          }
+        });
+
+        grid.appendChild(btn);
+      });
+    }
+
     // ── Render Solutions Review ───────────────────────────
     function renderSolutionsReview() {
       const container = document.getElementById('solutions-review-body') || document.getElementById('solutions-container');
@@ -1751,6 +1823,7 @@
             document.querySelectorAll('.review-tab-content').forEach(content => content.classList.remove('active'));
             tabBtn.classList.add('active');
             document.getElementById(`review-content-${secKey}`).classList.add('active');
+            renderResultPalette(secKey);
           };
           tabsContainer.appendChild(tabBtn);
           
@@ -1768,6 +1841,7 @@
             
             const card = document.createElement('div');
             card.className = 'review-card';
+            card.id = `review-card-${secKey}-${idx}`;
             
             let statusHtml = '';
             if (!isAnswered) {
@@ -1848,6 +1922,10 @@ ${explanationInfo.html}</div>
           container.appendChild(tabContent);
         }
       });
+
+      if (activeSecKey) {
+        renderResultPalette(activeSecKey);
+      }
 
       ensureMathJax().then(() => {
         if (window.MathJax && window.MathJax.typesetPromise) {
@@ -2596,6 +2674,7 @@ ${explanationInfo.html}</div>
     function goBackToTestSelection() {
       if (timerBadge) timerBadge.classList.remove('danger');
       if (resultScreen) resultScreen.classList.add('hidden');
+      closeResultPalette();
       
       const statusContainer = document.getElementById('save-status-container');
       if (statusContainer) statusContainer.innerHTML = '';
@@ -2612,6 +2691,7 @@ ${explanationInfo.html}</div>
       }
       timerBadge.classList.remove('danger');
       resultScreen.classList.add('hidden');
+      closeResultPalette();
       closeCategoryGroup();
       
       const statusContainer = document.getElementById('save-status-container');
@@ -2654,6 +2734,7 @@ ${explanationInfo.html}</div>
       if (sectionBreakdownEl) sectionBreakdownEl.innerHTML = '';
 
       // Switch screens
+      closeResultPalette();
       resultScreen.classList.add('hidden');
       quizScreen.classList.remove('hidden');
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -3294,6 +3375,7 @@ ${explanationInfo.html}</div>
     window.toggleExplanation = toggleExplanation;
     window.clearResponse = clearResponse;
     window.toggleLanguage = toggleLanguage;
+    window.toggleResultPalette = toggleResultPalette;
     window.handleLogout = handleLogout;
     window.handleGoogleLogin = handleGoogleLogin;
     window.openHeaderLogin = openHeaderLogin;
