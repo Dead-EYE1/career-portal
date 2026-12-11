@@ -220,6 +220,7 @@
     let isSignupMode = false;
 
     // DOM refs for Phone Auth
+    const loginTitle      = document.getElementById('login-title');
     const authNameGroup   = document.getElementById('auth-name-group');
     const authNameInput   = document.getElementById('auth-name-input');
     const authPhoneInput  = document.getElementById('auth-phone-input');
@@ -249,12 +250,16 @@
     function toggleAuthMode() {
       isSignupMode = !isSignupMode;
       if (isSignupMode) {
+        if (loginTitle) loginTitle.textContent = 'Create Account';
         if (authNameGroup) authNameGroup.classList.remove('hidden');
+        if (authNameInput) authNameInput.required = true;
         if (authSubmitBtn) authSubmitBtn.textContent = 'Sign up';
         if (authToggleText) authToggleText.textContent = 'Already have an account? ';
         if (authToggleBtn) authToggleBtn.textContent = 'Login';
       } else {
+        if (loginTitle) loginTitle.textContent = 'Login Required';
         if (authNameGroup) authNameGroup.classList.add('hidden');
+        if (authNameInput) authNameInput.required = false;
         if (authSubmitBtn) authSubmitBtn.textContent = 'Login';
         if (authToggleText) authToggleText.textContent = 'New here? ';
         if (authToggleBtn) authToggleBtn.textContent = 'Sign up';
@@ -276,8 +281,9 @@
     function resetPhoneOtpUI() {
       // Keeps old function name to avoid breaking dismissLoginModal calls
       isSignupMode = false;
+      if (loginTitle) loginTitle.textContent = 'Login Required';
       if (authNameGroup) authNameGroup.classList.add('hidden');
-      if (authNameInput) authNameInput.value = '';
+      if (authNameInput) { authNameInput.value = ''; authNameInput.required = false; }
       if (authPhoneInput) authPhoneInput.value = '';
       if (authPasswordInput) {
         authPasswordInput.value = '';
