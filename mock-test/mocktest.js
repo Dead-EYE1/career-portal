@@ -1,2155 +1,2155 @@
 // ── Firebase Imports ───────────────────────────────
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getAnalytics } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-analytics.js";
-    import { getFirestore, collection, getDocs, doc, getDoc, setDoc, query, orderBy, where, serverTimestamp, addDoc, getCountFromServer } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-    import { getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged, signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAnalytics } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-analytics.js";
+import { getFirestore, collection, getDocs, doc, getDoc, setDoc, query, orderBy, where, serverTimestamp, addDoc, getCountFromServer } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged, signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
-    // ── Firebase Config ─────────────────────────────────
-    const firebaseConfig = {
-      apiKey: "AIzaSyAh1dbSY0lLbYAZSzfPPpTlru3OmeZ3p_E",
-      authDomain: "newjobupdates-c234a.firebaseapp.com",
-      projectId: "newjobupdates-c234a",
-      storageBucket: "newjobupdates-c234a.firebasestorage.app",
-      messagingSenderId: "275056131922",
-      appId: "1:275056131922:web:2b44bb31cf42e3897c448b",
-      measurementId: "G-GTE4WECN4D"
+// ── Firebase Config ─────────────────────────────────
+const firebaseConfig = {
+  apiKey: "AIzaSyAh1dbSY0lLbYAZSzfPPpTlru3OmeZ3p_E",
+  authDomain: "newjobupdates-c234a.firebaseapp.com",
+  projectId: "newjobupdates-c234a",
+  storageBucket: "newjobupdates-c234a.firebasestorage.app",
+  messagingSenderId: "275056131922",
+  appId: "1:275056131922:web:2b44bb31cf42e3897c448b",
+  measurementId: "G-GTE4WECN4D"
+};
+
+const app = initializeApp(firebaseConfig);
+const analytics = getAnalytics(app);
+const db = getFirestore(app);
+const auth = getAuth(app);
+const googleProvider = new GoogleAuthProvider();
+
+// ── Global Loader State ──────────────────────────────
+let lastAction = null;
+let lastActionArgs = [];
+
+window.showGlobalLoader = function (message, actionFunc, ...args) {
+  const loader = document.getElementById('global-loader');
+  document.getElementById('loader-content').classList.remove('hidden');
+  document.getElementById('loader-error').classList.add('hidden');
+  document.getElementById('global-loader-text').textContent = message || 'Loading Mock Tests...';
+  loader.classList.remove('hidden');
+  lastAction = actionFunc;
+  lastActionArgs = args;
+};
+
+window.hideGlobalLoader = function () {
+  document.getElementById('global-loader').classList.add('hidden');
+};
+
+window.showGlobalError = function (message) {
+  document.getElementById('loader-content').classList.add('hidden');
+  document.getElementById('loader-error').classList.remove('hidden');
+  document.getElementById('global-error-text').textContent = message || 'Failed to load. Please check your connection.';
+};
+
+window.retryLastAction = function () {
+  if (lastAction) {
+    lastAction(...lastActionArgs);
+  }
+};
+
+// ── Lazy MathJax Loader ──────────────────────────────
+let _mathJaxPromise = null;
+function ensureMathJax() {
+  if (_mathJaxPromise) return _mathJaxPromise;
+  if (window.MathJax && window.MathJax.typesetPromise) {
+    _mathJaxPromise = Promise.resolve();
+    return _mathJaxPromise;
+  }
+  _mathJaxPromise = new Promise((resolve) => {
+    window.MathJax = {
+      tex: {
+        inlineMath: [['$', '$'], ['\\(', '\\)']],
+        displayMath: [['$$', '$$'], ['\\[', '\\]']]
+      },
+      startup: { ready: () => { window.MathJax.startup.defaultReady(); resolve(); } }
     };
+    const s = document.createElement('script');
+    s.id = 'MathJax-script';
+    s.src = 'https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js';
+    s.async = true;
+    document.head.appendChild(s);
+  });
+  return _mathJaxPromise;
+}
 
-    const app = initializeApp(firebaseConfig);
-    const analytics = getAnalytics(app);
-    const db = getFirestore(app);
-    const auth = getAuth(app);
-    const googleProvider = new GoogleAuthProvider();
+// ── Auth State ───────────────────────────────────────
+let currentUser = null; // { uid, displayName, email, photoURL }
 
-    // ── Global Loader State ──────────────────────────────
-    let lastAction = null;
-    let lastActionArgs = [];
+// ── Auth DOM Refs ────────────────────────────────────
+const headerLoginBtn = document.getElementById('header-login-btn');
+const profileWrapper = document.getElementById('profile-wrapper');
+const profileTrigger = document.getElementById('profile-trigger');
+const profileDropdown = document.getElementById('profile-dropdown');
+const dropdownAvatar = document.getElementById('dropdown-avatar');
+const dropdownName = document.getElementById('dropdown-name');
+const dropdownLogout = document.getElementById('dropdown-logout');
+const resultLogoutBtn = document.getElementById('result-logout-btn');
+const loginModal = document.getElementById('login-modal');
+const modalLoginBtn = document.getElementById('modal-login-btn');
+const modalCloseBtn = document.getElementById('modal-close-btn');
 
-    window.showGlobalLoader = function(message, actionFunc, ...args) {
-      const loader = document.getElementById('global-loader');
-      document.getElementById('loader-content').classList.remove('hidden');
-      document.getElementById('loader-error').classList.add('hidden');
-      document.getElementById('global-loader-text').textContent = message || 'Loading Mock Tests...';
-      loader.classList.remove('hidden');
-      lastAction = actionFunc;
-      lastActionArgs = args;
+// Pending result data to save after login
+let pendingResultData = null;
+
+// Fallback avatar SVG data URI — solid purple bg with white user icon
+const FALLBACK_AVATAR = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%237f5af0'/%3E%3Cstop offset='100%25' stop-color='%236c3ce0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='50' cy='50' r='50' fill='url(%23g)'/%3E%3Ccircle cx='50' cy='38' r='14' fill='white'/%3E%3Cpath d='M24 82a26 26 0 0 1 52 0' fill='white'/%3E%3C/svg%3E";
+
+// ── Listen for Auth State Changes ────────────────────
+onAuthStateChanged(auth, (user) => {
+  if (user) {
+    currentUser = {
+      uid: user.uid,
+      displayName: user.displayName || user.phoneNumber || 'User',
+      email: user.email || user.phoneNumber || '',
+      photoURL: user.photoURL || ''
     };
+    const avatarSrc = currentUser.photoURL || FALLBACK_AVATAR;
 
-    window.hideGlobalLoader = function() {
-      document.getElementById('global-loader').classList.add('hidden');
-    };
+    // Update header UI: hide login btn, show profile avatar
+    if (headerLoginBtn) headerLoginBtn.classList.add('hidden');
+    if (profileWrapper) profileWrapper.classList.remove('hidden');
+    if (profileTrigger) {
+      profileTrigger.src = avatarSrc;
+      profileTrigger.onerror = () => { profileTrigger.src = FALLBACK_AVATAR; };
+    }
+    if (dropdownAvatar) {
+      dropdownAvatar.src = avatarSrc;
+      dropdownAvatar.onerror = () => { dropdownAvatar.src = FALLBACK_AVATAR; };
+    }
+    if (dropdownName) dropdownName.textContent = currentUser.displayName;
+    if (resultLogoutBtn) resultLogoutBtn.classList.remove('hidden');
 
-    window.showGlobalError = function(message) {
-      document.getElementById('loader-content').classList.add('hidden');
-      document.getElementById('loader-error').classList.remove('hidden');
-      document.getElementById('global-error-text').textContent = message || 'Failed to load. Please check your connection.';
-    };
-
-    window.retryLastAction = function() {
-      if (lastAction) {
-        lastAction(...lastActionArgs);
+    // If we just logged in via the modal, dismiss it and save the pending result
+    if (loginModal && !loginModal.classList.contains('hidden')) {
+      loginModal.classList.add('hidden');
+      if (pendingResultData) {
+        saveResultToFirestore(pendingResultData);
+        pendingResultData = null;
       }
-    };
+    }
+  } else {
+    currentUser = null;
+    // Update header UI: show login btn, hide profile avatar
+    if (headerLoginBtn) headerLoginBtn.classList.remove('hidden');
+    if (profileWrapper) profileWrapper.classList.add('hidden');
+    if (profileDropdown) profileDropdown.classList.remove('open');
+    if (resultLogoutBtn) resultLogoutBtn.classList.add('hidden');
+  }
+});
 
-    // ── Lazy MathJax Loader ──────────────────────────────
-    let _mathJaxPromise = null;
-    function ensureMathJax() {
-      if (_mathJaxPromise) return _mathJaxPromise;
-      if (window.MathJax && window.MathJax.typesetPromise) {
-        _mathJaxPromise = Promise.resolve();
-        return _mathJaxPromise;
+// ── Profile Dropdown Toggle ──────────────────────────
+function toggleProfileDropdown(e) {
+  if (e) e.stopPropagation();
+  if (profileDropdown) profileDropdown.classList.toggle('open');
+}
+
+// Close dropdown when clicking anywhere outside
+document.addEventListener('click', (e) => {
+  if (profileDropdown && profileDropdown.classList.contains('open')) {
+    if (!profileWrapper.contains(e.target)) {
+      profileDropdown.classList.remove('open');
+    }
+  }
+});
+
+if (profileTrigger) profileTrigger.addEventListener('click', toggleProfileDropdown);
+
+// ── Google Sign In ───────────────────────────────────
+async function handleGoogleLogin() {
+  try {
+    await signInWithPopup(auth, googleProvider);
+    // onAuthStateChanged callback will handle the rest
+  } catch (error) {
+    console.error('Google sign-in error:', error);
+    if (error.code !== 'auth/popup-closed-by-user' && error.code !== 'auth/cancelled-popup-request') {
+      showToast('Sign-in failed. Please try again.', 'error');
+    }
+  }
+}
+
+// ── Logout ────────────────────────────────────────────
+async function handleLogout() {
+  // Close dropdown first
+  if (profileDropdown) profileDropdown.classList.remove('open');
+  try {
+    await signOut(auth);
+    // onAuthStateChanged will reset currentUser and toggle header UI
+  } catch (error) {
+    console.error('Sign-out error:', error);
+  }
+}
+
+// ── Login Modal Controls ─────────────────────────────
+function showLoginModal(resultData) {
+  pendingResultData = resultData;
+  resetPhoneOtpUI(); // Reset phone OTP state when modal opens
+  if (loginModal) loginModal.classList.remove('hidden');
+}
+
+function openHeaderLogin() {
+  showLoginModal(null);
+}
+
+function dismissLoginModal() {
+  if (loginModal) loginModal.classList.add('hidden');
+  pendingResultData = null;
+  resetPhoneOtpUI(); // Reset phone OTP state when modal closes
+  // Show info status that score was not saved
+  const statusContainer = document.getElementById('save-status-container');
+  if (statusContainer) {
+    statusContainer.innerHTML = '<div class="save-status info">Score not saved. Login to save your results next time.</div>';
+  }
+}
+
+// ── Auth Event Listeners ─────────────────────────────
+if (headerLoginBtn) headerLoginBtn.addEventListener('click', openHeaderLogin);
+if (dropdownLogout) dropdownLogout.addEventListener('click', handleLogout);
+if (modalLoginBtn) modalLoginBtn.addEventListener('click', handleGoogleLogin);
+if (modalCloseBtn) modalCloseBtn.addEventListener('click', dismissLoginModal);
+if (loginModal) {
+  loginModal.addEventListener('click', (e) => {
+    if (e.target === loginModal) dismissLoginModal();
+  });
+}
+
+// ── Phone & Password Auth ────────────────────────────
+let isSignupMode = false;
+
+// DOM refs for Phone Auth
+const loginTitle = document.getElementById('login-title');
+const authNameGroup = document.getElementById('auth-name-group');
+const authNameInput = document.getElementById('auth-name-input');
+const authPhoneInput = document.getElementById('auth-phone-input');
+const authPasswordInput = document.getElementById('auth-password-input');
+const togglePasswordBtn = document.getElementById('togglePassword');
+const authSubmitBtn = document.getElementById('auth-submit-btn');
+const authStatusMsg = document.getElementById('auth-status-msg');
+const authToggleText = document.getElementById('auth-toggle-text');
+const authToggleBtn = document.getElementById('auth-toggle-btn');
+
+const EYE_OPEN_SVG = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>`;
+const EYE_CLOSED_SVG = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>`;
+
+if (togglePasswordBtn && authPasswordInput) {
+  togglePasswordBtn.addEventListener('click', (e) => {
+    e.preventDefault();
+    if (authPasswordInput.type === 'password') {
+      authPasswordInput.type = 'text';
+      togglePasswordBtn.innerHTML = EYE_CLOSED_SVG;
+    } else {
+      authPasswordInput.type = 'password';
+      togglePasswordBtn.innerHTML = EYE_OPEN_SVG;
+    }
+  });
+}
+
+function toggleAuthMode() {
+  isSignupMode = !isSignupMode;
+  if (isSignupMode) {
+    if (loginTitle) loginTitle.textContent = 'Create Account';
+    if (authNameGroup) authNameGroup.classList.remove('hidden');
+    if (authNameInput) authNameInput.required = true;
+    if (authSubmitBtn) authSubmitBtn.textContent = 'Sign up';
+    if (authToggleText) authToggleText.textContent = 'Already have an account? ';
+    if (authToggleBtn) authToggleBtn.textContent = 'Login';
+  } else {
+    if (loginTitle) loginTitle.textContent = 'Login Required';
+    if (authNameGroup) authNameGroup.classList.add('hidden');
+    if (authNameInput) authNameInput.required = false;
+    if (authSubmitBtn) authSubmitBtn.textContent = 'Login';
+    if (authToggleText) authToggleText.textContent = 'New here? ';
+    if (authToggleBtn) authToggleBtn.textContent = 'Sign up';
+  }
+  hideAuthStatus();
+}
+
+function showAuthStatus(msg, isError = false) {
+  if (!authStatusMsg) return;
+  authStatusMsg.textContent = msg;
+  authStatusMsg.className = 'otp-status-msg' + (isError ? ' otp-error' : ' otp-success');
+  authStatusMsg.classList.remove('hidden');
+}
+
+function hideAuthStatus() {
+  if (authStatusMsg) authStatusMsg.classList.add('hidden');
+}
+
+function resetPhoneOtpUI() {
+  // Keeps old function name to avoid breaking dismissLoginModal calls
+  isSignupMode = false;
+  if (loginTitle) loginTitle.textContent = 'Login Required';
+  if (authNameGroup) authNameGroup.classList.add('hidden');
+  if (authNameInput) { authNameInput.value = ''; authNameInput.required = false; }
+  if (authPhoneInput) authPhoneInput.value = '';
+  if (authPasswordInput) {
+    authPasswordInput.value = '';
+    authPasswordInput.type = 'password';
+  }
+  if (togglePasswordBtn) togglePasswordBtn.innerHTML = EYE_OPEN_SVG;
+  if (authSubmitBtn) { authSubmitBtn.disabled = false; authSubmitBtn.textContent = 'Login'; }
+  if (authToggleText) authToggleText.textContent = 'New here? ';
+  if (authToggleBtn) authToggleBtn.textContent = 'Sign up';
+  hideAuthStatus();
+}
+
+async function handlePhoneAuth() {
+  const rawPhone = (authPhoneInput?.value || '').replace(/\s+/g, '');
+  const password = (authPasswordInput?.value || '');
+  const name = (authNameInput?.value || '').trim();
+
+  if (!/^\d{10}$/.test(rawPhone)) {
+    showAuthStatus('Please enter a valid 10-digit mobile number.', true);
+    return;
+  }
+
+  if (password.length < 6) {
+    showAuthStatus('Password must be at least 6 characters.', true);
+    return;
+  }
+
+  if (isSignupMode && !name) {
+    showAuthStatus('Please enter your full name.', true);
+    return;
+  }
+
+  // Trick: Convert phone to pseudo-email
+  const email = `${rawPhone}@mock.com`;
+
+  hideAuthStatus();
+  if (authSubmitBtn) {
+    authSubmitBtn.disabled = true;
+    authSubmitBtn.textContent = isSignupMode ? 'Signing up...' : 'Logging in...';
+  }
+
+  try {
+    if (isSignupMode) {
+      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+      // Update profile with the name
+      if (userCredential.user) {
+        await updateProfile(userCredential.user, { displayName: name });
       }
-      _mathJaxPromise = new Promise((resolve) => {
-        window.MathJax = {
-          tex: {
-            inlineMath: [['$', '$'], ['\\(', '\\)']],
-            displayMath: [['$$', '$$'], ['\\[', '\\]']]
-          },
-          startup: { ready: () => { window.MathJax.startup.defaultReady(); resolve(); } }
-        };
-        const s = document.createElement('script');
-        s.id = 'MathJax-script';
-        s.src = 'https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js';
-        s.async = true;
-        document.head.appendChild(s);
-      });
-      return _mathJaxPromise;
+    } else {
+      await signInWithEmailAndPassword(auth, email, password);
     }
 
-    // ── Auth State ───────────────────────────────────────
-    let currentUser = null; // { uid, displayName, email, photoURL }
+    // Success! onAuthStateChanged will handle the rest and close modal.
+  } catch (error) {
+    console.error('Phone Auth Error:', error);
+    if (authSubmitBtn) {
+      authSubmitBtn.disabled = false;
+      authSubmitBtn.textContent = isSignupMode ? 'Sign up' : 'Login';
+    }
 
-    // ── Auth DOM Refs ────────────────────────────────────
-    const headerLoginBtn   = document.getElementById('header-login-btn');
-    const profileWrapper   = document.getElementById('profile-wrapper');
-    const profileTrigger   = document.getElementById('profile-trigger');
-    const profileDropdown  = document.getElementById('profile-dropdown');
-    const dropdownAvatar   = document.getElementById('dropdown-avatar');
-    const dropdownName     = document.getElementById('dropdown-name');
-    const dropdownLogout   = document.getElementById('dropdown-logout');
-    const resultLogoutBtn  = document.getElementById('result-logout-btn');
-    const loginModal       = document.getElementById('login-modal');
-    const modalLoginBtn    = document.getElementById('modal-login-btn');
-    const modalCloseBtn    = document.getElementById('modal-close-btn');
+    if (error.code === 'auth/email-already-in-use') {
+      showAuthStatus('This phone number is already registered. Please login.', true);
+    } else if (error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
+      showAuthStatus('Incorrect phone number or password.', true);
+    } else {
+      showAuthStatus(error.message || 'Authentication failed. Please try again.', true);
+    }
+  }
+}
 
-    // Pending result data to save after login
-    let pendingResultData  = null;
+// ── Save Result to Firestore ─────────────────────────
+async function saveResultToFirestore(resultData) {
+  const statusContainer = document.getElementById('save-status-container');
+  if (!statusContainer) return;
+  statusContainer.innerHTML = '';
 
-    // Fallback avatar SVG data URI — solid purple bg with white user icon
-    const FALLBACK_AVATAR = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%237f5af0'/%3E%3Cstop offset='100%25' stop-color='%236c3ce0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='50' cy='50' r='50' fill='url(%23g)'/%3E%3Ccircle cx='50' cy='38' r='14' fill='white'/%3E%3Cpath d='M24 82a26 26 0 0 1 52 0' fill='white'/%3E%3C/svg%3E";
+  if (!currentUser) {
+    // Should not reach here (modal gates it), but just in case
+    statusContainer.innerHTML = '<div class="save-status info">Login to save your scores.</div>';
+    return;
+  }
 
-    // ── Listen for Auth State Changes ────────────────────
-    onAuthStateChanged(auth, (user) => {
-      if (user) {
-        currentUser = {
-          uid: user.uid,
-          displayName: user.displayName || user.phoneNumber || 'User',
-          email: user.email || user.phoneNumber || '',
-          photoURL: user.photoURL || ''
-        };
-        const avatarSrc = currentUser.photoURL || FALLBACK_AVATAR;
+  try {
+    const testId = resultData.testId || '';
+    const subKey = resultData.subCategory || 'default';
+    const scoreDocId = `${currentUser.uid}_${resultData.exam}_${subKey}_${testId}`;
+    await setDoc(doc(db, 'user_scores', scoreDocId), {
+      userId: currentUser.uid,
+      studentName: currentUser.displayName || 'User',
+      email: currentUser.email || '',
+      exam: resultData.exam || '',
+      subCategory: resultData.subCategory || '',
+      testId: testId,
+      totalQuestions: resultData.totalQuestions || 0,
+      attempted: resultData.attempted || 0,
+      correct: resultData.correct || 0,
+      wrong: resultData.wrong || 0,
+      score: resultData.score || 0,
+      totalMarks: resultData.totalMarks || 0,
+      percentage: resultData.percentage || 0,
+      sectionBreakdown: resultData.sectionBreakdown || {},
+      quizState: resultData.quizState || {},
+      timeSpentPerQuestion: resultData.timeSpentPerQuestion || {},
+      submittedAt: serverTimestamp()
+    });
+    statusContainer.innerHTML = '<div class="save-status success">✓ Score saved to your account</div>';
+  } catch (error) {
+    console.error('Error saving result:', error);
+    statusContainer.innerHTML = '<div class="save-status error">⚠ Could not save score. Please try again.</div>';
+  }
+}
 
-        // Update header UI: hide login btn, show profile avatar
-        if (headerLoginBtn) headerLoginBtn.classList.add('hidden');
-        if (profileWrapper) profileWrapper.classList.remove('hidden');
-        if (profileTrigger) {
-          profileTrigger.src = avatarSrc;
-          profileTrigger.onerror = () => { profileTrigger.src = FALLBACK_AVATAR; };
-        }
-        if (dropdownAvatar) {
-          dropdownAvatar.src = avatarSrc;
-          dropdownAvatar.onerror = () => { dropdownAvatar.src = FALLBACK_AVATAR; };
-        }
-        if (dropdownName) dropdownName.textContent = currentUser.displayName;
-        if (resultLogoutBtn) resultLogoutBtn.classList.remove('hidden');
+// ── Report Error ─────────────────────────────────────────
+function resetErrorReportUI() {
+  const btn = document.getElementById('submitReportBtn') || document.getElementById('submit-error-btn');
+  const reportTextElem = document.getElementById('error-report-text');
+  const statusElem = document.getElementById('error-report-status');
 
-        // If we just logged in via the modal, dismiss it and save the pending result
-        if (loginModal && !loginModal.classList.contains('hidden')) {
-          loginModal.classList.add('hidden');
-          if (pendingResultData) {
-            saveResultToFirestore(pendingResultData);
-            pendingResultData = null;
-          }
-        }
+  if (btn) {
+    btn.disabled = false;
+    btn.style.display = '';
+    btn.classList.remove('hidden');
+    btn.textContent = 'Submit Report';
+  }
+  if (reportTextElem) {
+    reportTextElem.value = '';
+  }
+  if (statusElem) {
+    statusElem.textContent = '';
+    statusElem.className = '';
+  }
+}
+window.resetErrorReportUI = resetErrorReportUI;
+
+window.submitErrorReport = async function () {
+  const reportTextElem = document.getElementById('error-report-text');
+  const statusElem = document.getElementById('error-report-status');
+  const btn = document.getElementById('submitReportBtn') || document.getElementById('submit-error-btn');
+
+  if (!reportTextElem || !statusElem) return;
+
+  const reportText = reportTextElem.value.trim();
+  if (!reportText) {
+    statusElem.textContent = 'Please enter a description of the error.';
+    statusElem.className = 'error';
+    return;
+  }
+
+  if (!currentUser) {
+    statusElem.textContent = 'You must be logged in to submit a report.';
+    statusElem.className = 'error';
+    return;
+  }
+
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Submitting...';
+  }
+  statusElem.textContent = '';
+
+  try {
+    await addDoc(collection(db, 'question_errors'), {
+      userId: currentUser.uid,
+      studentName: currentUser.displayName,
+      exam: selectedCategory,
+      testId: selectedTestId,
+      reportText: reportText,
+      createdAt: serverTimestamp()
+    });
+
+    reportTextElem.value = '';
+    statusElem.textContent = 'Thank you for your feedback!';
+    statusElem.className = 'success';
+    if (btn) {
+      btn.textContent = 'Submitted ✓';
+    }
+    setTimeout(() => {
+      resetErrorReportUI();
+    }, 3000);
+  } catch (error) {
+    console.error('Error submitting report:', error);
+    statusElem.textContent = 'Failed to submit report. Please try again.';
+    statusElem.className = 'error';
+    if (btn) {
+      btn.disabled = false;
+      btn.style.display = '';
+      btn.classList.remove('hidden');
+      btn.textContent = 'Submit Report';
+    }
+  }
+};
+
+
+// ── Scoring & Sectional Constants ────────────────────
+const CORRECT_MARKS = 1;
+const WRONG_PENALTY = 0.25;
+
+const EXAM_MARKING_RULES = {
+  banking: { default: { positive: 1, negative: 0.25 } },
+  railways: { default: { positive: 1, negative: 1 / 3 } },
+  ssc_cgl: { default: { positive: 2, negative: 0.5 }, tier2: { positive: 3, negative: 1 } },
+  ssc_chsl: { default: { positive: 2, negative: 0.5 }, tier2: { positive: 3, negative: 1 } },
+  ssc_cpo: { default: { positive: 1, negative: 0.25 } },
+  ssc_gd: { default: { positive: 2, negative: 0.25 } },
+  ssc_mts: {
+    default: { positive: 3, negative: 1 },
+    sections: {
+      reasoning: { positive: 3, negative: 0 },
+      quant: { positive: 3, negative: 0 }
+    }
+  },
+  upsc: {
+    default: { positive: 2, negative: 2 / 3 },
+    subCategories: {
+      upsc_gs: { positive: 2, negative: 2 / 3 },
+      upsc_capf: { positive: 2, negative: 2 / 3 },
+      upsc_csat: { positive: 2.5, negative: 2.5 / 3 },
+      upsc_epfo: { positive: 2.5, negative: 2.5 / 3 },
+      upsc_nda: { positive: 2.5, negative: 2.5 / 3 },
+      upsc_cds: { positive: 1, negative: 1 / 3 }
+    }
+  },
+  apsc_cce: {
+    default: { positive: 2, negative: 0.5 },
+    subCategories: {
+      apsc_gs: { positive: 2, negative: 0.5 },
+      apsc_csat: { positive: 2.5, negative: 0.625 }
+    }
+  },
+  assam_police: {
+    default: { positive: 0.5, negative: 0 },
+    si: { positive: 1, negative: 0.5 }
+  },
+  adre: { default: { positive: 1, negative: 0.25 } },
+  assam_tet: { default: { positive: 1, negative: 0 } },
+  agniveer: {
+    default: { positive: 2, negative: 0.5 },
+    armyTechClerk: { positive: 4, negative: 1 },
+    subCategories: {
+      agniveer_army: { positive: 2, negative: 0.5 },
+      agniveer_navy: { positive: 1, negative: 0.25 },
+      agniveer_airforce: { positive: 1, negative: 0.25 },
+      cds_nda: { positive: 2.5, negative: 2.5 / 3 }
+    }
+  },
+  weekly_quiz: { default: { positive: 1, negative: 0.25 } },
+  others: { default: { positive: 1, negative: 0.25 } }
+};
+
+function formatMarkNum(val) {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return '0';
+  if (Math.abs(n - Math.round(n)) < 1e-6) return String(Math.round(n));
+  if (Math.abs(n * 8 - Math.round(n * 8)) < 1e-6) return String(parseFloat(n.toFixed(3)));
+  return String(parseFloat(n.toFixed(2)));
+}
+
+function getMarkingScheme(category, subCategory = '', sectionKey = '', testMeta = null, questionObj = null) {
+  const cat = String(category || '').toLowerCase().trim();
+  const sub = String(subCategory || '').toLowerCase().trim();
+  const sec = String(sectionKey || '').toLowerCase().trim();
+  const titleHint = `${sub} ${(testMeta && (testMeta.testName || testMeta.title)) || selectedTestTitle || ''} ${selectedTestId || ''}`.toLowerCase();
+
+  const rules = EXAM_MARKING_RULES[cat];
+  let scheme = rules && rules.default
+    ? { positive: rules.default.positive, negative: rules.default.negative }
+    : { positive: CORRECT_MARKS, negative: WRONG_PENALTY };
+
+  if (rules && rules.subCategories && sub && rules.subCategories[sub]) {
+    scheme = { ...rules.subCategories[sub] };
+  }
+
+  if ((cat === 'ssc_cgl' || cat === 'ssc_chsl') && rules.tier2 && /\b(tier[\s_-]*2|tier[\s_-]*ii|mains)\b/i.test(titleHint)) {
+    scheme = { ...rules.tier2 };
+  } else if (cat === 'assam_police' && rules.si && /\b(si|sub[\s_-]*inspector)\b/i.test(titleHint)) {
+    scheme = { ...rules.si };
+  } else if (cat === 'agniveer' && rules.armyTechClerk && (!sub || sub === 'agniveer_army') && /\b(clerk|tech|technical|store[\s_-]*keeper|skt)\b/i.test(titleHint)) {
+    scheme = { ...rules.armyTechClerk };
+  }
+
+  if (rules && rules.sections && sec && rules.sections[sec]) {
+    scheme = { ...rules.sections[sec] };
+  }
+
+  if (testMeta && typeof testMeta === 'object') {
+    const topPos = testMeta.positiveMarks ?? testMeta.correctMarks;
+    const topNeg = testMeta.negativeMarks ?? testMeta.wrongPenalty;
+    if (topPos != null && Number.isFinite(Number(topPos))) scheme.positive = Number(topPos);
+    if (topNeg != null && Number.isFinite(Number(topNeg))) scheme.negative = Math.abs(Number(topNeg));
+
+    const secOverride = testMeta.sectionMarking && sec ? testMeta.sectionMarking[sec] : null;
+    if (secOverride && typeof secOverride === 'object') {
+      const sPos = secOverride.positiveMarks ?? secOverride.correctMarks ?? secOverride.marks;
+      const sNeg = secOverride.negativeMarks ?? secOverride.wrongPenalty;
+      if (sPos != null && Number.isFinite(Number(sPos))) scheme.positive = Number(sPos);
+      if (sNeg != null && Number.isFinite(Number(sNeg))) scheme.negative = Math.abs(Number(sNeg));
+    }
+  }
+
+  if (questionObj && typeof questionObj === 'object') {
+    if (questionObj.positiveMarks != null && Number.isFinite(Number(questionObj.positiveMarks))) {
+      scheme.positive = Number(questionObj.positiveMarks);
+    }
+    if (questionObj.negativeMarks != null && Number.isFinite(Number(questionObj.negativeMarks))) {
+      scheme.negative = Math.abs(Number(questionObj.negativeMarks));
+    }
+  }
+
+  return {
+    positive: Math.max(0, Number(scheme.positive) || 0),
+    negative: Math.max(0, Number(scheme.negative) || 0)
+  };
+}
+
+function getExamMarkingSummary(category, subCategory = '', sectionOrder = [], testMeta = null) {
+  const secs = (Array.isArray(sectionOrder) && sectionOrder.length > 0) ? sectionOrder : [''];
+  const variants = [];
+  const seen = new Set();
+
+  secs.forEach(sec => {
+    const s = getMarkingScheme(category, subCategory, sec, testMeta);
+    const key = `${formatMarkNum(s.positive)}|${formatMarkNum(s.negative)}`;
+    if (!seen.has(key)) {
+      seen.add(key);
+      variants.push(s);
+    }
+  });
+
+  if (variants.length === 1) {
+    const s = variants[0];
+    const posStr = formatMarkNum(s.positive);
+    const negStr = formatMarkNum(s.negative);
+    const fracHint = Math.abs(s.negative - 1 / 3) < 0.01 ? ' (1/3)' : (Math.abs(s.negative - 2 / 3) < 0.01 ? ' (2/3)' : '');
+    const negLabel = s.negative > 0 ? `−${negStr}${fracHint}` : 'No negative';
+    return {
+      positive: s.positive,
+      negative: s.negative,
+      isVariable: false,
+      correctChip: `+${posStr} Correct`,
+      wrongChip: s.negative > 0 ? `−${negStr}${fracHint} Wrong` : 'No Negative',
+      combinedText: `+${posStr} / ${negLabel}`,
+      ruleHtml: `<strong>+${posStr}</strong> per correct answer, <strong>${s.negative > 0 ? '−' + negStr + fracHint : '0'}</strong> negative penalty per wrong answer.`
+    };
+  }
+
+  // Section-varying exam (e.g., SSC MTS Session I vs Session II)
+  const posSet = [...new Set(variants.map(v => `+${formatMarkNum(v.positive)}`))];
+  const posCombined = posSet.join(' / ');
+  const negCombined = variants.map(v => (v.negative > 0 ? `−${formatMarkNum(v.negative)}` : '0')).join(' / ');
+  return {
+    positive: variants[0].positive,
+    negative: variants[variants.length - 1].negative,
+    isVariable: true,
+    correctChip: `${posCombined} Correct`,
+    wrongChip: String(category).toLowerCase() === 'ssc_mts' ? '0 (S1) / −1 (S2)' : `${negCombined} Wrong`,
+    combinedText: String(category).toLowerCase() === 'ssc_mts' ? '+3 | 0 (S1) / −1 (S2)' : `${posCombined} / ${negCombined}`,
+    ruleHtml: String(category).toLowerCase() === 'ssc_mts'
+      ? '<strong>+3</strong> per correct answer; <strong>No negative (0)</strong> in Reasoning &amp; Maths (Session I) and <strong>−1</strong> in GA &amp; English (Session II).'
+      : `Section-specific marking applies: <strong>${posCombined}</strong> correct / <strong>${negCombined}</strong> negative.`
+  };
+}
+
+const CBT_THEME_CLASSES = [
+  'cbt-theme-banking',
+  'cbt-theme-ssc',
+  'cbt-theme-railways',
+  'cbt-theme-upsc',
+  'cbt-theme-state',
+  'cbt-theme-defence'
+];
+
+const EXAM_STRUCTURE_RULES = {
+  banking: {
+    themeClass: 'cbt-theme-banking',
+    timingMode: 'sectional',
+    overallDurationSeconds: 60 * 60,
+    allowModeSwitch: false,
+    chipTimeLabel: '25m Reas / 20m Math'
+  },
+  ssc_cgl: {
+    themeClass: 'cbt-theme-ssc',
+    timingMode: 'sectional',
+    overallDurationSeconds: 60 * 60,
+    tier2DurationSeconds: 120 * 60,
+    allowModeSwitch: true,
+    chipTimeLabel: '15m / Section'
+  },
+  ssc_chsl: {
+    themeClass: 'cbt-theme-ssc',
+    timingMode: 'sectional',
+    overallDurationSeconds: 60 * 60,
+    tier2DurationSeconds: 120 * 60,
+    allowModeSwitch: true,
+    chipTimeLabel: '15m / Section'
+  },
+  ssc_cpo: {
+    themeClass: 'cbt-theme-ssc',
+    timingMode: 'sectional',
+    overallDurationSeconds: 120 * 60,
+    allowModeSwitch: true,
+    chipTimeLabel: '15m / Section'
+  },
+  ssc_gd: {
+    themeClass: 'cbt-theme-ssc',
+    timingMode: 'sectional',
+    overallDurationSeconds: 60 * 60,
+    allowModeSwitch: true,
+    chipTimeLabel: '15m / Section'
+  },
+  ssc_mts: {
+    themeClass: 'cbt-theme-ssc',
+    timingMode: 'session',
+    overallDurationSeconds: 90 * 60,
+    sessions: [
+      { name: 'Session I', sections: ['reasoning', 'quant'], seconds: 45 * 60 },
+      { name: 'Session II', sections: ['gk', 'english', 'hindi'], seconds: 45 * 60 }
+    ],
+    allowModeSwitch: false,
+    chipTimeLabel: '45m + 45m Sessions'
+  },
+  railways: {
+    themeClass: 'cbt-theme-railways',
+    timingMode: 'overall',
+    overallDurationSeconds: 90 * 60,
+    alpDurationSeconds: 60 * 60,
+    allowModeSwitch: true,
+    chipTimeLabel: '90m Combined'
+  },
+  upsc: {
+    themeClass: 'cbt-theme-upsc',
+    timingMode: 'overall',
+    overallDurationSeconds: 120 * 60,
+    allowModeSwitch: false,
+    multiStatementFormat: true,
+    chipTimeLabel: '120m Combined'
+  },
+  apsc_cce: {
+    themeClass: 'cbt-theme-upsc',
+    timingMode: 'overall',
+    overallDurationSeconds: 120 * 60,
+    allowModeSwitch: false,
+    multiStatementFormat: true,
+    chipTimeLabel: '120m Combined'
+  },
+  adre: {
+    themeClass: 'cbt-theme-state',
+    timingMode: 'overall',
+    overallDurationSeconds: 120 * 60,
+    graduateDurationSeconds: 150 * 60,
+    allowModeSwitch: true,
+    multiStatementFormat: true,
+    chipTimeLabel: '120m Combined'
+  },
+  assam_police: {
+    themeClass: 'cbt-theme-state',
+    timingMode: 'overall',
+    overallDurationSeconds: 120 * 60,
+    allowModeSwitch: true,
+    chipTimeLabel: '120m Combined'
+  },
+  assam_tet: {
+    themeClass: 'cbt-theme-state',
+    timingMode: 'overall',
+    overallDurationSeconds: 150 * 60,
+    allowModeSwitch: true,
+    chipTimeLabel: '150m Combined'
+  },
+  agniveer: {
+    themeClass: 'cbt-theme-defence',
+    timingMode: 'overall',
+    overallDurationSeconds: 60 * 60,
+    navyMrDurationSeconds: 30 * 60,
+    allowModeSwitch: true,
+    chipTimeLabel: '60m Combined'
+  },
+  weekly_quiz: {
+    themeClass: 'cbt-theme-banking',
+    timingMode: 'overall',
+    overallDurationSeconds: 10 * 60,
+    allowModeSwitch: false,
+    chipTimeLabel: '10 Minutes'
+  },
+  others: {
+    themeClass: 'cbt-theme-banking',
+    timingMode: 'overall',
+    overallDurationSeconds: 60 * 60,
+    allowModeSwitch: true,
+    chipTimeLabel: '60m Combined'
+  }
+};
+
+function getExamStructureConfig(category, subCategory = '', testMeta = null) {
+  const cat = String(category || '').toLowerCase().trim();
+  const sub = String(subCategory || '').toLowerCase().trim();
+  const titleHint = `${sub} ${(testMeta && (testMeta.testName || testMeta.title)) || selectedTestTitle || ''} ${selectedTestId || ''}`.toLowerCase();
+
+  const rule = EXAM_STRUCTURE_RULES[cat] || EXAM_STRUCTURE_RULES.others;
+  let mode = rule.timingMode;
+  let overallSecs = rule.overallDurationSeconds;
+  const sessions = Array.isArray(rule.sessions) ? rule.sessions.map(s => ({ ...s, sections: [...s.sections] })) : null;
+  let allowSwitch = Boolean(rule.allowModeSwitch);
+
+  if ((cat === 'ssc_cgl' || cat === 'ssc_chsl') && rule.tier2DurationSeconds && /\b(tier[\s_-]*2|tier[\s_-]*ii|mains)\b/i.test(titleHint)) {
+    overallSecs = rule.tier2DurationSeconds;
+  } else if (cat === 'railways' && rule.alpDurationSeconds && (sub === 'rrb_alp' || /\balp\b/i.test(titleHint))) {
+    overallSecs = rule.alpDurationSeconds;
+  } else if (cat === 'adre' && rule.graduateDurationSeconds && /\b(grad|bachelor|150)\b/i.test(titleHint)) {
+    overallSecs = rule.graduateDurationSeconds;
+  } else if (cat === 'agniveer' && rule.navyMrDurationSeconds && (sub === 'agniveer_navy' || /\bnavy\b/i.test(titleHint)) && /\bmr\b/i.test(titleHint)) {
+    overallSecs = rule.navyMrDurationSeconds;
+  }
+
+  if (sub === 'subject_wise') {
+    mode = 'overall';
+    overallSecs = 20 * 60;
+    allowSwitch = false;
+  } else if (sub === 'speed_booster' || sub === 'speed_boost') {
+    mode = 'overall';
+    overallSecs = 15 * 60;
+    allowSwitch = false;
+  }
+
+  if (testMeta && typeof testMeta === 'object') {
+    const metaDur = testMeta.overallMinutes ?? testMeta.durationMinutes;
+    if (metaDur != null && Number.isFinite(Number(metaDur)) && Number(metaDur) > 0) {
+      overallSecs = Math.round(Number(metaDur) * 60);
+    }
+    if (testMeta.timingMode === 'overall' || testMeta.timingMode === 'sectional' || testMeta.timingMode === 'session') {
+      mode = testMeta.timingMode;
+    }
+  }
+
+  return {
+    themeClass: rule.themeClass || 'cbt-theme-banking',
+    timingMode: mode,
+    overallDurationSeconds: overallSecs,
+    sessions,
+    allowModeSwitch: allowSwitch,
+    multiStatementFormat: Boolean(rule.multiStatementFormat),
+    chipTimeLabel: rule.chipTimeLabel || `${Math.round(overallSecs / 60)}m Combined`
+  };
+}
+
+function formatMultiStatementQuestion(rawText) {
+  let text = String(rawText || '');
+  if (!text) return text;
+  // Add clean breaks for UPSC / APSC / ADRE multi-statement items when packed onto one line
+  text = text
+    .replace(/\s+(Statement[-\s]*(?:II|III|2|3)\b)/gi, '\n$1')
+    .replace(/\s+(Reason\s*\(R\)|कथन\s*II|कारण\s*\(R\))/gi, '\n$1')
+    .replace(/([^\n])\s+(\b(?:[1-4])\.\s+)/g, '$1\n$2')
+    .replace(/\s+(Which of the statements?|How many of the|Select the correct answer|Choose the correct code)/gi, '\n\n$1');
+  return text;
+}
+
+function getActiveExamSessions() {
+  const cfg = getExamStructureConfig(selectedCategory, selectedSubCategory, selectedTestMeta);
+  if (!cfg.sessions || !SECTION_ORDER.length) return [];
+  const active = [];
+  cfg.sessions.forEach(s => {
+    const matched = SECTION_ORDER.filter(sec => s.sections.includes(sec));
+    if (matched.length > 0) {
+      active.push({ name: s.name, seconds: s.seconds, sections: matched });
+    }
+  });
+  const assigned = new Set(active.flatMap(s => s.sections));
+  const leftover = SECTION_ORDER.filter(sec => !assigned.has(sec));
+  if (leftover.length > 0) {
+    if (active.length > 0) active[active.length - 1].sections.push(...leftover);
+    else active.push({ name: 'Session I', seconds: cfg.overallDurationSeconds, sections: leftover });
+  }
+  return active;
+}
+
+function getSessionIndexForSection(secKey) {
+  const sessions = getActiveExamSessions();
+  for (let i = 0; i < sessions.length; i++) {
+    if (sessions[i].sections.includes(secKey)) return i;
+  }
+  return 0;
+}
+
+function hasNextSessionGroup() {
+  const sessions = getActiveExamSessions();
+  const currentSecKey = SECTION_ORDER[activeSectionIndex];
+  const curSessIdx = getSessionIndexForSection(currentSecKey);
+  return curSessIdx >= 0 && curSessIdx < sessions.length - 1;
+}
+
+function moveToNextSessionGroup() {
+  const sessions = getActiveExamSessions();
+  const currentSecKey = SECTION_ORDER[activeSectionIndex];
+  const curSessIdx = getSessionIndexForSection(currentSecKey);
+  if (curSessIdx < sessions.length - 1) {
+    sessions[curSessIdx].sections.forEach(s => completedSections.add(s));
+    const nextSessFirstSec = sessions[curSessIdx + 1].sections[0];
+    const nextIdx = SECTION_ORDER.indexOf(nextSessFirstSec);
+    if (timerInterval) {
+      clearInterval(timerInterval);
+      timerInterval = null;
+    }
+    if (nextIdx > -1) {
+      activeSectionIndex = nextIdx;
+      currentIndex = 0;
+      startSectionQuiz();
+      return;
+    }
+  }
+  if (timerInterval) {
+    clearInterval(timerInterval);
+    timerInterval = null;
+  }
+  showResult();
+}
+
+// Define the sequence of sections and timing (e.g., 15 minutes per section)
+let SECTION_ORDER = ['reasoning', 'gk', 'quant', 'english'];
+const SECTION_NAMES = {
+  'reasoning': 'Reasoning',
+  'gk': 'General Awareness',
+  'quant': 'Quantitative Aptitude',
+  'english': 'English',
+  'hindi': 'Hindi',
+  'general': 'General',
+  'assamese': 'Assamese',
+  'bengali': 'Bengali',
+  'bodo': 'Bodo'
+};
+let TIME_PER_SECTION = 15 * 60; // 15 minutes default
+
+// ── State ────────────────────────────────────────────
+let allQuestionsBySection = {}; // Organizes questions by subject
+let activeSectionIndex = 0;     // Tracks active subject index (0 to 3)
+let questions = [];             // Current active section's questions
+let currentIndex = 0;
+let score = 0;
+let correctCount = 0;
+let wrongCount = 0;
+let selectedOption = -1;
+let answered = false;
+let sectionTimeLeft = TIME_PER_SECTION;
+let timerInterval = null;
+let selectedCategory = '';
+let selectedSubCategory = '';
+let selectedTestId = '';         // Tracks the active test ID
+let selectedTestTitle = '';      // Tracks the active test display title
+let selectedTestMeta = null;     // Optional Firestore test metadata overrides
+let loadedSectionOrder = [];     // Master loaded sections prior to language filter
+let completedSections = new Set(); // Tracks completed timed sections in sectional mode
+let questionLiveTimerInterval = null; // 1s live timer for current question badge
+let quizState = [];             // Global state tracking array for tracking answers
+let selectedMockTestLanguage = 'en'; // Tracks the selected default language for mocks
+let questionStartTime = 0;      // Timestamp when current question was loaded
+let timeSpentPerQuestion = {};  // { sectionKey: [seconds, ...] }
+let timingMode = 'sectional';   // 'sectional' or 'overall'
+let isStudyMode = false;        // Study Mode flag
+let studyAllRevealed = false;   // Track if all study answers are revealed
+let activeStudySectionIndex = 0;
+
+const categoryNames = {
+  'ssc_gd': 'SSC GD',
+  'ssc_cgl': 'SSC CGL',
+  'ssc_chsl': 'SSC CHSL',
+  'ssc_mts': 'SSC MTS',
+  'ssc_cpo': 'SSC CPO',
+  'upsc': 'UPSC',
+  'assam_police': 'Assam Police',
+  'agniveer': 'Agniveer',
+  'adre': 'ADRE Grade 3 & 4',
+  'apsc_cce': 'APSC CCE',
+  'assam_tet': 'Assam TET',
+  'banking': 'Banking',
+  'railways': 'Railways',
+  'weekly_quiz': 'Weekly Quiz',
+  'others': 'Others'
+};
+
+const categoryIcons = {
+  'ssc_gd': '🎖️',
+  'ssc_cgl': '💼',
+  'ssc_chsl': '📄',
+  'ssc_mts': '🛠️',
+  'ssc_cpo': '🛡️',
+  'upsc': '🏛️',
+  'assam_police': '👮',
+  'agniveer': '🔥',
+  'adre': '📋',
+  'apsc_cce': '🎯',
+  'assam_tet': '🎓',
+  'banking': '🏦',
+  'railways': '🚃',
+  'weekly_quiz': '📚',
+  'others': '📝'
+};
+
+const RECENT_TESTS_KEY = 'nju_recent_tests';
+const MAX_RECENT_TESTS = 4;
+const DEFAULT_RECENT_TESTS = [
+  { exam: 'ssc_cgl', sub: null, title: 'SSC CGL', subtitle: 'SSC CGL', icon: '💼' },
+  { exam: 'banking', sub: null, title: 'Banking', subtitle: 'Banking', icon: '🏦' },
+  { exam: 'railways', sub: null, title: 'Railways', subtitle: 'Railways', icon: '🚃' },
+  { exam: 'adre', sub: null, title: 'ADRE Grade 3 & 4', subtitle: 'ADRE Grade 3 & 4', icon: '📋' }
+];
+
+function formatFallbackLabel(val) {
+  return String(val || '')
+    .replace(/[_-]+/g, ' ')
+    .trim()
+    .replace(/\b\w/g, c => c.toUpperCase());
+}
+
+const GENERIC_SUB_TYPES = new Set(['full_mock', 'subject_wise', 'previous_year', 'speed_booster', 'speed_boost']);
+const POST_EXAM_CATEGORIES = new Set(['banking', 'railways', 'assam_tet', 'agniveer', 'upsc', 'apsc_cce']);
+
+function buildRecentExamEntry(exam, sub = null, visitedAt = Date.now()) {
+  if (!exam) return null;
+  // Keep sub-category only when it represents a distinct exam/post (e.g. RRB Clerk, RRB NTPC, Agniveer Army)
+  const isExamSub = (POST_EXAM_CATEGORIES.has(exam) && sub && !GENERIC_SUB_TYPES.has(sub));
+  const cleanSub = isExamSub ? sub : null;
+  const catName = categoryNames[exam] || formatFallbackLabel(exam);
+  const subItems = (typeof SUB_CATEGORIES !== 'undefined' && (SUB_CATEGORIES[exam] || SUB_CATEGORIES._default)) || [];
+  const subMeta = cleanSub ? subItems.find(item => item.key === cleanSub) : null;
+  const subLabel = subMeta ? subMeta.name.replace(/\s*\([^)]*\)/g, '').trim() : (cleanSub ? formatFallbackLabel(cleanSub) : '');
+
+  return {
+    exam,
+    sub: cleanSub,
+    title: cleanSub ? (subLabel || catName) : catName,
+    subtitle: cleanSub ? `${catName} · ${subLabel}` : catName,
+    icon: (subMeta && subMeta.icon) || categoryIcons[exam] || '📝',
+    visitedAt
+  };
+}
+
+function getRecentTests() {
+  try {
+    const raw = localStorage.getItem(RECENT_TESTS_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    if (!Array.isArray(parsed)) return [];
+    const seen = new Set();
+    const normalized = [];
+    for (const item of parsed) {
+      if (!item || !item.exam) continue;
+      const entry = buildRecentExamEntry(item.exam, item.sub || null, item.visitedAt || Date.now());
+      if (!entry) continue;
+      const key = `${entry.exam}::${entry.sub || ''}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      normalized.push(entry);
+    }
+    return normalized;
+  } catch (e) {
+    return [];
+  }
+}
+
+function saveRecentTests(items) {
+  try {
+    localStorage.setItem(RECENT_TESTS_KEY, JSON.stringify(items.slice(0, MAX_RECENT_TESTS)));
+  } catch (e) {
+    console.warn('Could not save recent tests:', e);
+  }
+}
+
+function recordRecentVisit({ exam, sub = null } = {}) {
+  const entry = buildRecentExamEntry(exam, sub);
+  if (!entry) return;
+
+  const existing = getRecentTests();
+  const filtered = existing.filter(item => {
+    if (item.exam === entry.exam && (item.sub || null) === entry.sub) {
+      return false;
+    }
+    // Upgrade a shallow Banking visit when a specific banking exam (e.g. RRB Clerk) is selected
+    if (entry.sub && item.exam === entry.exam && !item.sub) {
+      return false;
+    }
+    return true;
+  });
+
+  filtered.unshift(entry);
+  saveRecentTests(filtered);
+  renderRecentTests();
+}
+
+function openRecentTest(item) {
+  if (!item || !item.exam) return;
+  selectedCategory = item.exam;
+  selectedSubCategory = item.sub || '';
+
+  if (item.sub) {
+    selectCategory(item.exam, null, { skipRecent: true });
+    selectSubCategory(item.sub);
+  } else {
+    selectCategory(item.exam, null);
+  }
+}
+
+function renderRecentTests() {
+  const grid = document.getElementById('recent-tests-grid');
+  const clearBtn = document.getElementById('recent-clear-btn');
+  if (!grid) return;
+
+  const savedItems = getRecentTests();
+  const hasSaved = savedItems.length > 0;
+  const items = hasSaved ? savedItems : DEFAULT_RECENT_TESTS;
+
+  grid.innerHTML = '';
+  if (clearBtn) clearBtn.classList.toggle('hidden', !hasSaved);
+
+  items.slice(0, MAX_RECENT_TESTS).forEach(item => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'recent-test-item';
+    btn.title = item.subtitle ? `${item.title} (${item.subtitle})` : item.title;
+
+    const iconSpan = document.createElement('span');
+    iconSpan.className = 'recent-test-icon';
+    iconSpan.textContent = item.icon || categoryIcons[item.exam] || '📝';
+
+    const titleSpan = document.createElement('span');
+    titleSpan.className = 'recent-test-title';
+    titleSpan.textContent = item.title || categoryNames[item.exam] || item.exam;
+
+    btn.appendChild(iconSpan);
+    btn.appendChild(titleSpan);
+    btn.addEventListener('click', () => openRecentTest(item));
+    grid.appendChild(btn);
+  });
+}
+
+// ── DOM Refs ─────────────────────────────────────────
+const startScreen = document.getElementById('start-screen');
+const subScreen = document.getElementById('sub-category-screen');
+const instructionsScreen = document.getElementById('instructions-screen');
+const quizScreen = document.getElementById('quiz-screen');
+const resultScreen = document.getElementById('result-screen');
+const timerDisplay = document.getElementById('timer-display');
+const timerBadge = document.getElementById('timer-badge');
+const questionText = document.getElementById('question-text');
+const questionImage = document.getElementById('question-image');
+const optionsList = document.getElementById('options-list');
+const nextBtn = document.getElementById('next-btn');
+const questionsChip = document.getElementById('questions-chip');
+const subExamBadge = document.getElementById('sub-exam-badge');
+const paletteGrid = document.getElementById('palette-grid');
+
+// Test selection screen DOM references
+const testSelectionScreen = document.getElementById('test-selection-screen');
+const testSelectionExamBadge = document.getElementById('test-selection-exam-badge');
+const resultExamBadge = document.getElementById('result-exam-badge');
+
+// Map UI subCategory values to Firestore DB subCategory values
+const dbSubCategoryMap = {
+  'full_mock': 'full_mock',
+  'subject_wise': 'subject_wise',
+  'previous_year': 'previous_year',
+  'speed_booster': 'speed_boost',
+  'speed_boost': 'speed_boost'
+};
+
+const OPTION_LABELS = ['A', 'B', 'C', 'D', 'E'];
+const OPTION_KEYS = ['a', 'b', 'c', 'd', 'e'];
+
+function buildOptionLangMap(data, prefix) {
+  return {
+    en: data[`${prefix}_en`] || '',
+    hi: data[`${prefix}_hi`] || data[prefix] || '',
+    as: data[`${prefix}_as`] || '',
+    bn: data[`${prefix}_bn`] || '',
+    brx: data[`${prefix}_brx`] || ''
+  };
+}
+
+const IMAGE_REPO_BASE = 'https://raw.githubusercontent.com/Dead-EYE1/SSC-IMAGES/main/';
+
+function resolveMediaUrl(val) {
+  if (!val) return '';
+  const trimmed = String(val).trim();
+  if (!trimmed) return '';
+  if (/^(https?:\/\/|\/|data:)/i.test(trimmed)) return trimmed;
+  return IMAGE_REPO_BASE + trimmed.replace(/^\/+/, '');
+}
+
+function hasOptionContent(optMap, imgUrl) {
+  if (imgUrl && String(imgUrl).trim() !== '') return true;
+  return Object.values(optMap).some(v => v !== undefined && v !== null && String(v).trim() !== '');
+}
+
+function buildQuestionObj(docSnap, rawSec) {
+  const data = docSnap.data();
+  const options = [
+    buildOptionLangMap(data, 'a'),
+    buildOptionLangMap(data, 'b'),
+    buildOptionLangMap(data, 'c'),
+    buildOptionLangMap(data, 'd')
+  ];
+  const optionImages = [
+    resolveMediaUrl(data.a_imageUrl),
+    resolveMediaUrl(data.b_imageUrl),
+    resolveMediaUrl(data.c_imageUrl),
+    resolveMediaUrl(data.d_imageUrl)
+  ];
+
+  const optE = buildOptionLangMap(data, 'e');
+  const optEImg = resolveMediaUrl(data.e_imageUrl);
+  if (hasOptionContent(optE, optEImg)) {
+    options.push(optE);
+    optionImages.push(optEImg);
+  }
+
+  return {
+    id: docSnap.id,
+    section: rawSec,
+    imageUrl: resolveMediaUrl(data.imageUrl),
+    passage: {
+      en: data.passage_en || data.directions_en || data.direction_en || (typeof data.passage === 'string' ? data.passage : '') || '',
+      hi: data.passage_hi || data.directions_hi || data.direction_hi || (typeof data.direction === 'string' ? data.direction : '') || '',
+      as: data.passage_as || '',
+      bn: data.passage_bn || '',
+      brx: data.passage_brx || ''
+    },
+    question: {
+      en: data.questionText_en || (typeof data.question === 'string' ? data.question : '') || '',
+      hi: data.questionText_hi || data.questionText || '',
+      as: data.questionText_as || '',
+      bn: data.questionText_bn || '',
+      brx: data.questionText_brx || ''
+    },
+    options,
+    optionImages,
+    answer: data.correct,
+    positiveMarks: (data.positiveMarks != null && Number.isFinite(Number(data.positiveMarks)))
+      ? Number(data.positiveMarks)
+      : ((data.marks != null && Number.isFinite(Number(data.marks))) ? Number(data.marks) : null),
+    negativeMarks: (data.negativeMarks != null && Number.isFinite(Number(data.negativeMarks)))
+      ? Math.abs(Number(data.negativeMarks))
+      : ((data.wrongPenalty != null && Number.isFinite(Number(data.wrongPenalty))) ? Math.abs(Number(data.wrongPenalty)) : null),
+    explanation: {
+      en: data.explanation_en || '',
+      hi: data.explanation_hi || data.explanation || '',
+      as: data.explanation_as || '',
+      bn: data.explanation_bn || '',
+      brx: data.explanation_brx || ''
+    },
+    explanationImageUrl: resolveMediaUrl(data.expUrl || data.explanationImageUrl || data.explanation_imageUrl),
+    explanationImages: {
+      en: resolveMediaUrl(data.expUrl_en || data.explanationImageUrl_en || data.explanation_imageUrl_en),
+      hi: resolveMediaUrl(data.expUrl_hi || data.explanationImageUrl_hi || data.explanation_imageUrl_hi),
+      as: resolveMediaUrl(data.expUrl_as || data.explanationImageUrl_as || data.explanation_imageUrl_as),
+      bn: resolveMediaUrl(data.expUrl_bn || data.explanationImageUrl_bn || data.explanation_imageUrl_bn),
+      brx: resolveMediaUrl(data.expUrl_brx || data.explanationImageUrl_brx || data.explanation_imageUrl_brx)
+    }
+  };
+}
+
+// ── Fetch & Sort Sectional Questions ─────────────────
+// ── Fetch Questions & Open Instructions / Saved Result ──
+async function fetchQuestions(category, subCategory, testId, testLang = 'en', options = {}) {
+  // Update the URL to allow resuming on refresh
+  pushUrlState(category, subCategory, testId);
+
+  selectedTestId = testId || '';
+  if (options.testMeta) selectedTestMeta = options.testMeta;
+  else if (!options.keepTestMeta) selectedTestMeta = null;
+  if (options.testName) selectedTestTitle = options.testName;
+  else if (options.testMeta && options.testMeta.testName) selectedTestTitle = options.testMeta.testName;
+  else if (!selectedTestTitle) selectedTestTitle = '';
+  if (!options.keepTimingMode) {
+    const structCfg = getExamStructureConfig(category, subCategory, selectedTestMeta);
+    timingMode = structCfg.timingMode;
+  }
+  recordRecentVisit({ exam: category, sub: subCategory });
+  showGlobalLoader('Preparing questions...', fetchQuestions, category, subCategory, testId, testLang, options);
+  try {
+    selectedMockTestLanguage = testLang;
+
+    // Dynamically populate SECTION_ORDER so both English & Hindi sections can load before instruction-screen language pick
+    if (category === 'weekly_quiz') {
+      // Weekly quiz: single subject per test
+      let sec = (subCategory || 'gk').toLowerCase();
+      if (sec === 'math' || sec === 'mathematics' || sec === 'maths') sec = 'quant';
+      SECTION_ORDER = [sec];
+    } else if (category === 'assam_police') {
+      SECTION_ORDER = ['reasoning', 'gk', 'quant', 'english', 'general', 'assamese', 'bengali', 'bodo'];
+    } else if (category === 'banking') {
+      SECTION_ORDER = ['reasoning', 'quant', 'gk', 'english', 'hindi'];
+    } else {
+      SECTION_ORDER = ['reasoning', 'gk', 'quant', 'english', 'hindi'];
+    }
+
+    const dbSubCategory = dbSubCategoryMap[subCategory] || subCategory;
+    const q = query(
+      collection(db, 'questions'),
+      where('exam', '==', category),
+      where('subCategory', '==', dbSubCategory),
+      where('testId', '==', testId)
+    );
+
+    const snapshot = await getDocs(q);
+
+    if (snapshot.empty) {
+      hideGlobalLoader();
+      if (testSelectionScreen) testSelectionScreen.classList.remove('hidden');
+      showToast(`No questions available in category "${categoryNames[category] || category}" for ${subCategory.replace('_', ' ')} (${testId}).`, 'warning');
+      return;
+    }
+
+    // Initialize empty arrays dynamically based on SECTION_ORDER
+    allQuestionsBySection = {};
+    SECTION_ORDER.forEach(sec => {
+      allQuestionsBySection[sec] = [];
+    });
+
+    snapshot.docs.forEach(doc => {
+      const data = doc.data();
+      // For weekly_quiz, section = subCategory (they're the same subject)
+      let rawSec;
+      if (category === 'weekly_quiz') {
+        rawSec = (subCategory || 'gk').toLowerCase().trim();
       } else {
-        currentUser = null;
-        // Update header UI: show login btn, hide profile avatar
-        if (headerLoginBtn) headerLoginBtn.classList.remove('hidden');
-        if (profileWrapper) profileWrapper.classList.add('hidden');
-        if (profileDropdown) profileDropdown.classList.remove('open');
-        if (resultLogoutBtn) resultLogoutBtn.classList.add('hidden');
+        rawSec = (data.section || 'reasoning').toLowerCase().trim();
+      }
+      if (rawSec === 'math' || rawSec === 'mathematics' || rawSec === 'maths') rawSec = 'quant';
+      if (rawSec === 'general knowledge' || rawSec === 'general_knowledge' || rawSec === 'general awareness' || rawSec === 'general_awareness') rawSec = 'gk';
+
+      const questionObj = buildQuestionObj(doc, rawSec);
+
+      if (allQuestionsBySection[questionObj.section]) {
+        allQuestionsBySection[questionObj.section].push(questionObj);
       }
     });
 
-    // ── Profile Dropdown Toggle ──────────────────────────
-    function toggleProfileDropdown(e) {
-      if (e) e.stopPropagation();
-      if (profileDropdown) profileDropdown.classList.toggle('open');
-    }
+    // ── Filter: hide questions that have no text and no image across all languages ──
+    // For Assamese, fall back to English if no Assamese text exists (don't filter out)
+    SECTION_ORDER.forEach(sec => {
+      allQuestionsBySection[sec] = allQuestionsBySection[sec].filter(q => {
+        let applyLang = selectedMockTestLanguage;
+        if (q.section === 'hindi') applyLang = 'hi';
+        if (q.section === 'english') applyLang = 'en';
 
-    // Close dropdown when clicking anywhere outside
-    document.addEventListener('click', (e) => {
-      if (profileDropdown && profileDropdown.classList.contains('open')) {
-        if (!profileWrapper.contains(e.target)) {
-          profileDropdown.classList.remove('open');
-        }
-      }
+        // Build fallback chain: selected lang → 'en' → 'hi'
+        const questionLangText = typeof q.question === 'object'
+          ? (q.question[applyLang] || q.question['en'] || q.question['hi'] || q.question['as'] || q.question['bn'] || q.question['brx'] || '')
+          : (q.question || '');
+        const hasText = questionLangText && questionLangText.trim().length > 0;
+        const hasImage = q.imageUrl && q.imageUrl.trim().length > 0;
+        return hasText || hasImage;
+      });
+
+      // ✨ THE MAGIC FRONTEND SORT ✨
+      // This forces JavaScript to treat the numbers in the IDs naturally (q1 -> q2 -> q10)
+      allQuestionsBySection[sec].sort((a, b) => {
+        return a.id.localeCompare(b.id, undefined, { numeric: true, sensitivity: 'base' });
+      });
     });
 
-    if (profileTrigger) profileTrigger.addEventListener('click', toggleProfileDropdown);
 
-    // ── Google Sign In ───────────────────────────────────
-    async function handleGoogleLogin() {
+
+    // Check if we have any questions across all arrays
+    const totalFetched = Object.values(allQuestionsBySection).reduce((a, b) => a + b.length, 0);
+    if (totalFetched === 0) {
+      hideGlobalLoader();
+      if (testSelectionScreen) testSelectionScreen.classList.remove('hidden');
+      showToast(`No questions available in category "${categoryNames[category] || category}".`, 'warning');
+      return;
+    }
+
+    // Remove empty sections and retain full loaded list for instruction-screen language pick
+    loadedSectionOrder = SECTION_ORDER.filter(sec => allQuestionsBySection[sec] && allQuestionsBySection[sec].length > 0);
+    selectedCategory = category;
+    selectedSubCategory = subCategory;
+    selectedTestId = testId || '';
+    applySectionOrderForLanguage(selectedMockTestLanguage);
+
+    activeSectionIndex = 0;
+    completedSections = new Set();
+    initializeQuizState();
+
+    // Sync available language options for instructions, live quiz, and result solutions review
+    syncQuizAndResultLanguageDropdowns(category);
+
+    const isReattempting = sessionStorage.getItem('is_reattempting') === 'true';
+
+    let hasSavedScore = false;
+    if (currentUser && !isReattempting) {
       try {
-        await signInWithPopup(auth, googleProvider);
-        // onAuthStateChanged callback will handle the rest
-      } catch (error) {
-        console.error('Google sign-in error:', error);
-        if (error.code !== 'auth/popup-closed-by-user' && error.code !== 'auth/cancelled-popup-request') {
-          showToast('Sign-in failed. Please try again.', 'error');
+        const subKey = subCategory || 'default';
+        let scoreDocSnap = await getDoc(doc(db, 'user_scores', `${currentUser.uid}_${category}_${subKey}_${testId || ''}`));
+        if (!scoreDocSnap.exists()) {
+          scoreDocSnap = await getDoc(doc(db, 'user_scores', `${currentUser.uid}_${category}_${testId || ''}`));
         }
-      }
-    }
+        if (scoreDocSnap.exists()) {
+          const savedData = scoreDocSnap.data();
+          hasSavedScore = true;
 
-    // ── Logout ────────────────────────────────────────────
-    async function handleLogout() {
-      // Close dropdown first
-      if (profileDropdown) profileDropdown.classList.remove('open');
-      try {
-        await signOut(auth);
-        // onAuthStateChanged will reset currentUser and toggle header UI
-      } catch (error) {
-        console.error('Sign-out error:', error);
-      }
-    }
-
-    // ── Login Modal Controls ─────────────────────────────
-    function showLoginModal(resultData) {
-      pendingResultData = resultData;
-      resetPhoneOtpUI(); // Reset phone OTP state when modal opens
-      if (loginModal) loginModal.classList.remove('hidden');
-    }
-
-    function openHeaderLogin() {
-      showLoginModal(null);
-    }
-
-    function dismissLoginModal() {
-      if (loginModal) loginModal.classList.add('hidden');
-      pendingResultData = null;
-      resetPhoneOtpUI(); // Reset phone OTP state when modal closes
-      // Show info status that score was not saved
-      const statusContainer = document.getElementById('save-status-container');
-      if (statusContainer) {
-        statusContainer.innerHTML = '<div class="save-status info">Score not saved. Login to save your results next time.</div>';
-      }
-    }
-
-    // ── Auth Event Listeners ─────────────────────────────
-    if (headerLoginBtn) headerLoginBtn.addEventListener('click', openHeaderLogin);
-    if (dropdownLogout) dropdownLogout.addEventListener('click', handleLogout);
-    if (modalLoginBtn) modalLoginBtn.addEventListener('click', handleGoogleLogin);
-    if (modalCloseBtn) modalCloseBtn.addEventListener('click', dismissLoginModal);
-    if (loginModal) {
-      loginModal.addEventListener('click', (e) => {
-        if (e.target === loginModal) dismissLoginModal();
-      });
-    }
-
-    // ── Phone & Password Auth ────────────────────────────
-    let isSignupMode = false;
-
-    // DOM refs for Phone Auth
-    const loginTitle      = document.getElementById('login-title');
-    const authNameGroup   = document.getElementById('auth-name-group');
-    const authNameInput   = document.getElementById('auth-name-input');
-    const authPhoneInput  = document.getElementById('auth-phone-input');
-    const authPasswordInput = document.getElementById('auth-password-input');
-    const togglePasswordBtn = document.getElementById('togglePassword');
-    const authSubmitBtn   = document.getElementById('auth-submit-btn');
-    const authStatusMsg   = document.getElementById('auth-status-msg');
-    const authToggleText  = document.getElementById('auth-toggle-text');
-    const authToggleBtn   = document.getElementById('auth-toggle-btn');
-
-    const EYE_OPEN_SVG = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>`;
-    const EYE_CLOSED_SVG = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>`;
-
-    if (togglePasswordBtn && authPasswordInput) {
-      togglePasswordBtn.addEventListener('click', (e) => {
-        e.preventDefault();
-        if (authPasswordInput.type === 'password') {
-          authPasswordInput.type = 'text';
-          togglePasswordBtn.innerHTML = EYE_CLOSED_SVG;
-        } else {
-          authPasswordInput.type = 'password';
-          togglePasswordBtn.innerHTML = EYE_OPEN_SVG;
-        }
-      });
-    }
-
-    function toggleAuthMode() {
-      isSignupMode = !isSignupMode;
-      if (isSignupMode) {
-        if (loginTitle) loginTitle.textContent = 'Create Account';
-        if (authNameGroup) authNameGroup.classList.remove('hidden');
-        if (authNameInput) authNameInput.required = true;
-        if (authSubmitBtn) authSubmitBtn.textContent = 'Sign up';
-        if (authToggleText) authToggleText.textContent = 'Already have an account? ';
-        if (authToggleBtn) authToggleBtn.textContent = 'Login';
-      } else {
-        if (loginTitle) loginTitle.textContent = 'Login Required';
-        if (authNameGroup) authNameGroup.classList.add('hidden');
-        if (authNameInput) authNameInput.required = false;
-        if (authSubmitBtn) authSubmitBtn.textContent = 'Login';
-        if (authToggleText) authToggleText.textContent = 'New here? ';
-        if (authToggleBtn) authToggleBtn.textContent = 'Sign up';
-      }
-      hideAuthStatus();
-    }
-    
-    function showAuthStatus(msg, isError = false) {
-      if (!authStatusMsg) return;
-      authStatusMsg.textContent = msg;
-      authStatusMsg.className = 'otp-status-msg' + (isError ? ' otp-error' : ' otp-success');
-      authStatusMsg.classList.remove('hidden');
-    }
-
-    function hideAuthStatus() {
-      if (authStatusMsg) authStatusMsg.classList.add('hidden');
-    }
-
-    function resetPhoneOtpUI() {
-      // Keeps old function name to avoid breaking dismissLoginModal calls
-      isSignupMode = false;
-      if (loginTitle) loginTitle.textContent = 'Login Required';
-      if (authNameGroup) authNameGroup.classList.add('hidden');
-      if (authNameInput) { authNameInput.value = ''; authNameInput.required = false; }
-      if (authPhoneInput) authPhoneInput.value = '';
-      if (authPasswordInput) {
-        authPasswordInput.value = '';
-        authPasswordInput.type = 'password';
-      }
-      if (togglePasswordBtn) togglePasswordBtn.innerHTML = EYE_OPEN_SVG;
-      if (authSubmitBtn) { authSubmitBtn.disabled = false; authSubmitBtn.textContent = 'Login'; }
-      if (authToggleText) authToggleText.textContent = 'New here? ';
-      if (authToggleBtn) authToggleBtn.textContent = 'Sign up';
-      hideAuthStatus();
-    }
-
-    async function handlePhoneAuth() {
-      const rawPhone = (authPhoneInput?.value || '').replace(/\s+/g, '');
-      const password = (authPasswordInput?.value || '');
-      const name = (authNameInput?.value || '').trim();
-
-      if (!/^\d{10}$/.test(rawPhone)) {
-        showAuthStatus('Please enter a valid 10-digit mobile number.', true);
-        return;
-      }
-      
-      if (password.length < 6) {
-        showAuthStatus('Password must be at least 6 characters.', true);
-        return;
-      }
-
-      if (isSignupMode && !name) {
-        showAuthStatus('Please enter your full name.', true);
-        return;
-      }
-
-      // Trick: Convert phone to pseudo-email
-      const email = `${rawPhone}@mock.com`;
-      
-      hideAuthStatus();
-      if (authSubmitBtn) { 
-        authSubmitBtn.disabled = true; 
-        authSubmitBtn.textContent = isSignupMode ? 'Signing up...' : 'Logging in...'; 
-      }
-
-      try {
-        if (isSignupMode) {
-          const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-          // Update profile with the name
-          if (userCredential.user) {
-             await updateProfile(userCredential.user, { displayName: name });
+          if (savedData.quizState) {
+            quizState = savedData.quizState;
           }
-        } else {
-          await signInWithEmailAndPassword(auth, email, password);
-        }
-        
-        // Success! onAuthStateChanged will handle the rest and close modal.
-      } catch (error) {
-        console.error('Phone Auth Error:', error);
-        if (authSubmitBtn) { 
-          authSubmitBtn.disabled = false; 
-          authSubmitBtn.textContent = isSignupMode ? 'Sign up' : 'Login'; 
-        }
-        
-        if (error.code === 'auth/email-already-in-use') {
-          showAuthStatus('This phone number is already registered. Please login.', true);
-        } else if (error.code === 'auth/wrong-password' || error.code === 'auth/invalid-credential') {
-          showAuthStatus('Incorrect phone number or password.', true);
-        } else {
-          showAuthStatus(error.message || 'Authentication failed. Please try again.', true);
-        }
-      }
-    }
-
-    // ── Save Result to Firestore ─────────────────────────
-    async function saveResultToFirestore(resultData) {
-      const statusContainer = document.getElementById('save-status-container');
-      if (!statusContainer) return;
-      statusContainer.innerHTML = '';
-
-      if (!currentUser) {
-        // Should not reach here (modal gates it), but just in case
-        statusContainer.innerHTML = '<div class="save-status info">Login to save your scores.</div>';
-        return;
-      }
-
-      try {
-        const testId = resultData.testId || '';
-        const subKey = resultData.subCategory || 'default';
-        const scoreDocId = `${currentUser.uid}_${resultData.exam}_${subKey}_${testId}`;
-        await setDoc(doc(db, 'user_scores', scoreDocId), {
-          userId: currentUser.uid,
-          studentName: currentUser.displayName || 'User',
-          email: currentUser.email || '',
-          exam: resultData.exam || '',
-          subCategory: resultData.subCategory || '',
-          testId: testId,
-          totalQuestions: resultData.totalQuestions || 0,
-          attempted: resultData.attempted || 0,
-          correct: resultData.correct || 0,
-          wrong: resultData.wrong || 0,
-          score: resultData.score || 0,
-          totalMarks: resultData.totalMarks || 0,
-          percentage: resultData.percentage || 0,
-          sectionBreakdown: resultData.sectionBreakdown || {},
-          quizState: resultData.quizState || {},
-          timeSpentPerQuestion: resultData.timeSpentPerQuestion || {},
-          submittedAt: serverTimestamp()
-        });
-        statusContainer.innerHTML = '<div class="save-status success">✓ Score saved to your account</div>';
-      } catch (error) {
-        console.error('Error saving result:', error);
-        statusContainer.innerHTML = '<div class="save-status error">⚠ Could not save score. Please try again.</div>';
-      }
-    }
-
-    // ── Report Error ─────────────────────────────────────────
-    function resetErrorReportUI() {
-      const btn = document.getElementById('submitReportBtn') || document.getElementById('submit-error-btn');
-      const reportTextElem = document.getElementById('error-report-text');
-      const statusElem = document.getElementById('error-report-status');
-
-      if (btn) {
-        btn.disabled = false;
-        btn.style.display = '';
-        btn.classList.remove('hidden');
-        btn.textContent = 'Submit Report';
-      }
-      if (reportTextElem) {
-        reportTextElem.value = '';
-      }
-      if (statusElem) {
-        statusElem.textContent = '';
-        statusElem.className = '';
-      }
-    }
-    window.resetErrorReportUI = resetErrorReportUI;
-
-    window.submitErrorReport = async function() {
-      const reportTextElem = document.getElementById('error-report-text');
-      const statusElem = document.getElementById('error-report-status');
-      const btn = document.getElementById('submitReportBtn') || document.getElementById('submit-error-btn');
-      
-      if (!reportTextElem || !statusElem) return;
-      
-      const reportText = reportTextElem.value.trim();
-      if (!reportText) {
-        statusElem.textContent = 'Please enter a description of the error.';
-        statusElem.className = 'error';
-        return;
-      }
-      
-      if (!currentUser) {
-        statusElem.textContent = 'You must be logged in to submit a report.';
-        statusElem.className = 'error';
-        return;
-      }
-
-      if (btn) {
-        btn.disabled = true;
-        btn.textContent = 'Submitting...';
-      }
-      statusElem.textContent = '';
-      
-      try {
-        await addDoc(collection(db, 'question_errors'), {
-          userId: currentUser.uid,
-          studentName: currentUser.displayName,
-          exam: selectedCategory,
-          testId: selectedTestId,
-          reportText: reportText,
-          createdAt: serverTimestamp()
-        });
-        
-        reportTextElem.value = '';
-        statusElem.textContent = 'Thank you for your feedback!';
-        statusElem.className = 'success';
-        if (btn) {
-          btn.textContent = 'Submitted ✓';
-        }
-        setTimeout(() => {
-          resetErrorReportUI();
-        }, 3000);
-      } catch (error) {
-        console.error('Error submitting report:', error);
-        statusElem.textContent = 'Failed to submit report. Please try again.';
-        statusElem.className = 'error';
-        if (btn) {
-          btn.disabled = false;
-          btn.style.display = '';
-          btn.classList.remove('hidden');
-          btn.textContent = 'Submit Report';
-        }
-      }
-    };
-
-
-    // ── Scoring & Sectional Constants ────────────────────
-    const CORRECT_MARKS = 1;
-    const WRONG_PENALTY = 0.25;
-
-    const EXAM_MARKING_RULES = {
-      banking: { default: { positive: 1, negative: 0.25 } },
-      railways: { default: { positive: 1, negative: 1 / 3 } },
-      ssc_cgl: { default: { positive: 2, negative: 0.5 }, tier2: { positive: 3, negative: 1 } },
-      ssc_chsl: { default: { positive: 2, negative: 0.5 }, tier2: { positive: 3, negative: 1 } },
-      ssc_cpo: { default: { positive: 1, negative: 0.25 } },
-      ssc_gd: { default: { positive: 2, negative: 0.25 } },
-      ssc_mts: {
-        default: { positive: 3, negative: 1 },
-        sections: {
-          reasoning: { positive: 3, negative: 0 },
-          quant: { positive: 3, negative: 0 }
-        }
-      },
-      upsc: {
-        default: { positive: 2, negative: 2 / 3 },
-        subCategories: {
-          upsc_gs: { positive: 2, negative: 2 / 3 },
-          upsc_capf: { positive: 2, negative: 2 / 3 },
-          upsc_csat: { positive: 2.5, negative: 2.5 / 3 },
-          upsc_epfo: { positive: 2.5, negative: 2.5 / 3 },
-          upsc_nda: { positive: 2.5, negative: 2.5 / 3 },
-          upsc_cds: { positive: 1, negative: 1 / 3 }
-        }
-      },
-      apsc_cce: {
-        default: { positive: 2, negative: 0.5 },
-        subCategories: {
-          apsc_gs: { positive: 2, negative: 0.5 },
-          apsc_csat: { positive: 2.5, negative: 0.625 }
-        }
-      },
-      assam_police: {
-        default: { positive: 0.5, negative: 0 },
-        si: { positive: 1, negative: 0.5 }
-      },
-      adre: { default: { positive: 1, negative: 0.25 } },
-      assam_tet: { default: { positive: 1, negative: 0 } },
-      agniveer: {
-        default: { positive: 2, negative: 0.5 },
-        armyTechClerk: { positive: 4, negative: 1 },
-        subCategories: {
-          agniveer_army: { positive: 2, negative: 0.5 },
-          agniveer_navy: { positive: 1, negative: 0.25 },
-          agniveer_airforce: { positive: 1, negative: 0.25 },
-          cds_nda: { positive: 2.5, negative: 2.5 / 3 }
-        }
-      },
-      weekly_quiz: { default: { positive: 1, negative: 0.25 } },
-      others: { default: { positive: 1, negative: 0.25 } }
-    };
-
-    function formatMarkNum(val) {
-      const n = Number(val);
-      if (!Number.isFinite(n)) return '0';
-      if (Math.abs(n - Math.round(n)) < 1e-6) return String(Math.round(n));
-      if (Math.abs(n * 8 - Math.round(n * 8)) < 1e-6) return String(parseFloat(n.toFixed(3)));
-      return String(parseFloat(n.toFixed(2)));
-    }
-
-    function getMarkingScheme(category, subCategory = '', sectionKey = '', testMeta = null, questionObj = null) {
-      const cat = String(category || '').toLowerCase().trim();
-      const sub = String(subCategory || '').toLowerCase().trim();
-      const sec = String(sectionKey || '').toLowerCase().trim();
-      const titleHint = `${sub} ${(testMeta && (testMeta.testName || testMeta.title)) || selectedTestTitle || ''} ${selectedTestId || ''}`.toLowerCase();
-
-      const rules = EXAM_MARKING_RULES[cat];
-      let scheme = rules && rules.default
-        ? { positive: rules.default.positive, negative: rules.default.negative }
-        : { positive: CORRECT_MARKS, negative: WRONG_PENALTY };
-
-      if (rules && rules.subCategories && sub && rules.subCategories[sub]) {
-        scheme = { ...rules.subCategories[sub] };
-      }
-
-      if ((cat === 'ssc_cgl' || cat === 'ssc_chsl') && rules.tier2 && /\b(tier[\s_-]*2|tier[\s_-]*ii|mains)\b/i.test(titleHint)) {
-        scheme = { ...rules.tier2 };
-      } else if (cat === 'assam_police' && rules.si && /\b(si|sub[\s_-]*inspector)\b/i.test(titleHint)) {
-        scheme = { ...rules.si };
-      } else if (cat === 'agniveer' && rules.armyTechClerk && (!sub || sub === 'agniveer_army') && /\b(clerk|tech|technical|store[\s_-]*keeper|skt)\b/i.test(titleHint)) {
-        scheme = { ...rules.armyTechClerk };
-      }
-
-      if (rules && rules.sections && sec && rules.sections[sec]) {
-        scheme = { ...rules.sections[sec] };
-      }
-
-      if (testMeta && typeof testMeta === 'object') {
-        const topPos = testMeta.positiveMarks ?? testMeta.correctMarks;
-        const topNeg = testMeta.negativeMarks ?? testMeta.wrongPenalty;
-        if (topPos != null && Number.isFinite(Number(topPos))) scheme.positive = Number(topPos);
-        if (topNeg != null && Number.isFinite(Number(topNeg))) scheme.negative = Math.abs(Number(topNeg));
-
-        const secOverride = testMeta.sectionMarking && sec ? testMeta.sectionMarking[sec] : null;
-        if (secOverride && typeof secOverride === 'object') {
-          const sPos = secOverride.positiveMarks ?? secOverride.correctMarks ?? secOverride.marks;
-          const sNeg = secOverride.negativeMarks ?? secOverride.wrongPenalty;
-          if (sPos != null && Number.isFinite(Number(sPos))) scheme.positive = Number(sPos);
-          if (sNeg != null && Number.isFinite(Number(sNeg))) scheme.negative = Math.abs(Number(sNeg));
-        }
-      }
-
-      if (questionObj && typeof questionObj === 'object') {
-        if (questionObj.positiveMarks != null && Number.isFinite(Number(questionObj.positiveMarks))) {
-          scheme.positive = Number(questionObj.positiveMarks);
-        }
-        if (questionObj.negativeMarks != null && Number.isFinite(Number(questionObj.negativeMarks))) {
-          scheme.negative = Math.abs(Number(questionObj.negativeMarks));
-        }
-      }
-
-      return {
-        positive: Math.max(0, Number(scheme.positive) || 0),
-        negative: Math.max(0, Number(scheme.negative) || 0)
-      };
-    }
-
-    function getExamMarkingSummary(category, subCategory = '', sectionOrder = [], testMeta = null) {
-      const secs = (Array.isArray(sectionOrder) && sectionOrder.length > 0) ? sectionOrder : [''];
-      const variants = [];
-      const seen = new Set();
-
-      secs.forEach(sec => {
-        const s = getMarkingScheme(category, subCategory, sec, testMeta);
-        const key = `${formatMarkNum(s.positive)}|${formatMarkNum(s.negative)}`;
-        if (!seen.has(key)) {
-          seen.add(key);
-          variants.push(s);
-        }
-      });
-
-      if (variants.length === 1) {
-        const s = variants[0];
-        const posStr = formatMarkNum(s.positive);
-        const negStr = formatMarkNum(s.negative);
-        const fracHint = Math.abs(s.negative - 1 / 3) < 0.01 ? ' (1/3)' : (Math.abs(s.negative - 2 / 3) < 0.01 ? ' (2/3)' : '');
-        const negLabel = s.negative > 0 ? `−${negStr}${fracHint}` : 'No negative';
-        return {
-          positive: s.positive,
-          negative: s.negative,
-          isVariable: false,
-          correctChip: `+${posStr} Correct`,
-          wrongChip: s.negative > 0 ? `−${negStr}${fracHint} Wrong` : 'No Negative',
-          combinedText: `+${posStr} / ${negLabel}`,
-          ruleHtml: `<strong>+${posStr}</strong> per correct answer, <strong>${s.negative > 0 ? '−' + negStr + fracHint : '0'}</strong> negative penalty per wrong answer.`
-        };
-      }
-
-      // Section-varying exam (e.g., SSC MTS Session I vs Session II)
-      const posSet = [...new Set(variants.map(v => `+${formatMarkNum(v.positive)}`))];
-      const posCombined = posSet.join(' / ');
-      const negCombined = variants.map(v => (v.negative > 0 ? `−${formatMarkNum(v.negative)}` : '0')).join(' / ');
-      return {
-        positive: variants[0].positive,
-        negative: variants[variants.length - 1].negative,
-        isVariable: true,
-        correctChip: `${posCombined} Correct`,
-        wrongChip: String(category).toLowerCase() === 'ssc_mts' ? '0 (S1) / −1 (S2)' : `${negCombined} Wrong`,
-        combinedText: String(category).toLowerCase() === 'ssc_mts' ? '+3 | 0 (S1) / −1 (S2)' : `${posCombined} / ${negCombined}`,
-        ruleHtml: String(category).toLowerCase() === 'ssc_mts'
-          ? '<strong>+3</strong> per correct answer; <strong>No negative (0)</strong> in Reasoning &amp; Maths (Session I) and <strong>−1</strong> in GA &amp; English (Session II).'
-          : `Section-specific marking applies: <strong>${posCombined}</strong> correct / <strong>${negCombined}</strong> negative.`
-      };
-    }
-
-    const CBT_THEME_CLASSES = [
-      'cbt-theme-banking',
-      'cbt-theme-ssc',
-      'cbt-theme-railways',
-      'cbt-theme-upsc',
-      'cbt-theme-state',
-      'cbt-theme-defence'
-    ];
-
-    const EXAM_STRUCTURE_RULES = {
-      banking: {
-        themeClass: 'cbt-theme-banking',
-        timingMode: 'sectional',
-        overallDurationSeconds: 60 * 60,
-        allowModeSwitch: false,
-        chipTimeLabel: '25m Reas / 20m Math'
-      },
-      ssc_cgl: {
-        themeClass: 'cbt-theme-ssc',
-        timingMode: 'sectional',
-        overallDurationSeconds: 60 * 60,
-        tier2DurationSeconds: 120 * 60,
-        allowModeSwitch: true,
-        chipTimeLabel: '15m / Section'
-      },
-      ssc_chsl: {
-        themeClass: 'cbt-theme-ssc',
-        timingMode: 'sectional',
-        overallDurationSeconds: 60 * 60,
-        tier2DurationSeconds: 120 * 60,
-        allowModeSwitch: true,
-        chipTimeLabel: '15m / Section'
-      },
-      ssc_cpo: {
-        themeClass: 'cbt-theme-ssc',
-        timingMode: 'sectional',
-        overallDurationSeconds: 120 * 60,
-        allowModeSwitch: true,
-        chipTimeLabel: '15m / Section'
-      },
-      ssc_gd: {
-        themeClass: 'cbt-theme-ssc',
-        timingMode: 'sectional',
-        overallDurationSeconds: 60 * 60,
-        allowModeSwitch: true,
-        chipTimeLabel: '15m / Section'
-      },
-      ssc_mts: {
-        themeClass: 'cbt-theme-ssc',
-        timingMode: 'session',
-        overallDurationSeconds: 90 * 60,
-        sessions: [
-          { name: 'Session I', sections: ['reasoning', 'quant'], seconds: 45 * 60 },
-          { name: 'Session II', sections: ['gk', 'english', 'hindi'], seconds: 45 * 60 }
-        ],
-        allowModeSwitch: false,
-        chipTimeLabel: '45m + 45m Sessions'
-      },
-      railways: {
-        themeClass: 'cbt-theme-railways',
-        timingMode: 'overall',
-        overallDurationSeconds: 90 * 60,
-        alpDurationSeconds: 60 * 60,
-        allowModeSwitch: true,
-        chipTimeLabel: '90m Combined'
-      },
-      upsc: {
-        themeClass: 'cbt-theme-upsc',
-        timingMode: 'overall',
-        overallDurationSeconds: 120 * 60,
-        allowModeSwitch: false,
-        multiStatementFormat: true,
-        chipTimeLabel: '120m Combined'
-      },
-      apsc_cce: {
-        themeClass: 'cbt-theme-upsc',
-        timingMode: 'overall',
-        overallDurationSeconds: 120 * 60,
-        allowModeSwitch: false,
-        multiStatementFormat: true,
-        chipTimeLabel: '120m Combined'
-      },
-      adre: {
-        themeClass: 'cbt-theme-state',
-        timingMode: 'overall',
-        overallDurationSeconds: 120 * 60,
-        graduateDurationSeconds: 150 * 60,
-        allowModeSwitch: true,
-        multiStatementFormat: true,
-        chipTimeLabel: '120m Combined'
-      },
-      assam_police: {
-        themeClass: 'cbt-theme-state',
-        timingMode: 'overall',
-        overallDurationSeconds: 120 * 60,
-        allowModeSwitch: true,
-        chipTimeLabel: '120m Combined'
-      },
-      assam_tet: {
-        themeClass: 'cbt-theme-state',
-        timingMode: 'overall',
-        overallDurationSeconds: 150 * 60,
-        allowModeSwitch: true,
-        chipTimeLabel: '150m Combined'
-      },
-      agniveer: {
-        themeClass: 'cbt-theme-defence',
-        timingMode: 'overall',
-        overallDurationSeconds: 60 * 60,
-        navyMrDurationSeconds: 30 * 60,
-        allowModeSwitch: true,
-        chipTimeLabel: '60m Combined'
-      },
-      weekly_quiz: {
-        themeClass: 'cbt-theme-banking',
-        timingMode: 'overall',
-        overallDurationSeconds: 10 * 60,
-        allowModeSwitch: false,
-        chipTimeLabel: '10 Minutes'
-      },
-      others: {
-        themeClass: 'cbt-theme-banking',
-        timingMode: 'overall',
-        overallDurationSeconds: 60 * 60,
-        allowModeSwitch: true,
-        chipTimeLabel: '60m Combined'
-      }
-    };
-
-    function getExamStructureConfig(category, subCategory = '', testMeta = null) {
-      const cat = String(category || '').toLowerCase().trim();
-      const sub = String(subCategory || '').toLowerCase().trim();
-      const titleHint = `${sub} ${(testMeta && (testMeta.testName || testMeta.title)) || selectedTestTitle || ''} ${selectedTestId || ''}`.toLowerCase();
-
-      const rule = EXAM_STRUCTURE_RULES[cat] || EXAM_STRUCTURE_RULES.others;
-      let mode = rule.timingMode;
-      let overallSecs = rule.overallDurationSeconds;
-      const sessions = Array.isArray(rule.sessions) ? rule.sessions.map(s => ({ ...s, sections: [...s.sections] })) : null;
-      let allowSwitch = Boolean(rule.allowModeSwitch);
-
-      if ((cat === 'ssc_cgl' || cat === 'ssc_chsl') && rule.tier2DurationSeconds && /\b(tier[\s_-]*2|tier[\s_-]*ii|mains)\b/i.test(titleHint)) {
-        overallSecs = rule.tier2DurationSeconds;
-      } else if (cat === 'railways' && rule.alpDurationSeconds && (sub === 'rrb_alp' || /\balp\b/i.test(titleHint))) {
-        overallSecs = rule.alpDurationSeconds;
-      } else if (cat === 'adre' && rule.graduateDurationSeconds && /\b(grad|bachelor|150)\b/i.test(titleHint)) {
-        overallSecs = rule.graduateDurationSeconds;
-      } else if (cat === 'agniveer' && rule.navyMrDurationSeconds && (sub === 'agniveer_navy' || /\bnavy\b/i.test(titleHint)) && /\bmr\b/i.test(titleHint)) {
-        overallSecs = rule.navyMrDurationSeconds;
-      }
-
-      if (sub === 'subject_wise') {
-        mode = 'overall';
-        overallSecs = 20 * 60;
-        allowSwitch = false;
-      } else if (sub === 'speed_booster' || sub === 'speed_boost') {
-        mode = 'overall';
-        overallSecs = 15 * 60;
-        allowSwitch = false;
-      }
-
-      if (testMeta && typeof testMeta === 'object') {
-        const metaDur = testMeta.overallMinutes ?? testMeta.durationMinutes;
-        if (metaDur != null && Number.isFinite(Number(metaDur)) && Number(metaDur) > 0) {
-          overallSecs = Math.round(Number(metaDur) * 60);
-        }
-        if (testMeta.timingMode === 'overall' || testMeta.timingMode === 'sectional' || testMeta.timingMode === 'session') {
-          mode = testMeta.timingMode;
-        }
-      }
-
-      return {
-        themeClass: rule.themeClass || 'cbt-theme-banking',
-        timingMode: mode,
-        overallDurationSeconds: overallSecs,
-        sessions,
-        allowModeSwitch: allowSwitch,
-        multiStatementFormat: Boolean(rule.multiStatementFormat),
-        chipTimeLabel: rule.chipTimeLabel || `${Math.round(overallSecs / 60)}m Combined`
-      };
-    }
-
-    function formatMultiStatementQuestion(rawText) {
-      let text = String(rawText || '');
-      if (!text) return text;
-      // Add clean breaks for UPSC / APSC / ADRE multi-statement items when packed onto one line
-      text = text
-        .replace(/\s+(Statement[-\s]*(?:II|III|2|3)\b)/gi, '\n$1')
-        .replace(/\s+(Reason\s*\(R\)|कथन\s*II|कारण\s*\(R\))/gi, '\n$1')
-        .replace(/([^\n])\s+(\b(?:[1-4])\.\s+)/g, '$1\n$2')
-        .replace(/\s+(Which of the statements?|How many of the|Select the correct answer|Choose the correct code)/gi, '\n\n$1');
-      return text;
-    }
-
-    function getActiveExamSessions() {
-      const cfg = getExamStructureConfig(selectedCategory, selectedSubCategory, selectedTestMeta);
-      if (!cfg.sessions || !SECTION_ORDER.length) return [];
-      const active = [];
-      cfg.sessions.forEach(s => {
-        const matched = SECTION_ORDER.filter(sec => s.sections.includes(sec));
-        if (matched.length > 0) {
-          active.push({ name: s.name, seconds: s.seconds, sections: matched });
-        }
-      });
-      const assigned = new Set(active.flatMap(s => s.sections));
-      const leftover = SECTION_ORDER.filter(sec => !assigned.has(sec));
-      if (leftover.length > 0) {
-        if (active.length > 0) active[active.length - 1].sections.push(...leftover);
-        else active.push({ name: 'Session I', seconds: cfg.overallDurationSeconds, sections: leftover });
-      }
-      return active;
-    }
-
-    function getSessionIndexForSection(secKey) {
-      const sessions = getActiveExamSessions();
-      for (let i = 0; i < sessions.length; i++) {
-        if (sessions[i].sections.includes(secKey)) return i;
-      }
-      return 0;
-    }
-
-    function hasNextSessionGroup() {
-      const sessions = getActiveExamSessions();
-      const currentSecKey = SECTION_ORDER[activeSectionIndex];
-      const curSessIdx = getSessionIndexForSection(currentSecKey);
-      return curSessIdx >= 0 && curSessIdx < sessions.length - 1;
-    }
-
-    function moveToNextSessionGroup() {
-      const sessions = getActiveExamSessions();
-      const currentSecKey = SECTION_ORDER[activeSectionIndex];
-      const curSessIdx = getSessionIndexForSection(currentSecKey);
-      if (curSessIdx < sessions.length - 1) {
-        sessions[curSessIdx].sections.forEach(s => completedSections.add(s));
-        const nextSessFirstSec = sessions[curSessIdx + 1].sections[0];
-        const nextIdx = SECTION_ORDER.indexOf(nextSessFirstSec);
-        if (timerInterval) {
-          clearInterval(timerInterval);
-          timerInterval = null;
-        }
-        if (nextIdx > -1) {
-          activeSectionIndex = nextIdx;
-          currentIndex = 0;
-          startSectionQuiz();
-          return;
-        }
-      }
-      if (timerInterval) {
-        clearInterval(timerInterval);
-        timerInterval = null;
-      }
-      showResult();
-    }
-    
-    // Define the sequence of sections and timing (e.g., 15 minutes per section)
-    let SECTION_ORDER = ['reasoning', 'gk', 'quant', 'english'];
-    const SECTION_NAMES = {
-      'reasoning': 'Reasoning',
-      'gk': 'General Awareness',
-      'quant': 'Quantitative Aptitude',
-      'english': 'English',
-      'hindi': 'Hindi',
-      'general': 'General',
-      'assamese': 'Assamese',
-      'bengali': 'Bengali',
-      'bodo': 'Bodo'
-    };
-    let TIME_PER_SECTION = 15 * 60; // 15 minutes default
-
-    // ── State ────────────────────────────────────────────
-    let allQuestionsBySection = {}; // Organizes questions by subject
-    let activeSectionIndex = 0;     // Tracks active subject index (0 to 3)
-    let questions = [];             // Current active section's questions
-    let currentIndex = 0;
-    let score = 0;
-    let correctCount = 0;
-    let wrongCount = 0;
-    let selectedOption = -1;
-    let answered = false;
-    let sectionTimeLeft = TIME_PER_SECTION;
-    let timerInterval = null;
-    let selectedCategory = '';
-    let selectedSubCategory = '';
-    let selectedTestId = '';         // Tracks the active test ID
-    let selectedTestTitle = '';      // Tracks the active test display title
-    let selectedTestMeta = null;     // Optional Firestore test metadata overrides
-    let loadedSectionOrder = [];     // Master loaded sections prior to language filter
-    let completedSections = new Set(); // Tracks completed timed sections in sectional mode
-    let questionLiveTimerInterval = null; // 1s live timer for current question badge
-    let quizState = [];             // Global state tracking array for tracking answers
-    let selectedMockTestLanguage = 'en'; // Tracks the selected default language for mocks
-    let questionStartTime = 0;      // Timestamp when current question was loaded
-    let timeSpentPerQuestion = {};  // { sectionKey: [seconds, ...] }
-    let timingMode = 'sectional';   // 'sectional' or 'overall'
-    let isStudyMode = false;        // Study Mode flag
-    let studyAllRevealed = false;   // Track if all study answers are revealed
-    let activeStudySectionIndex = 0;
-
-    const categoryNames = {
-      'ssc_gd': 'SSC GD',
-      'ssc_cgl': 'SSC CGL',
-      'ssc_chsl': 'SSC CHSL',
-      'ssc_mts': 'SSC MTS',
-      'ssc_cpo': 'SSC CPO',
-      'upsc': 'UPSC',
-      'assam_police': 'Assam Police',
-      'agniveer': 'Agniveer',
-      'adre': 'ADRE Grade 3 & 4',
-      'apsc_cce': 'APSC CCE',
-      'assam_tet': 'Assam TET',
-      'banking': 'Banking',
-      'railways': 'Railways',
-      'weekly_quiz': 'Weekly Quiz',
-      'others': 'Others'
-    };
-
-    const categoryIcons = {
-      'ssc_gd': '🎖️',
-      'ssc_cgl': '💼',
-      'ssc_chsl': '📄',
-      'ssc_mts': '🛠️',
-      'ssc_cpo': '🛡️',
-      'upsc': '🏛️',
-      'assam_police': '👮',
-      'agniveer': '🔥',
-      'adre': '📋',
-      'apsc_cce': '🎯',
-      'assam_tet': '🎓',
-      'banking': '🏦',
-      'railways': '🚃',
-      'weekly_quiz': '📚',
-      'others': '📝'
-    };
-
-    const RECENT_TESTS_KEY = 'nju_recent_tests';
-    const MAX_RECENT_TESTS = 4;
-    const DEFAULT_RECENT_TESTS = [
-      { exam: 'ssc_cgl', sub: null, title: 'SSC CGL', subtitle: 'SSC CGL', icon: '💼' },
-      { exam: 'banking', sub: null, title: 'Banking', subtitle: 'Banking', icon: '🏦' },
-      { exam: 'railways', sub: null, title: 'Railways', subtitle: 'Railways', icon: '🚃' },
-      { exam: 'adre', sub: null, title: 'ADRE Grade 3 & 4', subtitle: 'ADRE Grade 3 & 4', icon: '📋' }
-    ];
-
-    function formatFallbackLabel(val) {
-      return String(val || '')
-        .replace(/[_-]+/g, ' ')
-        .trim()
-        .replace(/\b\w/g, c => c.toUpperCase());
-    }
-
-    const GENERIC_SUB_TYPES = new Set(['full_mock', 'subject_wise', 'previous_year', 'speed_booster', 'speed_boost']);
-    const POST_EXAM_CATEGORIES = new Set(['banking', 'railways', 'assam_tet', 'agniveer', 'upsc', 'apsc_cce']);
-
-    function buildRecentExamEntry(exam, sub = null, visitedAt = Date.now()) {
-      if (!exam) return null;
-      // Keep sub-category only when it represents a distinct exam/post (e.g. RRB Clerk, RRB NTPC, Agniveer Army)
-      const isExamSub = (POST_EXAM_CATEGORIES.has(exam) && sub && !GENERIC_SUB_TYPES.has(sub));
-      const cleanSub = isExamSub ? sub : null;
-      const catName = categoryNames[exam] || formatFallbackLabel(exam);
-      const subItems = (typeof SUB_CATEGORIES !== 'undefined' && (SUB_CATEGORIES[exam] || SUB_CATEGORIES._default)) || [];
-      const subMeta = cleanSub ? subItems.find(item => item.key === cleanSub) : null;
-      const subLabel = subMeta ? subMeta.name.replace(/\s*\([^)]*\)/g, '').trim() : (cleanSub ? formatFallbackLabel(cleanSub) : '');
-
-      return {
-        exam,
-        sub: cleanSub,
-        title: cleanSub ? (subLabel || catName) : catName,
-        subtitle: cleanSub ? `${catName} · ${subLabel}` : catName,
-        icon: (subMeta && subMeta.icon) || categoryIcons[exam] || '📝',
-        visitedAt
-      };
-    }
-
-    function getRecentTests() {
-      try {
-        const raw = localStorage.getItem(RECENT_TESTS_KEY);
-        const parsed = raw ? JSON.parse(raw) : [];
-        if (!Array.isArray(parsed)) return [];
-        const seen = new Set();
-        const normalized = [];
-        for (const item of parsed) {
-          if (!item || !item.exam) continue;
-          const entry = buildRecentExamEntry(item.exam, item.sub || null, item.visitedAt || Date.now());
-          if (!entry) continue;
-          const key = `${entry.exam}::${entry.sub || ''}`;
-          if (seen.has(key)) continue;
-          seen.add(key);
-          normalized.push(entry);
-        }
-        return normalized;
-      } catch (e) {
-        return [];
-      }
-    }
-
-    function saveRecentTests(items) {
-      try {
-        localStorage.setItem(RECENT_TESTS_KEY, JSON.stringify(items.slice(0, MAX_RECENT_TESTS)));
-      } catch (e) {
-        console.warn('Could not save recent tests:', e);
-      }
-    }
-
-    function recordRecentVisit({ exam, sub = null } = {}) {
-      const entry = buildRecentExamEntry(exam, sub);
-      if (!entry) return;
-
-      const existing = getRecentTests();
-      const filtered = existing.filter(item => {
-        if (item.exam === entry.exam && (item.sub || null) === entry.sub) {
-          return false;
-        }
-        // Upgrade a shallow Banking visit when a specific banking exam (e.g. RRB Clerk) is selected
-        if (entry.sub && item.exam === entry.exam && !item.sub) {
-          return false;
-        }
-        return true;
-      });
-
-      filtered.unshift(entry);
-      saveRecentTests(filtered);
-      renderRecentTests();
-    }
-
-    function openRecentTest(item) {
-      if (!item || !item.exam) return;
-      selectedCategory = item.exam;
-      selectedSubCategory = item.sub || '';
-
-      if (item.sub) {
-        selectCategory(item.exam, null, { skipRecent: true });
-        selectSubCategory(item.sub);
-      } else {
-        selectCategory(item.exam, null);
-      }
-    }
-
-    function renderRecentTests() {
-      const grid = document.getElementById('recent-tests-grid');
-      const clearBtn = document.getElementById('recent-clear-btn');
-      if (!grid) return;
-
-      const savedItems = getRecentTests();
-      const hasSaved = savedItems.length > 0;
-      const items = hasSaved ? savedItems : DEFAULT_RECENT_TESTS;
-
-      grid.innerHTML = '';
-      if (clearBtn) clearBtn.classList.toggle('hidden', !hasSaved);
-
-      items.slice(0, MAX_RECENT_TESTS).forEach(item => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'recent-test-item';
-        btn.title = item.subtitle ? `${item.title} (${item.subtitle})` : item.title;
-
-        const iconSpan = document.createElement('span');
-        iconSpan.className = 'recent-test-icon';
-        iconSpan.textContent = item.icon || categoryIcons[item.exam] || '📝';
-
-        const titleSpan = document.createElement('span');
-        titleSpan.className = 'recent-test-title';
-        titleSpan.textContent = item.title || categoryNames[item.exam] || item.exam;
-
-        btn.appendChild(iconSpan);
-        btn.appendChild(titleSpan);
-        btn.addEventListener('click', () => openRecentTest(item));
-        grid.appendChild(btn);
-      });
-    }
-
-    // ── DOM Refs ─────────────────────────────────────────
-    const startScreen        = document.getElementById('start-screen');
-    const subScreen          = document.getElementById('sub-category-screen');
-    const instructionsScreen = document.getElementById('instructions-screen');
-    const quizScreen         = document.getElementById('quiz-screen');
-    const resultScreen  = document.getElementById('result-screen');
-    const timerDisplay  = document.getElementById('timer-display');
-    const timerBadge    = document.getElementById('timer-badge');
-    const questionText  = document.getElementById('question-text');
-    const questionImage = document.getElementById('question-image');
-    const optionsList   = document.getElementById('options-list');
-    const nextBtn       = document.getElementById('next-btn');
-    const questionsChip = document.getElementById('questions-chip');
-    const subExamBadge  = document.getElementById('sub-exam-badge');
-    const paletteGrid   = document.getElementById('palette-grid');
-
-    // Test selection screen DOM references
-    const testSelectionScreen     = document.getElementById('test-selection-screen');
-    const testSelectionExamBadge  = document.getElementById('test-selection-exam-badge');
-    const resultExamBadge         = document.getElementById('result-exam-badge');
-
-    // Map UI subCategory values to Firestore DB subCategory values
-    const dbSubCategoryMap = {
-      'full_mock': 'full_mock',
-      'subject_wise': 'subject_wise',
-      'previous_year': 'previous_year',
-      'speed_booster': 'speed_boost',
-      'speed_boost': 'speed_boost'
-    };
-
-    const OPTION_LABELS = ['A', 'B', 'C', 'D', 'E'];
-    const OPTION_KEYS = ['a', 'b', 'c', 'd', 'e'];
-
-    function buildOptionLangMap(data, prefix) {
-      return {
-        en: data[`${prefix}_en`] || '',
-        hi: data[`${prefix}_hi`] || data[prefix] || '',
-        as: data[`${prefix}_as`] || '',
-        bn: data[`${prefix}_bn`] || '',
-        brx: data[`${prefix}_brx`] || ''
-      };
-    }
-
-    const IMAGE_REPO_BASE = 'https://raw.githubusercontent.com/Dead-EYE1/SSC-IMAGES/main/';
-
-    function resolveMediaUrl(val) {
-      if (!val) return '';
-      const trimmed = String(val).trim();
-      if (!trimmed) return '';
-      if (/^(https?:\/\/|\/|data:)/i.test(trimmed)) return trimmed;
-      return IMAGE_REPO_BASE + trimmed.replace(/^\/+/, '');
-    }
-
-    function hasOptionContent(optMap, imgUrl) {
-      if (imgUrl && String(imgUrl).trim() !== '') return true;
-      return Object.values(optMap).some(v => v !== undefined && v !== null && String(v).trim() !== '');
-    }
-
-    function buildQuestionObj(docSnap, rawSec) {
-      const data = docSnap.data();
-      const options = [
-        buildOptionLangMap(data, 'a'),
-        buildOptionLangMap(data, 'b'),
-        buildOptionLangMap(data, 'c'),
-        buildOptionLangMap(data, 'd')
-      ];
-      const optionImages = [
-        resolveMediaUrl(data.a_imageUrl),
-        resolveMediaUrl(data.b_imageUrl),
-        resolveMediaUrl(data.c_imageUrl),
-        resolveMediaUrl(data.d_imageUrl)
-      ];
-
-      const optE = buildOptionLangMap(data, 'e');
-      const optEImg = resolveMediaUrl(data.e_imageUrl);
-      if (hasOptionContent(optE, optEImg)) {
-        options.push(optE);
-        optionImages.push(optEImg);
-      }
-
-      return {
-        id: docSnap.id,
-        section: rawSec,
-        imageUrl: resolveMediaUrl(data.imageUrl),
-        passage: {
-          en: data.passage_en || data.directions_en || data.direction_en || (typeof data.passage === 'string' ? data.passage : '') || '',
-          hi: data.passage_hi || data.directions_hi || data.direction_hi || (typeof data.direction === 'string' ? data.direction : '') || '',
-          as: data.passage_as || '',
-          bn: data.passage_bn || '',
-          brx: data.passage_brx || ''
-        },
-        question: {
-          en: data.questionText_en || (typeof data.question === 'string' ? data.question : '') || '',
-          hi: data.questionText_hi || data.questionText || '',
-          as: data.questionText_as || '',
-          bn: data.questionText_bn || '',
-          brx: data.questionText_brx || ''
-        },
-        options,
-        optionImages,
-        answer: data.correct,
-        positiveMarks: (data.positiveMarks != null && Number.isFinite(Number(data.positiveMarks)))
-          ? Number(data.positiveMarks)
-          : ((data.marks != null && Number.isFinite(Number(data.marks))) ? Number(data.marks) : null),
-        negativeMarks: (data.negativeMarks != null && Number.isFinite(Number(data.negativeMarks)))
-          ? Math.abs(Number(data.negativeMarks))
-          : ((data.wrongPenalty != null && Number.isFinite(Number(data.wrongPenalty))) ? Math.abs(Number(data.wrongPenalty)) : null),
-        explanation: {
-          en: data.explanation_en || '',
-          hi: data.explanation_hi || data.explanation || '',
-          as: data.explanation_as || '',
-          bn: data.explanation_bn || '',
-          brx: data.explanation_brx || ''
-        },
-        explanationImageUrl: resolveMediaUrl(data.expUrl || data.explanationImageUrl || data.explanation_imageUrl),
-        explanationImages: {
-          en: resolveMediaUrl(data.expUrl_en || data.explanationImageUrl_en || data.explanation_imageUrl_en),
-          hi: resolveMediaUrl(data.expUrl_hi || data.explanationImageUrl_hi || data.explanation_imageUrl_hi),
-          as: resolveMediaUrl(data.expUrl_as || data.explanationImageUrl_as || data.explanation_imageUrl_as),
-          bn: resolveMediaUrl(data.expUrl_bn || data.explanationImageUrl_bn || data.explanation_imageUrl_bn),
-          brx: resolveMediaUrl(data.expUrl_brx || data.explanationImageUrl_brx || data.explanation_imageUrl_brx)
-        }
-      };
-    }
-
-    // ── Fetch & Sort Sectional Questions ─────────────────
-    // ── Fetch Questions & Open Instructions / Saved Result ──
-    async function fetchQuestions(category, subCategory, testId, testLang = 'en', options = {}) {
-      // Update the URL to allow resuming on refresh
-      pushUrlState(category, subCategory, testId);
-
-      selectedTestId = testId || '';
-      if (options.testMeta) selectedTestMeta = options.testMeta;
-      else if (!options.keepTestMeta) selectedTestMeta = null;
-      if (options.testName) selectedTestTitle = options.testName;
-      else if (options.testMeta && options.testMeta.testName) selectedTestTitle = options.testMeta.testName;
-      else if (!selectedTestTitle) selectedTestTitle = '';
-      if (!options.keepTimingMode) {
-        const structCfg = getExamStructureConfig(category, subCategory, selectedTestMeta);
-        timingMode = structCfg.timingMode;
-      }
-      recordRecentVisit({ exam: category, sub: subCategory });
-      showGlobalLoader('Preparing questions...', fetchQuestions, category, subCategory, testId, testLang, options);
-      try {
-        selectedMockTestLanguage = testLang;
-
-        // Dynamically populate SECTION_ORDER so both English & Hindi sections can load before instruction-screen language pick
-        if (category === 'weekly_quiz') {
-          // Weekly quiz: single subject per test
-          let sec = (subCategory || 'gk').toLowerCase();
-          if (sec === 'math' || sec === 'mathematics' || sec === 'maths') sec = 'quant';
-          SECTION_ORDER = [sec];
-        } else if (category === 'assam_police') {
-          SECTION_ORDER = ['reasoning', 'gk', 'quant', 'english', 'general', 'assamese', 'bengali', 'bodo'];
-        } else if (category === 'banking') {
-          SECTION_ORDER = ['reasoning', 'quant', 'gk', 'english', 'hindi'];
-        } else {
-          SECTION_ORDER = ['reasoning', 'gk', 'quant', 'english', 'hindi'];
-        }
-
-        const dbSubCategory = dbSubCategoryMap[subCategory] || subCategory;
-        const q = query(
-          collection(db, 'questions'),
-          where('exam', '==', category),
-          where('subCategory', '==', dbSubCategory),
-          where('testId', '==', testId)
-        );
-        
-        const snapshot = await getDocs(q);
-        
-        if (snapshot.empty) {
-          hideGlobalLoader();
-          if (testSelectionScreen) testSelectionScreen.classList.remove('hidden');
-          showToast(`No questions available in category "${categoryNames[category] || category}" for ${subCategory.replace('_', ' ')} (${testId}).`, 'warning');
-          return;
-        }
-
-        // Initialize empty arrays dynamically based on SECTION_ORDER
-        allQuestionsBySection = {};
-        SECTION_ORDER.forEach(sec => {
-          allQuestionsBySection[sec] = [];
-        });
-        
-        snapshot.docs.forEach(doc => {
-          const data = doc.data();
-          // For weekly_quiz, section = subCategory (they're the same subject)
-          let rawSec;
-          if (category === 'weekly_quiz') {
-            rawSec = (subCategory || 'gk').toLowerCase().trim();
-          } else {
-            rawSec = (data.section || 'reasoning').toLowerCase().trim();
+          if (savedData.timeSpentPerQuestion) {
+            timeSpentPerQuestion = savedData.timeSpentPerQuestion;
           }
-          if (rawSec === 'math' || rawSec === 'mathematics' || rawSec === 'maths') rawSec = 'quant';
-          if (rawSec === 'general knowledge' || rawSec === 'general_knowledge' || rawSec === 'general awareness' || rawSec === 'general_awareness') rawSec = 'gk';
 
-          const questionObj = buildQuestionObj(doc, rawSec);
-
-          if (allQuestionsBySection[questionObj.section]) {
-            allQuestionsBySection[questionObj.section].push(questionObj);
-          }
-        });
-
-        // ── Filter: hide questions that have no text and no image across all languages ──
-        // For Assamese, fall back to English if no Assamese text exists (don't filter out)
-        SECTION_ORDER.forEach(sec => {
-          allQuestionsBySection[sec] = allQuestionsBySection[sec].filter(q => {
-            let applyLang = selectedMockTestLanguage;
-            if (q.section === 'hindi') applyLang = 'hi';
-            if (q.section === 'english') applyLang = 'en';
-
-            // Build fallback chain: selected lang → 'en' → 'hi'
-            const questionLangText = typeof q.question === 'object'
-              ? (q.question[applyLang] || q.question['en'] || q.question['hi'] || q.question['as'] || q.question['bn'] || q.question['brx'] || '')
-              : (q.question || '');
-            const hasText = questionLangText && questionLangText.trim().length > 0;
-            const hasImage = q.imageUrl && q.imageUrl.trim().length > 0;
-            return hasText || hasImage;
-          });
-
-          // ✨ THE MAGIC FRONTEND SORT ✨
-          // This forces JavaScript to treat the numbers in the IDs naturally (q1 -> q2 -> q10)
-          allQuestionsBySection[sec].sort((a, b) => {
-            return a.id.localeCompare(b.id, undefined, { numeric: true, sensitivity: 'base' });
-          });
-        });
-
-
-
-        // Check if we have any questions across all arrays
-        const totalFetched = Object.values(allQuestionsBySection).reduce((a, b) => a + b.length, 0);
-        if (totalFetched === 0) {
-          hideGlobalLoader();
-          if (testSelectionScreen) testSelectionScreen.classList.remove('hidden');
-          showToast(`No questions available in category "${categoryNames[category] || category}".`, 'warning');
-          return;
-        }
-
-        // Remove empty sections and retain full loaded list for instruction-screen language pick
-        loadedSectionOrder = SECTION_ORDER.filter(sec => allQuestionsBySection[sec] && allQuestionsBySection[sec].length > 0);
-        selectedCategory = category;
-        selectedSubCategory = subCategory;
-        selectedTestId = testId || '';
-        applySectionOrderForLanguage(selectedMockTestLanguage);
-
-        activeSectionIndex = 0;
-        completedSections = new Set();
-        initializeQuizState();
-
-        // Sync available language options for instructions, live quiz, and result solutions review
-        syncQuizAndResultLanguageDropdowns(category);
-
-        const isReattempting = sessionStorage.getItem('is_reattempting') === 'true';
-
-        let hasSavedScore = false;
-        if (currentUser && !isReattempting) {
-          try {
-            const subKey = subCategory || 'default';
-            let scoreDocSnap = await getDoc(doc(db, 'user_scores', `${currentUser.uid}_${category}_${subKey}_${testId || ''}`));
-            if (!scoreDocSnap.exists()) {
-              scoreDocSnap = await getDoc(doc(db, 'user_scores', `${currentUser.uid}_${category}_${testId || ''}`));
-            }
-            if (scoreDocSnap.exists()) {
-              const savedData = scoreDocSnap.data();
-              hasSavedScore = true;
-              
-              if (savedData.quizState) {
-                quizState = savedData.quizState;
-              }
-              if (savedData.timeSpentPerQuestion) {
-                timeSpentPerQuestion = savedData.timeSpentPerQuestion;
-              }
-              
-              exitCbtWorkstationMode();
-              if (subScreen) subScreen.classList.add('hidden');
-              if (testSelectionScreen) testSelectionScreen.classList.add('hidden');
-              if (instructionsScreen) instructionsScreen.classList.add('hidden');
-              quizScreen.classList.add('hidden');
-              
-              const totalQ = savedData.totalQuestions || totalFetched;
-              const att = savedData.attempted || 0;
-              const right = savedData.correct || 0;
-              const wrong = savedData.wrong || 0;
-              const finalS = savedData.score || 0;
-              const fallbackScheme = getMarkingScheme(category, subCategory, '', selectedTestMeta);
-              const totalM = savedData.totalMarks || (totalQ * fallbackScheme.positive);
-              
-              document.getElementById('res-total').textContent = totalQ;
-              document.getElementById('res-attempted').textContent = att;
-              document.getElementById('res-unanswered').textContent = totalQ - att;
-              document.getElementById('res-correct').textContent = right;
-              document.getElementById('res-wrong').textContent = wrong;
-              document.getElementById('res-score').textContent = finalS.toFixed(2);
-              document.getElementById('res-total-marks').textContent = totalM.toFixed(2);
-              updateResultAnalyticsUI(totalQ, att, right, savedData.timeSpentPerQuestion || timeSpentPerQuestion);
-              
-              if (resultExamBadge) {
-                const catName = categoryNames[category] || category.toUpperCase();
-                const subName = subCategory.replace('_', ' ').toUpperCase();
-                resultExamBadge.textContent = `${catName} - ${subName}`;
-              }
-              
-              if (resultLogoutBtn) {
-                resultLogoutBtn.classList.toggle('hidden', !currentUser);
-              }
-              
-              const statusContainer = document.getElementById('save-status-container');
-              if (statusContainer) {
-                statusContainer.innerHTML = '<div class="save-status success">✓ Loaded saved score from your account</div>';
-              }
-              
-              renderSolutionsReview();
-              resetErrorReportUI();
-              
-              hideGlobalLoader();
-              resultScreen.classList.remove('hidden');
-              window.scrollTo({ top: 0, behavior: 'smooth' });
-            }
-          } catch (e) {
-            console.error('Error checking saved score:', e);
-          }
-        }
-
-        if (!hasSavedScore) {
+          exitCbtWorkstationMode();
           if (subScreen) subScreen.classList.add('hidden');
           if (testSelectionScreen) testSelectionScreen.classList.add('hidden');
+          if (instructionsScreen) instructionsScreen.classList.add('hidden');
+          quizScreen.classList.add('hidden');
+
+          const totalQ = savedData.totalQuestions || totalFetched;
+          const att = savedData.attempted || 0;
+          const right = savedData.correct || 0;
+          const wrong = savedData.wrong || 0;
+          const finalS = savedData.score || 0;
+          const fallbackScheme = getMarkingScheme(category, subCategory, '', selectedTestMeta);
+          const totalM = savedData.totalMarks || (totalQ * fallbackScheme.positive);
+
+          document.getElementById('res-total').textContent = totalQ;
+          document.getElementById('res-attempted').textContent = att;
+          document.getElementById('res-unanswered').textContent = totalQ - att;
+          document.getElementById('res-correct').textContent = right;
+          document.getElementById('res-wrong').textContent = wrong;
+          document.getElementById('res-score').textContent = finalS.toFixed(2);
+          document.getElementById('res-total-marks').textContent = totalM.toFixed(2);
+          updateResultAnalyticsUI(totalQ, att, right, savedData.timeSpentPerQuestion || timeSpentPerQuestion);
+
+          if (resultExamBadge) {
+            const catName = categoryNames[category] || category.toUpperCase();
+            const subName = subCategory.replace('_', ' ').toUpperCase();
+            resultExamBadge.textContent = `${catName} - ${subName}`;
+          }
+
+          if (resultLogoutBtn) {
+            resultLogoutBtn.classList.toggle('hidden', !currentUser);
+          }
+
+          const statusContainer = document.getElementById('save-status-container');
+          if (statusContainer) {
+            statusContainer.innerHTML = '<div class="save-status success">✓ Loaded saved score from your account</div>';
+          }
+
+          renderSolutionsReview();
+          resetErrorReportUI();
+
           hideGlobalLoader();
-          if (options.skipInstructions) {
-            if (instructionsScreen) instructionsScreen.classList.add('hidden');
-            enterCbtWorkstationMode();
-            quizScreen.classList.remove('hidden');
-            currentIndex = 0;
-            startSectionQuiz();
-          } else {
-            showInstructionsScreen();
-          }
+          resultScreen.classList.remove('hidden');
+          window.scrollTo({ top: 0, behavior: 'smooth' });
         }
-      } catch (error) {
-        console.error('Error fetching questions:', error);
-        showGlobalError('Error loading questions. Please check your connection.');
+      } catch (e) {
+        console.error('Error checking saved score:', e);
       }
     }
 
-    // ── Initialize Global State Tracking ─────────────────
-    function initializeQuizState() {
-      const savedAnswers = sessionStorage.getItem('current_answers');
-      let parsedAnswers = null;
-      if (savedAnswers) {
-        try {
-          parsedAnswers = JSON.parse(savedAnswers);
-        } catch(e) {
-          console.error('Error parsing saved answers', e);
-        }
-      }
-
-      quizState = {};
-      timeSpentPerQuestion = {};
-      SECTION_ORDER.forEach(secKey => {
-        if (parsedAnswers && parsedAnswers[secKey] && parsedAnswers[secKey].length === allQuestionsBySection[secKey].length) {
-          // Restore answers if they match the question count
-          quizState[secKey] = parsedAnswers[secKey];
-        } else {
-          quizState[secKey] = allQuestionsBySection[secKey].map(() => ({
-            status: 'not-visited',
-            selectedIdx: -1,
-            isCorrect: null,
-            isReviewed: false
-          }));
-        }
-        timeSpentPerQuestion[secKey] = allQuestionsBySection[secKey].map(() => 0);
-      });
-    }
-
-    // ── CBT Language / Instructions / Workstation Helpers ───────────
-    function applySectionOrderForLanguage(lang) {
-      let base = [...loadedSectionOrder];
-      if (selectedCategory !== 'weekly_quiz' && selectedCategory !== 'assam_police' && selectedCategory !== 'banking') {
-        const hasHindi = allQuestionsBySection['hindi'] && allQuestionsBySection['hindi'].length > 0;
-        const hasEnglish = allQuestionsBySection['english'] && allQuestionsBySection['english'].length > 0;
-        if (lang === 'hi' && hasHindi) {
-          base = base.filter(s => s !== 'english');
-        } else if (hasEnglish) {
-          base = base.filter(s => s !== 'hindi');
-        }
-      }
-      SECTION_ORDER = base.filter(sec => allQuestionsBySection[sec] && allQuestionsBySection[sec].length > 0);
-    }
-
-    function formatDurationLabel(totalSeconds) {
-      const secs = Math.max(0, Math.round(Number(totalSeconds) || 0));
-      const h = Math.floor(secs / 3600);
-      const m = Math.floor((secs % 3600) / 60);
-      const s = secs % 60;
-      if (h > 0) return `${h}h ${m}m`;
-      return `${m}m ${s}s`;
-    }
-
-    function updateResultAnalyticsUI(totalQ, attempted, correct, timeMap) {
-      let totalSecs = 0;
-      if (timeMap && typeof timeMap === 'object') {
-        Object.values(timeMap).forEach(arr => {
-          if (Array.isArray(arr)) {
-            arr.forEach(v => { totalSecs += Number(v) || 0; });
-          }
-        });
-      }
-      const accuracy = attempted > 0 ? Math.round((correct / attempted) * 100) : 0;
-      const avgSecs = totalQ > 0 ? Math.round(totalSecs / totalQ) : 0;
-
-      const accEl = document.getElementById('res-accuracy');
-      const timeEl = document.getElementById('res-time-taken');
-      const avgEl = document.getElementById('res-avg-time');
-      if (accEl) accEl.textContent = `${accuracy}%`;
-      if (timeEl) timeEl.textContent = formatDurationLabel(totalSecs);
-      if (avgEl) avgEl.textContent = `${avgSecs}s`;
-    }
-
-    function cbtEscapeHtml(str) {
-      return String(str || '').replace(/[&<>"']/g, ch => ({
-        '&': '&amp;',
-        '<': '&lt;',
-        '>': '&gt;',
-        '"': '&quot;',
-        "'": '&#39;'
-      }[ch]));
-    }
-
-    /** Formats ASCII math expressions into clean HTML symbols (÷, ×, −, √, superscripts) safely. */
-    function formatMathText(rawText) {
-      let str = String(rawText || '');
-      if (!str) return '';
-
-      // Protect URLs and calendar dates before escaping and math formatting
-      const protectedTokens = [];
-      const holdToken = (val) => {
-        const idx = protectedTokens.length;
-        protectedTokens.push(val);
-        return `\u0000MTK${idx}\u0000`;
-      };
-
-      str = str.replace(/https?:\/\/[^\s<>()]+/gi, (m) => holdToken(cbtEscapeHtml(m)));
-      str = str.replace(/\b(?:\d{1,2}\/\d{1,2}\/\d{2,4}|\d{4}\/\d{1,2}\/\d{1,2})\b/g, (m) => holdToken(cbtEscapeHtml(m)));
-
-      str = cbtEscapeHtml(str);
-
-      // Backslash LaTeX-style symbols written without $...$ wrappers
-      str = str
-        .replace(/\\times\b/g, '×')
-        .replace(/\\div\b/g, '÷')
-        .replace(/\\pm\b/g, '±')
-        .replace(/\\le(?:q)?\b/g, '≤')
-        .replace(/\\ge(?:q)?\b/g, '≥')
-        .replace(/\\ne(?:q)?\b/g, '≠')
-        .replace(/\\approx\b/g, '≈')
-        .replace(/\\pi\b/g, 'π')
-        .replace(/\\theta\b/g, 'θ')
-        .replace(/\\alpha\b/g, 'α')
-        .replace(/\\beta\b/g, 'β')
-        .replace(/\\gamma\b/g, 'γ')
-        .replace(/\\delta\b/g, 'δ')
-        .replace(/\\angle\b/g, '∠')
-        .replace(/\\triangle\b/g, '△')
-        .replace(/\\perp\b/g, '⊥')
-        .replace(/\\parallel\b/g, '∥')
-        .replace(/\\degree\b|\\circ\b/g, '°')
-        .replace(/\\sqrt\s*\{([^{}]+)\}/g, '√($1)')
-        .replace(/\\sqrt\b/g, '√');
-
-      // Roots, relational operators, and pi in math contexts
-      str = str
-        .replace(/\bcbrt\s*\(\s*([^()]+)\s*\)/gi, (_, inner) => `∛(${inner.trim()})`)
-        .replace(/\bsqrt\s*\(\s*(\d+(?:\.\d+)?|[a-zA-Z])\s*\)/gi, '√$1')
-        .replace(/\bsqrt\s*\(\s*([^()]+)\s*\)/gi, (_, inner) => `√(${inner.trim()})`)
-        .replace(/\bsqrt\s*(\d+(?:\.\d+)?)\b/gi, '√$1')
-        .replace(/\bsqrt\s+([a-zA-Z])\b/gi, '√$1')
-        .replace(/&lt;=/g, '≤')
-        .replace(/&gt;=/g, '≥')
-        .replace(/!=|&lt;&gt;/g, '≠')
-        .replace(/~=/g, '≈')
-        .replace(/\+-|\+\/-/g, '±')
-        .replace(/(^|[\s(=+\-×÷√])pi(?=$|[\s)*\/^=+\-×÷,?.])/g, '$1π')
-        .replace(/(\d)pi\b/g, '$1π');
-
-      // Degree marker like 60^o or 90^°
-      str = str.replace(/(\d+(?:\.\d+)?)\s*\^\s*(?:o\b|°)/g, '$1°');
-
-      // Hold formatted superscripts as tokens so inner fractional exponents like 16^(1/2) stay intact
-      // while outer expressions like 36^2/12 still recognize the exponent token as a math operand.
-      const supTokens = [];
-      const holdSup = (expText) => {
-        const idx = supTokens.length;
-        supTokens.push(`<sup class="math-sup">${expText}</sup>`);
-        return `\u0000MSUP${idx}\u0000`;
-      };
-
-      str = str.replace(/([a-zA-Z0-9\)\]])\s*\^\s*\(([^()]{1,24})\)/g, (_, base, exp) => {
-        const cleanExp = exp.trim().replace(/\s*\*\s*/g, '×').replace(/-/g, '−');
-        return `${base}${holdSup(cleanExp)}`;
-      });
-      str = str.replace(/([a-zA-Z0-9\)\]])\s*\^\s*(-?(?:\d+(?:\.\d+)?|[a-zA-Z]))(?![a-zA-Z0-9])/g, (_, base, exp) => {
-        const cleanExp = exp.replace(/-/g, '−');
-        return `${base}${holdSup(cleanExp)}`;
-      });
-
-      // Multiplication (*) -> ×
-      str = str.replace(/(\d|[a-zA-Z]|%|\)|\]|\?|π|θ|α|β|γ|δ|\u0000MSUP\d+\u0000)\s*\*(?!\*)\s*(?=\d|[a-zA-Z]|\(|\[|\?|√|∛|π|θ|α|β|γ|δ)/g, '$1 × ');
-
-      // Division (/) -> ÷ (numeric/expression division, keeping units like km/h and words like and/or intact)
-      str = str
-        .replace(/(\d+(?:\.\d+)?%?|\)|\]|\?|π|\u0000MSUP\d+\u0000)\s*\/\s*(?=\d|\(|\[|\?|√|∛|π)/g, '$1 ÷ ')
-        .replace(/\b([a-zA-Z])\s+\/\s+(?=\d|\(|\[|\?|√|∛|π)/g, '$1 ÷ ')
-        .replace(/(\d+(?:\.\d+)?%?|\)|\]|\?|π|\u0000MSUP\d+\u0000)\s+\/\s+(?=[a-zA-Z]\b)/g, '$1 ÷ ');
-
-      // Binary subtraction (-) -> −
-      str = str.replace(/(\d+(?:\.\d+)?%?|\)|\]|\?|π|\u0000MSUP\d+\u0000)\s+-\s+(?=\d|\(|\[|\?|√|∛|π)/g, '$1 − ');
-
-      // Restore superscripts and protected tokens
-      str = str.replace(/\u0000MSUP(\d+)\u0000/g, (_, idx) => supTokens[Number(idx)] || '');
-      str = str.replace(/\u0000MTK(\d+)\u0000/g, (_, idx) => protectedTokens[Number(idx)] || '');
-
-      return str;
-    }
-
-    let cbtFontScale = 1;
-
-    function adjustQuestionFontSize(scale) {
-      const next = Number(scale);
-      if (!Number.isFinite(next)) return;
-      cbtFontScale = Math.max(0.85, Math.min(1.25, next));
-      if (quizScreen) {
-        quizScreen.style.setProperty('--cbt-q-font-scale', String(cbtFontScale));
-      }
-      document.querySelectorAll('.cbt-font-btn').forEach(btn => {
-        const s = Number(btn.dataset.scale);
-        btn.classList.toggle('active', Math.abs(s - cbtFontScale) < 0.02);
-      });
-    }
-
-    function splitBankingPassageAndQuestion(rawText) {
-      const text = String(rawText || '').trim();
-      if (!text) return { passage: '', question: '' };
-
-      // Explicit multi-paragraph puzzle/DI/RC directions vs final question paragraph
-      const paragraphs = text.split(/\n\s*\n+/).map(p => p.trim()).filter(Boolean);
-      const startsLikeDirections = /^(directions?|study the following|read the following|in each of the following|answer the questions|निम्नलिखित|निर्देश)/i.test(text);
-
-      if (paragraphs.length >= 2) {
-        const lastPara = paragraphs[paragraphs.length - 1];
-        const firstBlock = paragraphs.slice(0, -1).join('\n\n');
-        const isSyllogism = /^(statements?|कथन)\b/i.test(text) && /\b(conclusions?|निष्कर्ष)\b/i.test(text);
-        if (!isSyllogism && (startsLikeDirections || (firstBlock.length >= 160 && /[?:।_]\s*$/.test(lastPara)))) {
-          return { passage: firstBlock, question: lastPara };
-        }
-      }
-
-      // Single-newline block starting with "Study the following..." or "Directions..." ending with a separate question line
-      if (startsLikeDirections && text.length >= 240) {
-        const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
-        if (lines.length >= 3) {
-          const lastLine = lines[lines.length - 1];
-          const prefixBlock = lines.slice(0, -1).join('\n');
-          if (prefixBlock.length >= 160 && /[?।]\s*$/.test(lastLine)) {
-            return { passage: prefixBlock, question: lastLine };
-          }
-        }
-      }
-
-      return { passage: '', question: text };
-    }
-
-    function syncClearButtonState() {
-      const clearBtn = document.getElementById('clear-btn');
-      if (!clearBtn) return;
-      clearBtn.style.display = 'inline-flex';
-      clearBtn.disabled = !answered;
-    }
-
-    function handleSidebarSubmitSection() {
-      const currentSectionKey = SECTION_ORDER[activeSectionIndex];
-      if (currentSectionKey) recordTimeSpent(currentSectionKey, currentIndex);
-
-      if (timingMode === 'session') {
-        if (hasNextSessionGroup()) {
-          openSectionTransitionModal();
-        } else {
-          openSubmitSummaryModal();
-        }
-        return;
-      }
-
-      if (activeSectionIndex < SECTION_ORDER.length - 1) {
-        if (timingMode === 'overall') {
-          moveToNextSection();
-        } else {
-          openSectionTransitionModal();
-        }
+    if (!hasSavedScore) {
+      if (subScreen) subScreen.classList.add('hidden');
+      if (testSelectionScreen) testSelectionScreen.classList.add('hidden');
+      hideGlobalLoader();
+      if (options.skipInstructions) {
+        if (instructionsScreen) instructionsScreen.classList.add('hidden');
+        enterCbtWorkstationMode();
+        quizScreen.classList.remove('hidden');
+        currentIndex = 0;
+        startSectionQuiz();
       } else {
-        openSubmitSummaryModal();
+        showInstructionsScreen();
       }
     }
+  } catch (error) {
+    console.error('Error fetching questions:', error);
+    showGlobalError('Error loading questions. Please check your connection.');
+  }
+}
 
-    function enterCbtWorkstationMode() {
-      document.body.classList.add('cbt-exam-active');
-      const structCfg = getExamStructureConfig(selectedCategory, selectedSubCategory, selectedTestMeta);
-      if (quizScreen) {
-        quizScreen.classList.add('cbt-modern-ui');
-        CBT_THEME_CLASSES.forEach(cls => quizScreen.classList.remove(cls));
-        quizScreen.classList.add(structCfg.themeClass);
+// ── Initialize Global State Tracking ─────────────────
+function initializeQuizState() {
+  const savedAnswers = sessionStorage.getItem('current_answers');
+  let parsedAnswers = null;
+  if (savedAnswers) {
+    try {
+      parsedAnswers = JSON.parse(savedAnswers);
+    } catch (e) {
+      console.error('Error parsing saved answers', e);
+    }
+  }
+
+  quizState = {};
+  timeSpentPerQuestion = {};
+  SECTION_ORDER.forEach(secKey => {
+    if (parsedAnswers && parsedAnswers[secKey] && parsedAnswers[secKey].length === allQuestionsBySection[secKey].length) {
+      // Restore answers if they match the question count
+      quizState[secKey] = parsedAnswers[secKey];
+    } else {
+      quizState[secKey] = allQuestionsBySection[secKey].map(() => ({
+        status: 'not-visited',
+        selectedIdx: -1,
+        isCorrect: null,
+        isReviewed: false
+      }));
+    }
+    timeSpentPerQuestion[secKey] = allQuestionsBySection[secKey].map(() => 0);
+  });
+}
+
+// ── CBT Language / Instructions / Workstation Helpers ───────────
+function applySectionOrderForLanguage(lang) {
+  let base = [...loadedSectionOrder];
+  if (selectedCategory !== 'weekly_quiz' && selectedCategory !== 'assam_police' && selectedCategory !== 'banking') {
+    const hasHindi = allQuestionsBySection['hindi'] && allQuestionsBySection['hindi'].length > 0;
+    const hasEnglish = allQuestionsBySection['english'] && allQuestionsBySection['english'].length > 0;
+    if (lang === 'hi' && hasHindi) {
+      base = base.filter(s => s !== 'english');
+    } else if (hasEnglish) {
+      base = base.filter(s => s !== 'hindi');
+    }
+  }
+  SECTION_ORDER = base.filter(sec => allQuestionsBySection[sec] && allQuestionsBySection[sec].length > 0);
+}
+
+function formatDurationLabel(totalSeconds) {
+  const secs = Math.max(0, Math.round(Number(totalSeconds) || 0));
+  const h = Math.floor(secs / 3600);
+  const m = Math.floor((secs % 3600) / 60);
+  const s = secs % 60;
+  if (h > 0) return `${h}h ${m}m`;
+  return `${m}m ${s}s`;
+}
+
+function updateResultAnalyticsUI(totalQ, attempted, correct, timeMap) {
+  let totalSecs = 0;
+  if (timeMap && typeof timeMap === 'object') {
+    Object.values(timeMap).forEach(arr => {
+      if (Array.isArray(arr)) {
+        arr.forEach(v => { totalSecs += Number(v) || 0; });
       }
+    });
+  }
+  const accuracy = attempted > 0 ? Math.round((correct / attempted) * 100) : 0;
+  const avgSecs = totalQ > 0 ? Math.round(totalSecs / totalQ) : 0;
 
-      const chooseLabel = document.getElementById('cbt-choose-label');
-      if (chooseLabel) chooseLabel.classList.remove('hidden');
+  const accEl = document.getElementById('res-accuracy');
+  const timeEl = document.getElementById('res-time-taken');
+  const avgEl = document.getElementById('res-avg-time');
+  if (accEl) accEl.textContent = `${accuracy}%`;
+  if (timeEl) timeEl.textContent = formatDurationLabel(totalSecs);
+  if (avgEl) avgEl.textContent = `${avgSecs}s`;
+}
 
-      const submitDock = document.getElementById('cbt-submit-dock');
-      if (submitDock) submitDock.classList.remove('hidden');
+function cbtEscapeHtml(str) {
+  return String(str || '').replace(/[&<>"']/g, ch => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  }[ch]));
+}
 
-      adjustQuestionFontSize(cbtFontScale || 1);
+/** Formats ASCII math expressions into clean HTML symbols (÷, ×, −, √, superscripts) safely. */
+function formatMathText(rawText) {
+  let str = String(rawText || '');
+  if (!str) return '';
 
-      const catLabel = categoryNames[selectedCategory] || selectedCategory.toUpperCase();
-      const subLabel = (selectedSubCategory || '').replace(/_/g, ' ').toUpperCase();
-      const titleEl = document.getElementById('cbt-exam-title');
-      const subEl = document.getElementById('cbt-exam-subtitle');
-      if (titleEl) titleEl.textContent = selectedTestTitle || catLabel || 'Mock Test';
-      if (subEl) subEl.textContent = subLabel ? `${catLabel} • ${subLabel}` : catLabel;
+  // Protect URLs and calendar dates before escaping and math formatting
+  const protectedTokens = [];
+  const holdToken = (val) => {
+    const idx = protectedTokens.length;
+    protectedTokens.push(val);
+    return `\u0000MTK${idx}\u0000`;
+  };
 
-      const nameEl = document.getElementById('cbt-candidate-name');
-      const avatarEl = document.getElementById('cbt-candidate-avatar');
-      if (nameEl) {
-        nameEl.textContent = (currentUser && (currentUser.displayName || currentUser.email)) || 'Guest Candidate';
-      }
-      if (avatarEl) {
-        if (currentUser && currentUser.photoURL) {
-          avatarEl.src = currentUser.photoURL;
-          avatarEl.style.display = 'block';
-        } else {
-          avatarEl.removeAttribute('src');
-          avatarEl.style.display = 'none';
-        }
+  str = str.replace(/https?:\/\/[^\s<>()]+/gi, (m) => holdToken(cbtEscapeHtml(m)));
+  str = str.replace(/\b(?:\d{1,2}\/\d{1,2}\/\d{2,4}|\d{4}\/\d{1,2}\/\d{1,2})\b/g, (m) => holdToken(cbtEscapeHtml(m)));
+
+  str = cbtEscapeHtml(str);
+
+  // Backslash LaTeX-style symbols written without $...$ wrappers
+  str = str
+    .replace(/\\times\b/g, '×')
+    .replace(/\\div\b/g, '÷')
+    .replace(/\\pm\b/g, '±')
+    .replace(/\\le(?:q)?\b/g, '≤')
+    .replace(/\\ge(?:q)?\b/g, '≥')
+    .replace(/\\ne(?:q)?\b/g, '≠')
+    .replace(/\\approx\b/g, '≈')
+    .replace(/\\pi\b/g, 'π')
+    .replace(/\\theta\b/g, 'θ')
+    .replace(/\\alpha\b/g, 'α')
+    .replace(/\\beta\b/g, 'β')
+    .replace(/\\gamma\b/g, 'γ')
+    .replace(/\\delta\b/g, 'δ')
+    .replace(/\\angle\b/g, '∠')
+    .replace(/\\triangle\b/g, '△')
+    .replace(/\\perp\b/g, '⊥')
+    .replace(/\\parallel\b/g, '∥')
+    .replace(/\\degree\b|\\circ\b/g, '°')
+    .replace(/\\sqrt\s*\{([^{}]+)\}/g, '√($1)')
+    .replace(/\\sqrt\b/g, '√');
+
+  // Roots, relational operators, and pi in math contexts
+  str = str
+    .replace(/\bcbrt\s*\(\s*([^()]+)\s*\)/gi, (_, inner) => `∛(${inner.trim()})`)
+    .replace(/\bsqrt\s*\(\s*(\d+(?:\.\d+)?|[a-zA-Z])\s*\)/gi, '√$1')
+    .replace(/\bsqrt\s*\(\s*([^()]+)\s*\)/gi, (_, inner) => `√(${inner.trim()})`)
+    .replace(/\bsqrt\s*(\d+(?:\.\d+)?)\b/gi, '√$1')
+    .replace(/\bsqrt\s+([a-zA-Z])\b/gi, '√$1')
+    .replace(/&lt;=/g, '≤')
+    .replace(/&gt;=/g, '≥')
+    .replace(/!=|&lt;&gt;/g, '≠')
+    .replace(/~=/g, '≈')
+    .replace(/\+-|\+\/-/g, '±')
+    .replace(/(^|[\s(=+\-×÷√])pi(?=$|[\s)*\/^=+\-×÷,?.])/g, '$1π')
+    .replace(/(\d)pi\b/g, '$1π');
+
+  // Degree marker like 60^o or 90^°
+  str = str.replace(/(\d+(?:\.\d+)?)\s*\^\s*(?:o\b|°)/g, '$1°');
+
+  // Hold formatted superscripts as tokens so inner fractional exponents like 16^(1/2) stay intact
+  // while outer expressions like 36^2/12 still recognize the exponent token as a math operand.
+  const supTokens = [];
+  const holdSup = (expText) => {
+    const idx = supTokens.length;
+    supTokens.push(`<sup class="math-sup">${expText}</sup>`);
+    return `\u0000MSUP${idx}\u0000`;
+  };
+
+  str = str.replace(/([a-zA-Z0-9\)\]])\s*\^\s*\(([^()]{1,24})\)/g, (_, base, exp) => {
+    const cleanExp = exp.trim().replace(/\s*\*\s*/g, '×').replace(/-/g, '−');
+    return `${base}${holdSup(cleanExp)}`;
+  });
+  str = str.replace(/([a-zA-Z0-9\)\]])\s*\^\s*(-?(?:\d+(?:\.\d+)?|[a-zA-Z]))(?![a-zA-Z0-9])/g, (_, base, exp) => {
+    const cleanExp = exp.replace(/-/g, '−');
+    return `${base}${holdSup(cleanExp)}`;
+  });
+
+  // Multiplication (*) -> ×
+  str = str.replace(/(\d|[a-zA-Z]|%|\)|\]|\?|π|θ|α|β|γ|δ|\u0000MSUP\d+\u0000)\s*\*(?!\*)\s*(?=\d|[a-zA-Z]|\(|\[|\?|√|∛|π|θ|α|β|γ|δ)/g, '$1 × ');
+
+  // Division (/) -> ÷ (numeric/expression division, keeping units like km/h and words like and/or intact)
+  str = str
+    .replace(/(\d+(?:\.\d+)?%?|\)|\]|\?|π|\u0000MSUP\d+\u0000)\s*\/\s*(?=\d|\(|\[|\?|√|∛|π)/g, '$1 ÷ ')
+    .replace(/\b([a-zA-Z])\s+\/\s+(?=\d|\(|\[|\?|√|∛|π)/g, '$1 ÷ ')
+    .replace(/(\d+(?:\.\d+)?%?|\)|\]|\?|π|\u0000MSUP\d+\u0000)\s+\/\s+(?=[a-zA-Z]\b)/g, '$1 ÷ ');
+
+  // Binary subtraction (-) -> −
+  str = str.replace(/(\d+(?:\.\d+)?%?|\)|\]|\?|π|\u0000MSUP\d+\u0000)\s+-\s+(?=\d|\(|\[|\?|√|∛|π)/g, '$1 − ');
+
+  // Restore superscripts and protected tokens
+  str = str.replace(/\u0000MSUP(\d+)\u0000/g, (_, idx) => supTokens[Number(idx)] || '');
+  str = str.replace(/\u0000MTK(\d+)\u0000/g, (_, idx) => protectedTokens[Number(idx)] || '');
+
+  return str;
+}
+
+let cbtFontScale = 1;
+
+function adjustQuestionFontSize(scale) {
+  const next = Number(scale);
+  if (!Number.isFinite(next)) return;
+  cbtFontScale = Math.max(0.85, Math.min(1.25, next));
+  if (quizScreen) {
+    quizScreen.style.setProperty('--cbt-q-font-scale', String(cbtFontScale));
+  }
+  document.querySelectorAll('.cbt-font-btn').forEach(btn => {
+    const s = Number(btn.dataset.scale);
+    btn.classList.toggle('active', Math.abs(s - cbtFontScale) < 0.02);
+  });
+}
+
+function splitBankingPassageAndQuestion(rawText) {
+  const text = String(rawText || '').trim();
+  if (!text) return { passage: '', question: '' };
+
+  // Explicit multi-paragraph puzzle/DI/RC directions vs final question paragraph
+  const paragraphs = text.split(/\n\s*\n+/).map(p => p.trim()).filter(Boolean);
+  const startsLikeDirections = /^(directions?|study the following|read the following|in each of the following|answer the questions|निम्नलिखित|निर्देश)/i.test(text);
+
+  if (paragraphs.length >= 2) {
+    const lastPara = paragraphs[paragraphs.length - 1];
+    const firstBlock = paragraphs.slice(0, -1).join('\n\n');
+    const isSyllogism = /^(statements?|कथन)\b/i.test(text) && /\b(conclusions?|निष्कर्ष)\b/i.test(text);
+    if (!isSyllogism && (startsLikeDirections || (firstBlock.length >= 160 && /[?:।_]\s*$/.test(lastPara)))) {
+      return { passage: firstBlock, question: lastPara };
+    }
+  }
+
+  // Single-newline block starting with "Study the following..." or "Directions..." ending with a separate question line
+  if (startsLikeDirections && text.length >= 240) {
+    const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+    if (lines.length >= 3) {
+      const lastLine = lines[lines.length - 1];
+      const prefixBlock = lines.slice(0, -1).join('\n');
+      if (prefixBlock.length >= 160 && /[?।]\s*$/.test(lastLine)) {
+        return { passage: prefixBlock, question: lastLine };
       }
     }
+  }
 
-    function exitCbtWorkstationMode() {
-      document.body.classList.remove('cbt-exam-active', 'cbt-inst-active');
-      if (quizScreen) {
-        quizScreen.classList.remove('cbt-modern-ui', ...CBT_THEME_CLASSES);
-      }
-      const submitDock = document.getElementById('cbt-submit-dock');
-      if (submitDock) submitDock.classList.add('hidden');
-      if (questionLiveTimerInterval) {
-        clearInterval(questionLiveTimerInterval);
-        questionLiveTimerInterval = null;
-      }
-      const sidebar = document.querySelector('.quiz-sidebar');
-      if (sidebar) sidebar.classList.remove('show-mobile');
-      ['submit-summary-modal', 'section-transition-modal', 'question-paper-modal'].forEach(id => {
-        const el = document.getElementById(id);
-        if (el) el.classList.add('hidden');
-      });
-      if (document.fullscreenElement && document.exitFullscreen) {
-        document.exitFullscreen().catch(() => {});
-      }
+  return { passage: '', question: text };
+}
+
+function syncClearButtonState() {
+  const clearBtn = document.getElementById('clear-btn');
+  if (!clearBtn) return;
+  clearBtn.style.display = 'inline-flex';
+  clearBtn.disabled = !answered;
+}
+
+function handleSidebarSubmitSection() {
+  const currentSectionKey = SECTION_ORDER[activeSectionIndex];
+  if (currentSectionKey) recordTimeSpent(currentSectionKey, currentIndex);
+
+  if (timingMode === 'session') {
+    if (hasNextSessionGroup()) {
+      openSectionTransitionModal();
+    } else {
+      openSubmitSummaryModal();
     }
+    return;
+  }
 
-    function startQuestionLiveTimer(secKey, qIdx) {
-      if (questionLiveTimerInterval) {
-        clearInterval(questionLiveTimerInterval);
-        questionLiveTimerInterval = null;
-      }
-      const badge = document.getElementById('q-live-timer');
-      if (!badge) return;
-
-      const renderLive = () => {
-        const prior = (timeSpentPerQuestion[secKey] && timeSpentPerQuestion[secKey][qIdx]) || 0;
-        const delta = questionStartTime > 0 ? Math.max(0, Math.floor((Date.now() - questionStartTime) / 1000)) : 0;
-        const total = prior + delta;
-        const m = String(Math.floor(total / 60)).padStart(2, '0');
-        const s = String(total % 60).padStart(2, '0');
-        badge.textContent = `⏱ ${m}:${s}`;
-      };
-
-      renderLive();
-      questionLiveTimerInterval = setInterval(renderLive, 1000);
+  if (activeSectionIndex < SECTION_ORDER.length - 1) {
+    if (timingMode === 'overall') {
+      moveToNextSection();
+    } else {
+      openSectionTransitionModal();
     }
+  } else {
+    openSubmitSummaryModal();
+  }
+}
 
-    function renderInstructionsBreakdown() {
-      const catLabel = categoryNames[selectedCategory] || selectedCategory.toUpperCase();
-      const subLabel = (selectedSubCategory || '').replace(/_/g, ' ').toUpperCase();
-      const markingSummary = getExamMarkingSummary(selectedCategory, selectedSubCategory, SECTION_ORDER, selectedTestMeta);
+function enterCbtWorkstationMode() {
+  document.body.classList.add('cbt-exam-active');
+  const structCfg = getExamStructureConfig(selectedCategory, selectedSubCategory, selectedTestMeta);
+  if (quizScreen) {
+    quizScreen.classList.add('cbt-modern-ui');
+    CBT_THEME_CLASSES.forEach(cls => quizScreen.classList.remove(cls));
+    quizScreen.classList.add(structCfg.themeClass);
+  }
 
-      const badgeEl = document.getElementById('inst-exam-badge');
-      const titleEl = document.getElementById('inst-exam-title');
-      const subTitleEl = document.getElementById('inst-test-subtitle');
-      if (badgeEl) badgeEl.textContent = catLabel;
-      if (titleEl) titleEl.textContent = selectedTestTitle ? `${selectedTestTitle} — Instructions` : `${catLabel} Instructions`;
-      if (subTitleEl) subTitleEl.textContent = `${catLabel}${subLabel ? ' • ' + subLabel : ''} — Review the paper structure before starting your timer.`;
+  const chooseLabel = document.getElementById('cbt-choose-label');
+  if (chooseLabel) chooseLabel.classList.remove('hidden');
 
-      let totalQuestions = 0;
-      let totalMinutes = 0;
-      let totalMarksAccum = 0;
-      const tbody = document.getElementById('inst-sections-tbody');
-      if (tbody) tbody.innerHTML = '';
+  const submitDock = document.getElementById('cbt-submit-dock');
+  if (submitDock) submitDock.classList.remove('hidden');
 
-      const structCfg = getExamStructureConfig(selectedCategory, selectedSubCategory, selectedTestMeta);
-      const activeSessions = timingMode === 'session' ? getActiveExamSessions() : [];
+  adjustQuestionFontSize(cbtFontScale || 1);
 
-      SECTION_ORDER.forEach(secKey => {
-        const secList = allQuestionsBySection[secKey] || [];
-        const count = secList.length;
-        const secMarks = parseFloat(secList.reduce((sum, q) => {
-          return sum + getMarkingScheme(selectedCategory, selectedSubCategory, secKey, selectedTestMeta, q).positive;
-        }, 0).toFixed(2));
-        const secMins = Math.round(getSectionDurationSeconds(selectedCategory, secKey) / 60);
-        totalQuestions += count;
-        totalMinutes += secMins;
-        totalMarksAccum += secMarks;
+  const catLabel = categoryNames[selectedCategory] || selectedCategory.toUpperCase();
+  const subLabel = (selectedSubCategory || '').replace(/_/g, ' ').toUpperCase();
+  const titleEl = document.getElementById('cbt-exam-title');
+  const subEl = document.getElementById('cbt-exam-subtitle');
+  if (titleEl) titleEl.textContent = selectedTestTitle || catLabel || 'Mock Test';
+  if (subEl) subEl.textContent = subLabel ? `${catLabel} • ${subLabel}` : catLabel;
 
-        if (tbody) {
-          const secScheme = getMarkingScheme(selectedCategory, selectedSubCategory, secKey, selectedTestMeta);
-          const secNegNote = markingSummary.isVariable
-            ? ` <small style="opacity:0.75;">(+${formatMarkNum(secScheme.positive)} / ${secScheme.negative > 0 ? '−' + formatMarkNum(secScheme.negative) : '0'})</small>`
-            : '';
-          let durLabel = `${secMins} mins`;
-          if (timingMode === 'overall') durLabel = 'Flexible (Overall)';
-          else if (timingMode === 'session') {
-            const sIdx = getSessionIndexForSection(secKey);
-            const sessObj = activeSessions[sIdx];
-            durLabel = sessObj ? `${sessObj.name} (${Math.round(sessObj.seconds / 60)}m)` : 'Session Timed';
-          }
-          const tr = document.createElement('tr');
-          tr.innerHTML = `
+  const nameEl = document.getElementById('cbt-candidate-name');
+  const avatarEl = document.getElementById('cbt-candidate-avatar');
+  if (nameEl) {
+    nameEl.textContent = (currentUser && (currentUser.displayName || currentUser.email)) || 'Guest Candidate';
+  }
+  if (avatarEl) {
+    if (currentUser && currentUser.photoURL) {
+      avatarEl.src = currentUser.photoURL;
+      avatarEl.style.display = 'block';
+    } else {
+      avatarEl.removeAttribute('src');
+      avatarEl.style.display = 'none';
+    }
+  }
+}
+
+function exitCbtWorkstationMode() {
+  document.body.classList.remove('cbt-exam-active', 'cbt-inst-active');
+  if (quizScreen) {
+    quizScreen.classList.remove('cbt-modern-ui', ...CBT_THEME_CLASSES);
+  }
+  const submitDock = document.getElementById('cbt-submit-dock');
+  if (submitDock) submitDock.classList.add('hidden');
+  if (questionLiveTimerInterval) {
+    clearInterval(questionLiveTimerInterval);
+    questionLiveTimerInterval = null;
+  }
+  const sidebar = document.querySelector('.quiz-sidebar');
+  if (sidebar) sidebar.classList.remove('show-mobile');
+  ['submit-summary-modal', 'section-transition-modal', 'question-paper-modal'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.classList.add('hidden');
+  });
+  if (document.fullscreenElement && document.exitFullscreen) {
+    document.exitFullscreen().catch(() => { });
+  }
+}
+
+function startQuestionLiveTimer(secKey, qIdx) {
+  if (questionLiveTimerInterval) {
+    clearInterval(questionLiveTimerInterval);
+    questionLiveTimerInterval = null;
+  }
+  const badge = document.getElementById('q-live-timer');
+  if (!badge) return;
+
+  const renderLive = () => {
+    const prior = (timeSpentPerQuestion[secKey] && timeSpentPerQuestion[secKey][qIdx]) || 0;
+    const delta = questionStartTime > 0 ? Math.max(0, Math.floor((Date.now() - questionStartTime) / 1000)) : 0;
+    const total = prior + delta;
+    const m = String(Math.floor(total / 60)).padStart(2, '0');
+    const s = String(total % 60).padStart(2, '0');
+    badge.textContent = `⏱ ${m}:${s}`;
+  };
+
+  renderLive();
+  questionLiveTimerInterval = setInterval(renderLive, 1000);
+}
+
+function renderInstructionsBreakdown() {
+  const catLabel = categoryNames[selectedCategory] || selectedCategory.toUpperCase();
+  const subLabel = (selectedSubCategory || '').replace(/_/g, ' ').toUpperCase();
+  const markingSummary = getExamMarkingSummary(selectedCategory, selectedSubCategory, SECTION_ORDER, selectedTestMeta);
+
+  const badgeEl = document.getElementById('inst-exam-badge');
+  const titleEl = document.getElementById('inst-exam-title');
+  const subTitleEl = document.getElementById('inst-test-subtitle');
+  if (badgeEl) badgeEl.textContent = catLabel;
+  if (titleEl) titleEl.textContent = selectedTestTitle ? `${selectedTestTitle} — Instructions` : `${catLabel} Instructions`;
+  if (subTitleEl) subTitleEl.textContent = `${catLabel}${subLabel ? ' • ' + subLabel : ''} — Review the paper structure before starting your timer.`;
+
+  let totalQuestions = 0;
+  let totalMinutes = 0;
+  let totalMarksAccum = 0;
+  const tbody = document.getElementById('inst-sections-tbody');
+  if (tbody) tbody.innerHTML = '';
+
+  const structCfg = getExamStructureConfig(selectedCategory, selectedSubCategory, selectedTestMeta);
+  const activeSessions = timingMode === 'session' ? getActiveExamSessions() : [];
+
+  SECTION_ORDER.forEach(secKey => {
+    const secList = allQuestionsBySection[secKey] || [];
+    const count = secList.length;
+    const secMarks = parseFloat(secList.reduce((sum, q) => {
+      return sum + getMarkingScheme(selectedCategory, selectedSubCategory, secKey, selectedTestMeta, q).positive;
+    }, 0).toFixed(2));
+    const secMins = Math.round(getSectionDurationSeconds(selectedCategory, secKey) / 60);
+    totalQuestions += count;
+    totalMinutes += secMins;
+    totalMarksAccum += secMarks;
+
+    if (tbody) {
+      const secScheme = getMarkingScheme(selectedCategory, selectedSubCategory, secKey, selectedTestMeta);
+      const secNegNote = markingSummary.isVariable
+        ? ` <small style="opacity:0.75;">(+${formatMarkNum(secScheme.positive)} / ${secScheme.negative > 0 ? '−' + formatMarkNum(secScheme.negative) : '0'})</small>`
+        : '';
+      let durLabel = `${secMins} mins`;
+      if (timingMode === 'overall') durLabel = 'Flexible (Overall)';
+      else if (timingMode === 'session') {
+        const sIdx = getSessionIndexForSection(secKey);
+        const sessObj = activeSessions[sIdx];
+        durLabel = sessObj ? `${sessObj.name} (${Math.round(sessObj.seconds / 60)}m)` : 'Session Timed';
+      }
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
             <td>${cbtEscapeHtml(SECTION_NAMES[secKey] || secKey)}${secNegNote}</td>
             <td>${count}</td>
             <td>${secMarks}</td>
             <td>${durLabel}</td>
           `;
-          tbody.appendChild(tr);
-        }
-      });
-
-      if (timingMode === 'overall') {
-        totalMinutes = Math.round(structCfg.overallDurationSeconds / 60);
-      } else if (timingMode === 'session' && activeSessions.length > 0) {
-        totalMinutes = activeSessions.reduce((sum, s) => sum + Math.round(s.seconds / 60), 0);
-      }
-
-      const totalMarks = parseFloat(totalMarksAccum.toFixed(2));
-      const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
-      setTxt('inst-total-q', totalQuestions);
-      setTxt('inst-total-marks', totalMarks);
-      setTxt('inst-total-time', `${totalMinutes} mins`);
-      setTxt('inst-marking-scheme', markingSummary.combinedText);
-      setTxt('inst-side-q', totalQuestions);
-      setTxt('inst-side-marks', totalMarks);
-      setTxt('inst-side-time', `${totalMinutes} mins`);
-
-      const candName = (currentUser && (currentUser.displayName || currentUser.email)) || 'Guest Candidate';
-      setTxt('inst-candidate-name', candName);
-      const candAvatar = document.getElementById('inst-candidate-avatar');
-      const candFallback = document.getElementById('inst-candidate-avatar-fallback');
-      if (candAvatar && candFallback) {
-        if (currentUser && currentUser.photoURL) {
-          candAvatar.src = currentUser.photoURL;
-          candAvatar.style.display = 'block';
-          candFallback.style.display = 'none';
-        } else {
-          candAvatar.removeAttribute('src');
-          candAvatar.style.display = 'none';
-          candFallback.style.display = 'flex';
-        }
-      }
-
-      const secRuleEl = document.getElementById('inst-section-rule');
-      if (secRuleEl) {
-        if (timingMode === 'overall') {
-          secRuleEl.textContent = 'You can switch freely between any subject tabs during the overall exam timer.';
-        } else if (timingMode === 'session') {
-          secRuleEl.textContent = 'This exam has 2 timed sessions: you can switch freely within Session I, and once Session I is submitted/expired you proceed to Session II and cannot return.';
-        } else {
-          secRuleEl.textContent = 'Sections are timed individually; once a timed section ends or is submitted, you cannot return to it.';
-        }
-      }
-
-      const timerRow = document.getElementById('inst-timer-mode-row');
-      const timerSelect = document.getElementById('inst-timer-mode-select');
-      if (timerRow && timerSelect) {
-        const allowModeSwitch = SECTION_ORDER.length > 1 && structCfg.allowModeSwitch && timingMode !== 'session';
-        timerRow.classList.toggle('hidden', !allowModeSwitch);
-        if (allowModeSwitch) {
-          const overallTotalMins = Math.round(structCfg.overallDurationSeconds / 60);
-          if (timerSelect.options[0]) timerSelect.options[0].textContent = `Sectional Timer (${Math.round(TIME_PER_SECTION / 60)} min / section)`;
-          if (timerSelect.options[1]) timerSelect.options[1].textContent = `Overall Timer (${overallTotalMins} min total)`;
-          timerSelect.value = timingMode;
-          timerSelect.onchange = (e) => {
-            timingMode = e.target.value === 'overall' ? 'overall' : 'sectional';
-            renderInstructionsBreakdown();
-          };
-        }
-      }
+      tbody.appendChild(tr);
     }
+  });
 
-    function setInstructionStep(step) {
-      const targetStep = (Number(step) === 2) ? 2 : 1;
-      const step1 = document.getElementById('inst-step-1');
-      const step2 = document.getElementById('inst-step-2');
-      const foot1 = document.getElementById('inst-footer-step-1');
-      const foot2 = document.getElementById('inst-footer-step-2');
-      const tab1 = document.getElementById('inst-tab-1');
-      const tab2 = document.getElementById('inst-tab-2');
+  if (timingMode === 'overall') {
+    totalMinutes = Math.round(structCfg.overallDurationSeconds / 60);
+  } else if (timingMode === 'session' && activeSessions.length > 0) {
+    totalMinutes = activeSessions.reduce((sum, s) => sum + Math.round(s.seconds / 60), 0);
+  }
 
-      if (step1) step1.classList.toggle('hidden', targetStep !== 1);
-      if (step2) step2.classList.toggle('hidden', targetStep !== 2);
-      if (foot1) foot1.classList.toggle('hidden', targetStep !== 1);
-      if (foot2) foot2.classList.toggle('hidden', targetStep !== 2);
-      if (tab1) tab1.classList.toggle('active', targetStep === 1);
-      if (tab2) tab2.classList.toggle('active', targetStep === 2);
+  const totalMarks = parseFloat(totalMarksAccum.toFixed(2));
+  const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+  setTxt('inst-total-q', totalQuestions);
+  setTxt('inst-total-marks', totalMarks);
+  setTxt('inst-total-time', `${totalMinutes} mins`);
+  setTxt('inst-marking-scheme', markingSummary.combinedText);
+  setTxt('inst-side-q', totalQuestions);
+  setTxt('inst-side-marks', totalMarks);
+  setTxt('inst-side-time', `${totalMinutes} mins`);
 
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+  const candName = (currentUser && (currentUser.displayName || currentUser.email)) || 'Guest Candidate';
+  setTxt('inst-candidate-name', candName);
+  const candAvatar = document.getElementById('inst-candidate-avatar');
+  const candFallback = document.getElementById('inst-candidate-avatar-fallback');
+  if (candAvatar && candFallback) {
+    if (currentUser && currentUser.photoURL) {
+      candAvatar.src = currentUser.photoURL;
+      candAvatar.style.display = 'block';
+      candFallback.style.display = 'none';
+    } else {
+      candAvatar.removeAttribute('src');
+      candAvatar.style.display = 'none';
+      candFallback.style.display = 'flex';
     }
+  }
 
-    function nextInstructionStep() {
-      setInstructionStep(2);
+  const secRuleEl = document.getElementById('inst-section-rule');
+  if (secRuleEl) {
+    if (timingMode === 'overall') {
+      secRuleEl.textContent = 'You can switch freely between any subject tabs during the overall exam timer.';
+    } else if (timingMode === 'session') {
+      secRuleEl.textContent = 'This exam has 2 timed sessions: you can switch freely within Session I, and once Session I is submitted/expired you proceed to Session II and cannot return.';
+    } else {
+      secRuleEl.textContent = 'Sections are timed individually; once a timed section ends or is submitted, you cannot return to it.';
     }
+  }
 
-    function prevInstructionStep() {
-      setInstructionStep(1);
+  const timerRow = document.getElementById('inst-timer-mode-row');
+  const timerSelect = document.getElementById('inst-timer-mode-select');
+  if (timerRow && timerSelect) {
+    const allowModeSwitch = SECTION_ORDER.length > 1 && structCfg.allowModeSwitch && timingMode !== 'session';
+    timerRow.classList.toggle('hidden', !allowModeSwitch);
+    if (allowModeSwitch) {
+      const overallTotalMins = Math.round(structCfg.overallDurationSeconds / 60);
+      if (timerSelect.options[0]) timerSelect.options[0].textContent = `Sectional Timer (${Math.round(TIME_PER_SECTION / 60)} min / section)`;
+      if (timerSelect.options[1]) timerSelect.options[1].textContent = `Overall Timer (${overallTotalMins} min total)`;
+      timerSelect.value = timingMode;
+      timerSelect.onchange = (e) => {
+        timingMode = e.target.value === 'overall' ? 'overall' : 'sectional';
+        renderInstructionsBreakdown();
+      };
     }
+  }
+}
 
-    function showInstructionsScreen() {
-      if (!instructionsScreen) {
-        enterCbtWorkstationMode();
-        quizScreen.classList.remove('hidden');
-        currentIndex = 0;
-        startSectionQuiz();
-        return;
-      }
+function setInstructionStep(step) {
+  const targetStep = (Number(step) === 2) ? 2 : 1;
+  const step1 = document.getElementById('inst-step-1');
+  const step2 = document.getElementById('inst-step-2');
+  const foot1 = document.getElementById('inst-footer-step-1');
+  const foot2 = document.getElementById('inst-footer-step-2');
+  const tab1 = document.getElementById('inst-tab-1');
+  const tab2 = document.getElementById('inst-tab-2');
 
-      exitCbtWorkstationMode();
-      document.body.classList.add('cbt-inst-active');
-      if (quizScreen) quizScreen.classList.add('hidden');
-      if (resultScreen) resultScreen.classList.add('hidden');
+  if (step1) step1.classList.toggle('hidden', targetStep !== 1);
+  if (step2) step2.classList.toggle('hidden', targetStep !== 2);
+  if (foot1) foot1.classList.toggle('hidden', targetStep !== 1);
+  if (foot2) foot2.classList.toggle('hidden', targetStep !== 2);
+  if (tab1) tab1.classList.toggle('active', targetStep === 1);
+  if (tab2) tab2.classList.toggle('active', targetStep === 2);
 
-      renderInstructionsBreakdown();
-      setInstructionStep(1);
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
 
-      const langSelect = document.getElementById('inst-lang-select');
-      if (langSelect) {
-        langSelect.value = selectedMockTestLanguage;
-        langSelect.onchange = (e) => {
-          selectedMockTestLanguage = e.target.value;
-          applySectionOrderForLanguage(selectedMockTestLanguage);
-          activeSectionIndex = 0;
-          initializeQuizState();
-          renderInstructionsBreakdown();
-        };
-      }
+function nextInstructionStep() {
+  setInstructionStep(2);
+}
 
-      const agreeBox = document.getElementById('inst-agree-checkbox');
-      const beginBtn = document.getElementById('inst-begin-btn');
-      if (agreeBox && beginBtn) {
-        agreeBox.checked = false;
-        beginBtn.disabled = true;
-        agreeBox.onchange = () => {
-          beginBtn.disabled = !agreeBox.checked;
-        };
-      }
+function prevInstructionStep() {
+  setInstructionStep(1);
+}
 
-      instructionsScreen.classList.remove('hidden');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
+function showInstructionsScreen() {
+  if (!instructionsScreen) {
+    enterCbtWorkstationMode();
+    quizScreen.classList.remove('hidden');
+    currentIndex = 0;
+    startSectionQuiz();
+    return;
+  }
 
-    function cancelInstructionsScreen() {
-      document.body.classList.remove('cbt-inst-active');
-      if (instructionsScreen) instructionsScreen.classList.add('hidden');
-      pushUrlState(selectedCategory, selectedSubCategory, null);
-      initFromURL(true);
-    }
+  exitCbtWorkstationMode();
+  document.body.classList.add('cbt-inst-active');
+  if (quizScreen) quizScreen.classList.add('hidden');
+  if (resultScreen) resultScreen.classList.add('hidden');
 
-    function beginExamSession() {
-      const agreeBox = document.getElementById('inst-agree-checkbox');
-      if (agreeBox && !agreeBox.checked) {
-        showToast('Please accept the declaration before beginning the test.', 'warning');
-        return;
-      }
+  renderInstructionsBreakdown();
+  setInstructionStep(1);
 
-      document.body.classList.remove('cbt-inst-active');
-      if (instructionsScreen) instructionsScreen.classList.add('hidden');
+  const langSelect = document.getElementById('inst-lang-select');
+  if (langSelect) {
+    langSelect.value = selectedMockTestLanguage;
+    langSelect.onchange = (e) => {
+      selectedMockTestLanguage = e.target.value;
+      applySectionOrderForLanguage(selectedMockTestLanguage);
       activeSectionIndex = 0;
-      currentIndex = 0;
-      completedSections = new Set();
+      initializeQuizState();
+      renderInstructionsBreakdown();
+    };
+  }
 
-      const liveToggle = document.getElementById('live-lang-toggle');
-      if (liveToggle) liveToggle.value = selectedMockTestLanguage;
+  const agreeBox = document.getElementById('inst-agree-checkbox');
+  const beginBtn = document.getElementById('inst-begin-btn');
+  if (agreeBox && beginBtn) {
+    agreeBox.checked = false;
+    beginBtn.disabled = true;
+    agreeBox.onchange = () => {
+      beginBtn.disabled = !agreeBox.checked;
+    };
+  }
 
-      enterCbtWorkstationMode();
-      if (quizScreen) quizScreen.classList.remove('hidden');
-      startSectionQuiz();
+  instructionsScreen.classList.remove('hidden');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function cancelInstructionsScreen() {
+  document.body.classList.remove('cbt-inst-active');
+  if (instructionsScreen) instructionsScreen.classList.add('hidden');
+  pushUrlState(selectedCategory, selectedSubCategory, null);
+  initFromURL(true);
+}
+
+function beginExamSession() {
+  const agreeBox = document.getElementById('inst-agree-checkbox');
+  if (agreeBox && !agreeBox.checked) {
+    showToast('Please accept the declaration before beginning the test.', 'warning');
+    return;
+  }
+
+  document.body.classList.remove('cbt-inst-active');
+  if (instructionsScreen) instructionsScreen.classList.add('hidden');
+  activeSectionIndex = 0;
+  currentIndex = 0;
+  completedSections = new Set();
+
+  const liveToggle = document.getElementById('live-lang-toggle');
+  if (liveToggle) liveToggle.value = selectedMockTestLanguage;
+
+  enterCbtWorkstationMode();
+  if (quizScreen) quizScreen.classList.remove('hidden');
+  startSectionQuiz();
+}
+
+function handleSectionBoundaryAdvance() {
+  if (timingMode === 'session') {
+    const sessions = getActiveExamSessions();
+    const curSecKey = SECTION_ORDER[activeSectionIndex];
+    const curSessIdx = getSessionIndexForSection(curSecKey);
+    const curSess = sessions[curSessIdx];
+    const isLastSecInSession = curSess ? (curSecKey === curSess.sections[curSess.sections.length - 1]) : true;
+
+    if (!isLastSecInSession && activeSectionIndex < SECTION_ORDER.length - 1) {
+      moveToNextSection();
+    } else if (hasNextSessionGroup()) {
+      openSectionTransitionModal();
+    } else {
+      openSubmitSummaryModal();
     }
+    return;
+  }
 
-    function handleSectionBoundaryAdvance() {
-      if (timingMode === 'session') {
-        const sessions = getActiveExamSessions();
-        const curSecKey = SECTION_ORDER[activeSectionIndex];
-        const curSessIdx = getSessionIndexForSection(curSecKey);
-        const curSess = sessions[curSessIdx];
-        const isLastSecInSession = curSess ? (curSecKey === curSess.sections[curSess.sections.length - 1]) : true;
-
-        if (!isLastSecInSession && activeSectionIndex < SECTION_ORDER.length - 1) {
-          moveToNextSection();
-        } else if (hasNextSessionGroup()) {
-          openSectionTransitionModal();
-        } else {
-          openSubmitSummaryModal();
-        }
-        return;
-      }
-
-      if (activeSectionIndex < SECTION_ORDER.length - 1) {
-        if (timingMode === 'overall') {
-          moveToNextSection();
-        } else {
-          openSectionTransitionModal();
-        }
-      } else {
-        openSubmitSummaryModal();
-      }
+  if (activeSectionIndex < SECTION_ORDER.length - 1) {
+    if (timingMode === 'overall') {
+      moveToNextSection();
+    } else {
+      openSectionTransitionModal();
     }
+  } else {
+    openSubmitSummaryModal();
+  }
+}
 
-    function openSectionTransitionModal() {
-      const modal = document.getElementById('section-transition-modal');
-      if (!modal) {
-        if (timingMode === 'session') moveToNextSessionGroup();
-        else moveToNextSection();
-        return;
-      }
+function openSectionTransitionModal() {
+  const modal = document.getElementById('section-transition-modal');
+  if (!modal) {
+    if (timingMode === 'session') moveToNextSessionGroup();
+    else moveToNextSection();
+    return;
+  }
 
-      const currentSecKey = SECTION_ORDER[activeSectionIndex];
-      const nextSecKey = SECTION_ORDER[activeSectionIndex + 1];
-      const descEl = document.getElementById('section-transition-desc');
-      const statsEl = document.getElementById('section-transition-stats');
+  const currentSecKey = SECTION_ORDER[activeSectionIndex];
+  const nextSecKey = SECTION_ORDER[activeSectionIndex + 1];
+  const descEl = document.getElementById('section-transition-desc');
+  const statsEl = document.getElementById('section-transition-stats');
 
-      if (timingMode === 'session') {
-        const sessions = getActiveExamSessions();
-        const curSessIdx = getSessionIndexForSection(currentSecKey);
-        const curSess = sessions[curSessIdx];
-        const nextSess = sessions[curSessIdx + 1];
-        let total = 0, ans = 0, rev = 0, unans = 0;
-        if (curSess) {
-          curSess.sections.forEach(sKey => {
-            (quizState[sKey] || []).forEach(st => {
-              total++;
-              if (st.status === 'answered') ans++;
-              else if (st.isReviewed) rev++;
-              else unans++;
-            });
-          });
-        }
-        if (descEl) {
-          descEl.textContent = `You are about to submit "${curSess ? curSess.name : 'Session I'}" and move to "${nextSess ? nextSess.name : 'Session II'}". Once submitted, you cannot return to ${curSess ? curSess.name : 'this session'}.`;
-        }
-        if (statsEl) {
-          statsEl.innerHTML = `
+  if (timingMode === 'session') {
+    const sessions = getActiveExamSessions();
+    const curSessIdx = getSessionIndexForSection(currentSecKey);
+    const curSess = sessions[curSessIdx];
+    const nextSess = sessions[curSessIdx + 1];
+    let total = 0, ans = 0, rev = 0, unans = 0;
+    if (curSess) {
+      curSess.sections.forEach(sKey => {
+        (quizState[sKey] || []).forEach(st => {
+          total++;
+          if (st.status === 'answered') ans++;
+          else if (st.isReviewed) rev++;
+          else unans++;
+        });
+      });
+    }
+    if (descEl) {
+      descEl.textContent = `You are about to submit "${curSess ? curSess.name : 'Session I'}" and move to "${nextSess ? nextSess.name : 'Session II'}". Once submitted, you cannot return to ${curSess ? curSess.name : 'this session'}.`;
+    }
+    if (statsEl) {
+      statsEl.innerHTML = `
             <span>Total: <strong>${total}</strong></span>
             <span>Answered: <strong>${ans}</strong></span>
             <span>Marked: <strong>${rev}</strong></span>
             <span>Not Answered/Visited: <strong>${unans}</strong></span>
           `;
-        }
-        modal.classList.remove('hidden');
-        return;
-      }
+    }
+    modal.classList.remove('hidden');
+    return;
+  }
 
-      const secState = quizState[currentSecKey] || [];
-      let ans = 0, rev = 0, unans = 0;
-      secState.forEach(st => {
-        if (st.status === 'answered') ans++;
-        else if (st.isReviewed) rev++;
-        else unans++;
-      });
+  const secState = quizState[currentSecKey] || [];
+  let ans = 0, rev = 0, unans = 0;
+  secState.forEach(st => {
+    if (st.status === 'answered') ans++;
+    else if (st.isReviewed) rev++;
+    else unans++;
+  });
 
-      if (descEl) {
-        descEl.textContent = `You are about to leave "${SECTION_NAMES[currentSecKey] || currentSecKey}" and start "${SECTION_NAMES[nextSecKey] || nextSecKey}". Once submitted, you cannot return to the current timed section.`;
-      }
-      if (statsEl) {
-        statsEl.innerHTML = `
+  if (descEl) {
+    descEl.textContent = `You are about to leave "${SECTION_NAMES[currentSecKey] || currentSecKey}" and start "${SECTION_NAMES[nextSecKey] || nextSecKey}". Once submitted, you cannot return to the current timed section.`;
+  }
+  if (statsEl) {
+    statsEl.innerHTML = `
           <span>Total: <strong>${secState.length}</strong></span>
           <span>Answered: <strong>${ans}</strong></span>
           <span>Marked: <strong>${rev}</strong></span>
           <span>Not Answered/Visited: <strong>${unans}</strong></span>
         `;
+  }
+  modal.classList.remove('hidden');
+}
+
+function closeSectionTransitionModal() {
+  const modal = document.getElementById('section-transition-modal');
+  if (modal) modal.classList.add('hidden');
+}
+
+function confirmMoveToNextSection() {
+  closeSectionTransitionModal();
+  if (timingMode === 'session') moveToNextSessionGroup();
+  else moveToNextSection();
+}
+
+function openSubmitSummaryModal() {
+  const currentSecKey = SECTION_ORDER[activeSectionIndex];
+  if (currentSecKey) {
+    recordTimeSpent(currentSecKey, currentIndex);
+    questionStartTime = Date.now();
+  }
+
+  const modal = document.getElementById('submit-summary-modal');
+  const tbody = document.getElementById('submit-summary-tbody');
+  if (!modal || !tbody) {
+    showResult();
+    return;
+  }
+
+  tbody.innerHTML = '';
+  SECTION_ORDER.forEach(secKey => {
+    const list = quizState[secKey] || [];
+    let ans = 0, notAns = 0, marked = 0, notVisited = 0;
+    list.forEach(st => {
+      if (st.isReviewed) {
+        if (st.status === 'answered') { ans++; marked++; }
+        else marked++;
+      } else if (st.status === 'answered') {
+        ans++;
+      } else if (st.status === 'skipped') {
+        notAns++;
+      } else {
+        notVisited++;
       }
-      modal.classList.remove('hidden');
-    }
-
-    function closeSectionTransitionModal() {
-      const modal = document.getElementById('section-transition-modal');
-      if (modal) modal.classList.add('hidden');
-    }
-
-    function confirmMoveToNextSection() {
-      closeSectionTransitionModal();
-      if (timingMode === 'session') moveToNextSessionGroup();
-      else moveToNextSection();
-    }
-
-    function openSubmitSummaryModal() {
-      const currentSecKey = SECTION_ORDER[activeSectionIndex];
-      if (currentSecKey) {
-        recordTimeSpent(currentSecKey, currentIndex);
-        questionStartTime = Date.now();
-      }
-
-      const modal = document.getElementById('submit-summary-modal');
-      const tbody = document.getElementById('submit-summary-tbody');
-      if (!modal || !tbody) {
-        showResult();
-        return;
-      }
-
-      tbody.innerHTML = '';
-      SECTION_ORDER.forEach(secKey => {
-        const list = quizState[secKey] || [];
-        let ans = 0, notAns = 0, marked = 0, notVisited = 0;
-        list.forEach(st => {
-          if (st.isReviewed) {
-            if (st.status === 'answered') { ans++; marked++; }
-            else marked++;
-          } else if (st.status === 'answered') {
-            ans++;
-          } else if (st.status === 'skipped') {
-            notAns++;
-          } else {
-            notVisited++;
-          }
-        });
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
+    });
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
           <td>${cbtEscapeHtml(SECTION_NAMES[secKey] || secKey)}</td>
           <td>${list.length}</td>
           <td>${ans}</td>
@@ -2157,79 +2157,79 @@
           <td>${marked}</td>
           <td>${notVisited}</td>
         `;
-        tbody.appendChild(tr);
-      });
+    tbody.appendChild(tr);
+  });
 
-      modal.classList.remove('hidden');
-    }
+  modal.classList.remove('hidden');
+}
 
-    function closeSubmitSummaryModal() {
-      const modal = document.getElementById('submit-summary-modal');
-      if (modal) modal.classList.add('hidden');
-    }
+function closeSubmitSummaryModal() {
+  const modal = document.getElementById('submit-summary-modal');
+  if (modal) modal.classList.add('hidden');
+}
 
-    function confirmFinalSubmit() {
-      const currentSecKey = SECTION_ORDER[activeSectionIndex];
-      if (currentSecKey) recordTimeSpent(currentSecKey, currentIndex);
-      closeSubmitSummaryModal();
-      showResult();
-    }
+function confirmFinalSubmit() {
+  const currentSecKey = SECTION_ORDER[activeSectionIndex];
+  if (currentSecKey) recordTimeSpent(currentSecKey, currentIndex);
+  closeSubmitSummaryModal();
+  showResult();
+}
 
-    function openQuestionPaperModal() {
-      const modal = document.getElementById('question-paper-modal');
-      const titleEl = document.getElementById('paper-modal-title');
-      const bodyEl = document.getElementById('question-paper-body');
-      if (!modal || !bodyEl) return;
+function openQuestionPaperModal() {
+  const modal = document.getElementById('question-paper-modal');
+  const titleEl = document.getElementById('paper-modal-title');
+  const bodyEl = document.getElementById('question-paper-body');
+  if (!modal || !bodyEl) return;
 
-      const currentSecKey = SECTION_ORDER[activeSectionIndex];
-      if (titleEl) titleEl.textContent = `Question Paper — ${SECTION_NAMES[currentSecKey] || currentSecKey}`;
-      bodyEl.innerHTML = '';
+  const currentSecKey = SECTION_ORDER[activeSectionIndex];
+  if (titleEl) titleEl.textContent = `Question Paper — ${SECTION_NAMES[currentSecKey] || currentSecKey}`;
+  bodyEl.innerHTML = '';
 
-      const secState = quizState[currentSecKey] || [];
-      questions.forEach((q, idx) => {
-        let applyLang = selectedMockTestLanguage;
-        if (q.section === 'hindi') applyLang = 'hi';
-        if (q.section === 'english') applyLang = 'en';
+  const secState = quizState[currentSecKey] || [];
+  questions.forEach((q, idx) => {
+    let applyLang = selectedMockTestLanguage;
+    if (q.section === 'hindi') applyLang = 'hi';
+    if (q.section === 'english') applyLang = 'en';
 
-        const qTxt = typeof q.question === 'object'
-          ? (q.question[applyLang] || q.question['en'] || q.question['hi'] || q.question['as'] || q.question['bn'] || q.question['brx'] || '')
-          : (q.question || '');
+    const qTxt = typeof q.question === 'object'
+      ? (q.question[applyLang] || q.question['en'] || q.question['hi'] || q.question['as'] || q.question['bn'] || q.question['brx'] || '')
+      : (q.question || '');
 
-        const st = secState[idx] || {};
-        let badge = 'Not Visited';
-        if (st.isReviewed && st.status === 'answered') badge = 'Ans & Marked';
-        else if (st.isReviewed) badge = 'Marked';
-        else if (st.status === 'answered') badge = 'Answered';
-        else if (st.status === 'skipped') badge = 'Not Answered';
+    const st = secState[idx] || {};
+    let badge = 'Not Visited';
+    if (st.isReviewed && st.status === 'answered') badge = 'Ans & Marked';
+    else if (st.isReviewed) badge = 'Marked';
+    else if (st.status === 'answered') badge = 'Answered';
+    else if (st.status === 'skipped') badge = 'Not Answered';
 
-        const card = document.createElement('div');
-        card.className = 'cbt-paper-item';
-        card.innerHTML = `
+    const card = document.createElement('div');
+    card.className = 'cbt-paper-item';
+    card.innerHTML = `
           <div class="cbt-paper-item-head">
             <span>Q${idx + 1}</span>
             <span>${badge}</span>
           </div>
           <div class="cbt-paper-qtext">${formatMathText(qTxt || '[Image Question]')}</div>
         `;
-        card.addEventListener('click', () => {
-          closeQuestionPaperModal();
-          jumpToQuestion(idx);
-        });
-        bodyEl.appendChild(card);
-      });
+    card.addEventListener('click', () => {
+      closeQuestionPaperModal();
+      jumpToQuestion(idx);
+    });
+    bodyEl.appendChild(card);
+  });
 
-      modal.classList.remove('hidden');
-    }
+  modal.classList.remove('hidden');
+}
 
-    function openInstructionsModal() {
-      const modal = document.getElementById('question-paper-modal');
-      const titleEl = document.getElementById('paper-modal-title');
-      const bodyEl = document.getElementById('question-paper-body');
-      if (!modal || !bodyEl) return;
+function openInstructionsModal() {
+  const modal = document.getElementById('question-paper-modal');
+  const titleEl = document.getElementById('paper-modal-title');
+  const bodyEl = document.getElementById('question-paper-body');
+  if (!modal || !bodyEl) return;
 
-      const markingSummary = getExamMarkingSummary(selectedCategory, selectedSubCategory, SECTION_ORDER, selectedTestMeta);
-      if (titleEl) titleEl.textContent = 'Exam Instructions';
-      bodyEl.innerHTML = `
+  const markingSummary = getExamMarkingSummary(selectedCategory, selectedSubCategory, SECTION_ORDER, selectedTestMeta);
+  if (titleEl) titleEl.textContent = 'Exam Instructions';
+  bodyEl.innerHTML = `
         <div class="inst-rules-box" style="margin-bottom:0;">
           <ol class="inst-rules-list">
             <li>Countdown timer in the top bar tracks remaining time. Sections/exam auto-submit at 00:00.</li>
@@ -2246,1068 +2246,1068 @@
           </div>
         </div>
       `;
-      modal.classList.remove('hidden');
-    }
+  modal.classList.remove('hidden');
+}
 
-    function closeQuestionPaperModal() {
-      const modal = document.getElementById('question-paper-modal');
-      if (modal) modal.classList.add('hidden');
-    }
+function closeQuestionPaperModal() {
+  const modal = document.getElementById('question-paper-modal');
+  if (modal) modal.classList.add('hidden');
+}
 
-    function toggleExamFullscreen() {
-      if (!document.fullscreenElement) {
-        if (document.documentElement.requestFullscreen) {
-          document.documentElement.requestFullscreen().catch(() => {});
-        }
-      } else if (document.exitFullscreen) {
-        document.exitFullscreen().catch(() => {});
+function toggleExamFullscreen() {
+  if (!document.fullscreenElement) {
+    if (document.documentElement.requestFullscreen) {
+      document.documentElement.requestFullscreen().catch(() => { });
+    }
+  } else if (document.exitFullscreen) {
+    document.exitFullscreen().catch(() => { });
+  }
+}
+
+// ── Section Tabs Navigation (Always Visible in CBT Mode) ───────────
+function renderSectionTabs() {
+  const container = document.getElementById('section-tabs-container');
+  if (!container) return;
+
+  if (!SECTION_ORDER || SECTION_ORDER.length === 0) {
+    container.classList.add('hidden');
+    return;
+  }
+
+  container.classList.remove('hidden');
+  container.innerHTML = '';
+
+  const curSecKey = SECTION_ORDER[activeSectionIndex];
+  const activeSessIdx = timingMode === 'session' ? getSessionIndexForSection(curSecKey) : 0;
+
+  SECTION_ORDER.forEach((secKey, index) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'section-tab-btn';
+    const label = SECTION_NAMES[secKey] || secKey;
+
+    if (index === activeSectionIndex) {
+      btn.classList.add('active');
+      btn.textContent = label;
+    } else if (timingMode === 'sectional') {
+      if (index < activeSectionIndex || completedSections.has(secKey)) {
+        btn.classList.add('is-completed');
+        btn.textContent = `${label} ✓`;
+        btn.disabled = true;
+        btn.title = 'Section completed';
+      } else {
+        btn.classList.add('is-locked');
+        btn.textContent = `🔒 ${label}`;
+        btn.disabled = true;
+        btn.title = 'Locked until current timed section completes';
       }
-    }
-
-    // ── Section Tabs Navigation (Always Visible in CBT Mode) ───────────
-    function renderSectionTabs() {
-      const container = document.getElementById('section-tabs-container');
-      if (!container) return;
-
-      if (!SECTION_ORDER || SECTION_ORDER.length === 0) {
-        container.classList.add('hidden');
-        return;
+    } else if (timingMode === 'session') {
+      const btnSessIdx = getSessionIndexForSection(secKey);
+      if (btnSessIdx < activeSessIdx || completedSections.has(secKey)) {
+        btn.classList.add('is-completed');
+        btn.textContent = `${label} ✓`;
+        btn.disabled = true;
+        btn.title = 'Session completed';
+      } else if (btnSessIdx > activeSessIdx) {
+        btn.classList.add('is-locked');
+        btn.textContent = `🔒 ${label}`;
+        btn.disabled = true;
+        btn.title = 'Locked until current session completes';
+      } else {
+        btn.textContent = label;
+        btn.onclick = () => switchSection(index);
       }
-
-      container.classList.remove('hidden');
-      container.innerHTML = '';
-
-      const curSecKey = SECTION_ORDER[activeSectionIndex];
-      const activeSessIdx = timingMode === 'session' ? getSessionIndexForSection(curSecKey) : 0;
-
-      SECTION_ORDER.forEach((secKey, index) => {
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'section-tab-btn';
-        const label = SECTION_NAMES[secKey] || secKey;
-
-        if (index === activeSectionIndex) {
-          btn.classList.add('active');
-          btn.textContent = label;
-        } else if (timingMode === 'sectional') {
-          if (index < activeSectionIndex || completedSections.has(secKey)) {
-            btn.classList.add('is-completed');
-            btn.textContent = `${label} ✓`;
-            btn.disabled = true;
-            btn.title = 'Section completed';
-          } else {
-            btn.classList.add('is-locked');
-            btn.textContent = `🔒 ${label}`;
-            btn.disabled = true;
-            btn.title = 'Locked until current timed section completes';
-          }
-        } else if (timingMode === 'session') {
-          const btnSessIdx = getSessionIndexForSection(secKey);
-          if (btnSessIdx < activeSessIdx || completedSections.has(secKey)) {
-            btn.classList.add('is-completed');
-            btn.textContent = `${label} ✓`;
-            btn.disabled = true;
-            btn.title = 'Session completed';
-          } else if (btnSessIdx > activeSessIdx) {
-            btn.classList.add('is-locked');
-            btn.textContent = `🔒 ${label}`;
-            btn.disabled = true;
-            btn.title = 'Locked until current session completes';
-          } else {
-            btn.textContent = label;
-            btn.onclick = () => switchSection(index);
-          }
-        } else {
-          btn.textContent = label;
-          btn.onclick = () => switchSection(index);
-        }
-
-        container.appendChild(btn);
-      });
+    } else {
+      btn.textContent = label;
+      btn.onclick = () => switchSection(index);
     }
 
-    function switchSection(index) {
-      if (index === activeSectionIndex) return;
-      
+    container.appendChild(btn);
+  });
+}
+
+function switchSection(index) {
+  if (index === activeSectionIndex) return;
+
+  const currentSectionKey = SECTION_ORDER[activeSectionIndex];
+  recordTimeSpent(currentSectionKey, currentIndex);
+
+  activeSectionIndex = index;
+  currentIndex = 0; // Default to the first question of the newly selected section
+
+  startSectionQuiz();
+}
+
+function getSectionDurationSeconds(category, sectionKey) {
+  if (category === 'banking') {
+    if (sectionKey === 'reasoning') return 25 * 60;
+    if (sectionKey === 'quant') return 20 * 60;
+  }
+  if (category === 'weekly_quiz') return 10 * 60;
+  return TIME_PER_SECTION;
+}
+
+// ── Start A Specific Section ─────────────────────────
+function startSectionQuiz() {
+  const currentSectionKey = SECTION_ORDER[activeSectionIndex];
+  questions = allQuestionsBySection[currentSectionKey];
+
+  // If a section is empty, automatically jump to next valid section
+  if (questions.length === 0 && activeSectionIndex < SECTION_ORDER.length - 1) {
+    activeSectionIndex++;
+    currentIndex = 0;
+    startSectionQuiz();
+    return;
+  } else if (questions.length === 0) {
+    showResult();
+    return;
+  }
+
+  // Handle timer logic based on mode
+  const structCfg = getExamStructureConfig(selectedCategory, selectedSubCategory, selectedTestMeta);
+  if (timingMode === 'overall') {
+    if (!timerInterval) {
+      sectionTimeLeft = structCfg.overallDurationSeconds;
+      timerBadge.classList.remove('danger');
+      startSectionTimer();
+    }
+  } else if (timingMode === 'session') {
+    if (!timerInterval) {
+      const sessions = getActiveExamSessions();
+      const curSess = sessions[getSessionIndexForSection(currentSectionKey)];
+      sectionTimeLeft = curSess ? curSess.seconds : structCfg.overallDurationSeconds;
+      timerBadge.classList.remove('danger');
+      startSectionTimer();
+    }
+  } else {
+    if (timerInterval) {
+      clearInterval(timerInterval);
+      timerInterval = null;
+    }
+    sectionTimeLeft = getSectionDurationSeconds(selectedCategory, currentSectionKey);
+    timerBadge.classList.remove('danger');
+    startSectionTimer();
+  }
+
+  // Update Header with Active Section Banner Info
+  const titleSpan = document.getElementById('sidebar-subject-title');
+  if (titleSpan) {
+    titleSpan.textContent = SECTION_NAMES[currentSectionKey] || currentSectionKey;
+  }
+
+  const showSectionSubmit =
+    (timingMode === 'sectional' && activeSectionIndex < SECTION_ORDER.length - 1) ||
+    (timingMode === 'session' && hasNextSessionGroup());
+  const subBtnText = timingMode === 'session' ? 'Submit Session' : 'Submit Section';
+  ['sidebar-submit-section-btn', 'mobile-submit-section-btn'].forEach(btnId => {
+    const btn = document.getElementById(btnId);
+    if (btn) {
+      btn.classList.toggle('hidden', !showSectionSubmit);
+      btn.textContent = subBtnText;
+    }
+  });
+
+  renderSectionTabs();
+  loadQuestion();
+  renderPalette();
+}
+
+// ── Sectional Countdown Logic ────────────────────────
+function startSectionTimer() {
+  updateTimerDisplay();
+  timerInterval = setInterval(() => {
+    sectionTimeLeft--;
+    updateTimerDisplay();
+    if (sectionTimeLeft <= 60) {
+      timerBadge.classList.add('danger');
+    }
+    if (sectionTimeLeft <= 0) {
+      clearInterval(timerInterval);
+      timerInterval = null;
       const currentSectionKey = SECTION_ORDER[activeSectionIndex];
       recordTimeSpent(currentSectionKey, currentIndex);
 
-      activeSectionIndex = index;
-      currentIndex = 0; // Default to the first question of the newly selected section
-      
-      startSectionQuiz();
-    }
-
-    function getSectionDurationSeconds(category, sectionKey) {
-      if (category === 'banking') {
-        if (sectionKey === 'reasoning') return 25 * 60;
-        if (sectionKey === 'quant') return 20 * 60;
-      }
-      if (category === 'weekly_quiz') return 10 * 60;
-      return TIME_PER_SECTION;
-    }
-
-    // ── Start A Specific Section ─────────────────────────
-    function startSectionQuiz() {
-      const currentSectionKey = SECTION_ORDER[activeSectionIndex];
-      questions = allQuestionsBySection[currentSectionKey];
-      
-      // If a section is empty, automatically jump to next valid section
-      if (questions.length === 0 && activeSectionIndex < SECTION_ORDER.length - 1) {
-        activeSectionIndex++;
-        currentIndex = 0;
-        startSectionQuiz();
-        return;
-      } else if (questions.length === 0) {
-        showResult();
-        return;
-      }
-
-      // Handle timer logic based on mode
-      const structCfg = getExamStructureConfig(selectedCategory, selectedSubCategory, selectedTestMeta);
       if (timingMode === 'overall') {
-        if (!timerInterval) {
-          sectionTimeLeft = structCfg.overallDurationSeconds;
-          timerBadge.classList.remove('danger');
-          startSectionTimer();
-        }
-      } else if (timingMode === 'session') {
-        if (!timerInterval) {
-          const sessions = getActiveExamSessions();
-          const curSess = sessions[getSessionIndexForSection(currentSectionKey)];
-          sectionTimeLeft = curSess ? curSess.seconds : structCfg.overallDurationSeconds;
-          timerBadge.classList.remove('danger');
-          startSectionTimer();
-        }
-      } else {
-        if (timerInterval) {
-          clearInterval(timerInterval);
-          timerInterval = null;
-        }
-        sectionTimeLeft = getSectionDurationSeconds(selectedCategory, currentSectionKey);
-        timerBadge.classList.remove('danger');
-        startSectionTimer();
-      }
-
-      // Update Header with Active Section Banner Info
-      const titleSpan = document.getElementById('sidebar-subject-title');
-      if (titleSpan) {
-        titleSpan.textContent = SECTION_NAMES[currentSectionKey] || currentSectionKey;
-      }
-
-      const showSectionSubmit =
-        (timingMode === 'sectional' && activeSectionIndex < SECTION_ORDER.length - 1) ||
-        (timingMode === 'session' && hasNextSessionGroup());
-      const subBtnText = timingMode === 'session' ? 'Submit Session' : 'Submit Section';
-      ['sidebar-submit-section-btn', 'mobile-submit-section-btn'].forEach(btnId => {
-        const btn = document.getElementById(btnId);
-        if (btn) {
-          btn.classList.toggle('hidden', !showSectionSubmit);
-          btn.textContent = subBtnText;
-        }
-      });
-
-      renderSectionTabs();
-      loadQuestion();
-      renderPalette();
-    }
-
-    // ── Sectional Countdown Logic ────────────────────────
-    function startSectionTimer() {
-      updateTimerDisplay();
-      timerInterval = setInterval(() => {
-        sectionTimeLeft--;
-        updateTimerDisplay();
-        if (sectionTimeLeft <= 60) {
-          timerBadge.classList.add('danger');
-        }
-        if (sectionTimeLeft <= 0) {
-          clearInterval(timerInterval);
-          timerInterval = null;
-          const currentSectionKey = SECTION_ORDER[activeSectionIndex];
-          recordTimeSpent(currentSectionKey, currentIndex);
-          
-          if (timingMode === 'overall') {
-            showToast('Time is up for the entire exam!', 'info');
-            showResult();
-          } else if (timingMode === 'session') {
-            if (hasNextSessionGroup()) {
-              showToast('Time is up for Session I! Moving to Session II.', 'info');
-              moveToNextSessionGroup();
-            } else {
-              showToast('Time is up for the exam!', 'info');
-              showResult();
-            }
-          } else {
-            showToast(`Time is up for ${SECTION_NAMES[currentSectionKey]}! Moving to next subject.`, 'info');
-            moveToNextSection();
-          }
-        }
-      }, 1000);
-    }
-
-    function updateTimerDisplay() {
-      const mins = Math.floor(sectionTimeLeft / 60).toString().padStart(2, '0');
-      const secs = (sectionTimeLeft % 60).toString().padStart(2, '0');
-      const currentSectionKey = SECTION_ORDER[activeSectionIndex];
-      if (timingMode === 'overall') {
-        timerDisplay.textContent = `[Overall] ${mins}:${secs}`;
-      } else if (timingMode === 'session') {
-        const sessions = getActiveExamSessions();
-        const curSess = sessions[getSessionIndexForSection(currentSectionKey)];
-        timerDisplay.textContent = `[${curSess ? curSess.name : 'Session'}] ${mins}:${secs}`;
-      } else {
-        timerDisplay.textContent = `[${SECTION_NAMES[currentSectionKey]}] ${mins}:${secs}`;
-      }
-    }
-
-    function moveToNextSection() {
-      if (timingMode === 'sectional') {
-        const doneSection = SECTION_ORDER[activeSectionIndex];
-        if (doneSection) completedSections.add(doneSection);
-      }
-
-      if (activeSectionIndex < SECTION_ORDER.length - 1) {
-        activeSectionIndex++;
-        currentIndex = 0;
-        startSectionQuiz();
-      } else {
-        clearInterval(timerInterval);
-        timerInterval = null;
+        showToast('Time is up for the entire exam!', 'info');
         showResult();
-      }
-    }
-
-    // ── Load Question ────────────────────────────────────
-    function loadQuestion() {
-      const currentSectionKey = SECTION_ORDER[activeSectionIndex];
-      const state = quizState[currentSectionKey][currentIndex];
-      if (state.status === 'not-visited') {
-        state.status = 'skipped';
-      }
-      
-      answered = (state.status === 'answered');
-      selectedOption = state.selectedIdx;
-
-      const q = questions[currentIndex];
-      const structCfg = getExamStructureConfig(selectedCategory, selectedSubCategory, selectedTestMeta);
-
-      let applyLang = selectedMockTestLanguage === 'en_hi' ? 'en' : selectedMockTestLanguage;
-      if (q.section === 'hindi') applyLang = 'hi';
-      if (q.section === 'english') applyLang = 'en';
-
-      // Fallback chain: selected lang → English → Hindi → others (prevents blank questions)
-      const rawQuestionLangText = typeof q.question === 'object'
-        ? (q.question[applyLang] || q.question['en'] || q.question['hi'] || q.question['as'] || q.question['bn'] || q.question['brx'] || '')
-        : (q.question || '');
-
-      const explicitPassage = (q.passage && typeof q.passage === 'object')
-        ? (q.passage[applyLang] || q.passage['en'] || q.passage['hi'] || '')
-        : '';
-
-      let passageStr = explicitPassage ? String(explicitPassage).trim() : '';
-      let mainQStr = rawQuestionLangText;
-
-      if (!passageStr) {
-        const splitRes = splitBankingPassageAndQuestion(rawQuestionLangText);
-        passageStr = splitRes.passage;
-        mainQStr = splitRes.question;
-      }
-
-      if (structCfg.multiStatementFormat) {
-        mainQStr = formatMultiStatementQuestion(mainQStr);
-      }
-
-      const splitBody = document.getElementById('cbt-split-body');
-      const passagePane = document.getElementById('question-passage-pane');
-      const passageTextEl = document.getElementById('question-passage-text');
-      const passageImgEl = document.getElementById('question-passage-image');
-      const qImgUrl = q.imageUrl ? String(q.imageUrl).trim() : '';
-      const hasSplit = Boolean(passageStr || (qImgUrl && mainQStr.length > 0 && /chart|table|graph|diagram|data|study|given|निम्नलिखित|तालिका|ग्राफ/i.test(mainQStr)));
-
-      if (splitBody) splitBody.classList.toggle('has-passage-split', hasSplit);
-      if (passagePane) passagePane.classList.toggle('hidden', !hasSplit);
-      if (passageTextEl) passageTextEl.innerHTML = formatMathText(passageStr);
-      if (passageImgEl) {
-        if (hasSplit && qImgUrl) {
-          passageImgEl.src = qImgUrl;
-          passageImgEl.classList.add('visible');
-        } else {
-          passageImgEl.classList.remove('visible');
-          passageImgEl.src = '';
-        }
-      }
-
-      const qNumPrefix = `Q. ${currentIndex + 1}`;
-      const strippedMainQ = String(mainQStr || '').replace(/^\s*Q\.?\s*\d+\s*[:.)-]?\s*/i, '');
-      const finalMainQ = strippedMainQ ? `${qNumPrefix} ${strippedMainQ}` : qNumPrefix;
-      questionText.innerHTML = formatMathText(finalMainQ);
-
-      const bilingualEl = document.getElementById('question-bilingual-text');
-      const showBilingual = (selectedMockTestLanguage === 'en_hi' && q.section !== 'english' && q.section !== 'hindi' && q.question && q.question['hi'] && q.question['hi'].trim() !== '');
-      if (bilingualEl) {
-        if (showBilingual) {
-          const hiSplit = !explicitPassage ? splitBankingPassageAndQuestion(q.question['hi']) : { passage: '', question: q.question['hi'] };
-          let hiOut = hiSplit.question || q.question['hi'];
-          if (structCfg.multiStatementFormat) hiOut = formatMultiStatementQuestion(hiOut);
-          bilingualEl.innerHTML = formatMathText(hiOut);
-          bilingualEl.classList.remove('hidden');
-        } else {
-          bilingualEl.innerHTML = '';
-          bilingualEl.classList.add('hidden');
-        }
-      }
-
-      // Show/hide question image (when not moved into left passage pane)
-      if (questionImage) {
-        if (qImgUrl && !(hasSplit && passageImgEl)) {
-          questionImage.src = qImgUrl;
-          questionImage.classList.add('visible');
-        } else {
-          questionImage.classList.remove('visible');
-          questionImage.src = '';
-        }
-      }
-
-      optionsList.innerHTML = '';
-      optionsList.classList.toggle('has-five-options', q.options.length === 5);
-      const keys = OPTION_LABELS;
-      const optionKeys = OPTION_KEYS;
-
-      q.options.forEach((opt, i) => {
-        const btn = document.createElement('button');
-        btn.className = 'option-btn';
-        
-        const optImgUrl = (q.optionImages && q.optionImages[i]) ? String(q.optionImages[i]).trim() : '';
-        if (optImgUrl) {
-          btn.classList.add('has-image');
-          btn.innerHTML = `<span class="key">${keys[i]}</span><img class="option-image" src="${optImgUrl}" loading="lazy" decoding="async" alt="Option ${keys[i]}" />`;
-        } else {
-          const optPrimary = typeof opt === 'object' ? (opt[applyLang] || opt['en'] || opt['hi'] || opt['as'] || opt['bn'] || opt['brx'] || '') : (opt || '');
-          let optHtml = formatMathText(optPrimary);
-          if (selectedMockTestLanguage === 'en_hi' && q.section !== 'english' && q.section !== 'hindi' && typeof opt === 'object') {
-            const optEn = String(opt['en'] || '').trim();
-            const optHi = String(opt['hi'] || '').trim();
-            if (optEn && optHi && optHi !== optEn) {
-              optHtml = `${formatMathText(optEn)}/${formatMathText(optHi)}`;
-            } else {
-              optHtml = formatMathText(optEn || optHi || optPrimary);
-            }
-          }
-          btn.innerHTML = `<span class="key">${keys[i]}</span><span class="opt-text">${optHtml}</span>`;
-        }
-        
-        if (answered && i === selectedOption) {
-          btn.classList.add('selected');
-        }
-        btn.addEventListener('click', () => selectOption(i, btn));
-        optionsList.appendChild(btn);
-      });
-
-      const prevBtn = document.getElementById('prev-question-btn');
-      if (prevBtn) {
-        const canCrossBack =
-          timingMode === 'overall' ||
-          (timingMode === 'session' && activeSectionIndex > SECTION_ORDER.indexOf((getActiveExamSessions()[getSessionIndexForSection(currentSectionKey)] || {}).sections?.[0] || currentSectionKey));
-        prevBtn.style.display = 'inline-flex';
-        prevBtn.disabled = (currentIndex === 0 && !canCrossBack);
-      }
-      
-      syncClearButtonState();
-
-      updateNextButtonText();
-
-      questionText.classList.remove('slide-in');
-      optionsList.classList.remove('slide-in');
-      void questionText.offsetWidth; 
-      questionText.classList.add('slide-in');
-      optionsList.classList.add('slide-in');
-
-      // Record start time for time-per-question tracking & live stopwatch
-      questionStartTime = Date.now();
-      startQuestionLiveTimer(currentSectionKey, currentIndex);
-
-      ensureMathJax().then(() => {
-        if (window.MathJax && window.MathJax.typesetPromise) {
-          window.MathJax.typesetPromise().catch(err => console.warn('MathJax typeset failed:', err));
-        }
-      });
-    }
-
-    // ── Update Submit/Next Button Text ────────────────────
-    function updateNextButtonText() {
-      const isLastQuestion = (currentIndex === questions.length - 1);
-      const isLastSection = (activeSectionIndex === SECTION_ORDER.length - 1);
-      if (!isLastQuestion) {
-        nextBtn.textContent = 'Save & Next';
       } else if (timingMode === 'session') {
-        nextBtn.textContent = (!isLastSection && hasNextSessionGroup()) ? 'Save & Next' : (hasNextSessionGroup() ? 'Submit Session' : 'Submit Test');
+        if (hasNextSessionGroup()) {
+          showToast('Time is up for Session I! Moving to Session II.', 'info');
+          moveToNextSessionGroup();
+        } else {
+          showToast('Time is up for the exam!', 'info');
+          showResult();
+        }
       } else {
-        nextBtn.textContent = isLastSection ? 'Submit Test' : 'Save & Next';
+        showToast(`Time is up for ${SECTION_NAMES[currentSectionKey]}! Moving to next subject.`, 'info');
+        moveToNextSection();
       }
     }
+  }, 1000);
+}
 
-    // ── Select Option ────────────────────────────────────
-    function selectOption(index, btn) {
-      answered = true;
-      selectedOption = index;
+function updateTimerDisplay() {
+  const mins = Math.floor(sectionTimeLeft / 60).toString().padStart(2, '0');
+  const secs = (sectionTimeLeft % 60).toString().padStart(2, '0');
+  const currentSectionKey = SECTION_ORDER[activeSectionIndex];
+  if (timingMode === 'overall') {
+    timerDisplay.textContent = `[Overall] ${mins}:${secs}`;
+  } else if (timingMode === 'session') {
+    const sessions = getActiveExamSessions();
+    const curSess = sessions[getSessionIndexForSection(currentSectionKey)];
+    timerDisplay.textContent = `[${curSess ? curSess.name : 'Session'}] ${mins}:${secs}`;
+  } else {
+    timerDisplay.textContent = `[${SECTION_NAMES[currentSectionKey]}] ${mins}:${secs}`;
+  }
+}
 
-      const q = questions[currentIndex];
-      const allBtns = optionsList.querySelectorAll('.option-btn');
-      
-      allBtns.forEach(b => b.classList.remove('selected'));
+function moveToNextSection() {
+  if (timingMode === 'sectional') {
+    const doneSection = SECTION_ORDER[activeSectionIndex];
+    if (doneSection) completedSections.add(doneSection);
+  }
+
+  if (activeSectionIndex < SECTION_ORDER.length - 1) {
+    activeSectionIndex++;
+    currentIndex = 0;
+    startSectionQuiz();
+  } else {
+    clearInterval(timerInterval);
+    timerInterval = null;
+    showResult();
+  }
+}
+
+// ── Load Question ────────────────────────────────────
+function loadQuestion() {
+  const currentSectionKey = SECTION_ORDER[activeSectionIndex];
+  const state = quizState[currentSectionKey][currentIndex];
+  if (state.status === 'not-visited') {
+    state.status = 'skipped';
+  }
+
+  answered = (state.status === 'answered');
+  selectedOption = state.selectedIdx;
+
+  const q = questions[currentIndex];
+  const structCfg = getExamStructureConfig(selectedCategory, selectedSubCategory, selectedTestMeta);
+
+  let applyLang = selectedMockTestLanguage === 'en_hi' ? 'en' : selectedMockTestLanguage;
+  if (q.section === 'hindi') applyLang = 'hi';
+  if (q.section === 'english') applyLang = 'en';
+
+  // Fallback chain: selected lang → English → Hindi → others (prevents blank questions)
+  const rawQuestionLangText = typeof q.question === 'object'
+    ? (q.question[applyLang] || q.question['en'] || q.question['hi'] || q.question['as'] || q.question['bn'] || q.question['brx'] || '')
+    : (q.question || '');
+
+  const explicitPassage = (q.passage && typeof q.passage === 'object')
+    ? (q.passage[applyLang] || q.passage['en'] || q.passage['hi'] || '')
+    : '';
+
+  let passageStr = explicitPassage ? String(explicitPassage).trim() : '';
+  let mainQStr = rawQuestionLangText;
+
+  if (!passageStr) {
+    const splitRes = splitBankingPassageAndQuestion(rawQuestionLangText);
+    passageStr = splitRes.passage;
+    mainQStr = splitRes.question;
+  }
+
+  if (structCfg.multiStatementFormat) {
+    mainQStr = formatMultiStatementQuestion(mainQStr);
+  }
+
+  const splitBody = document.getElementById('cbt-split-body');
+  const passagePane = document.getElementById('question-passage-pane');
+  const passageTextEl = document.getElementById('question-passage-text');
+  const passageImgEl = document.getElementById('question-passage-image');
+  const qImgUrl = q.imageUrl ? String(q.imageUrl).trim() : '';
+  const hasSplit = Boolean(passageStr || (qImgUrl && mainQStr.length > 0 && /chart|table|graph|diagram|data|study|given|निम्नलिखित|तालिका|ग्राफ/i.test(mainQStr)));
+
+  if (splitBody) splitBody.classList.toggle('has-passage-split', hasSplit);
+  if (passagePane) passagePane.classList.toggle('hidden', !hasSplit);
+  if (passageTextEl) passageTextEl.innerHTML = formatMathText(passageStr);
+  if (passageImgEl) {
+    if (hasSplit && qImgUrl) {
+      passageImgEl.src = qImgUrl;
+      passageImgEl.classList.add('visible');
+    } else {
+      passageImgEl.classList.remove('visible');
+      passageImgEl.src = '';
+    }
+  }
+
+  const qNumPrefix = `Q.${currentIndex + 1}`;
+  const strippedMainQ = String(mainQStr || '').replace(/^\s*Q\.?\s*\d+\s*[:.)-]?\s*/i, '');
+  const finalMainQ = strippedMainQ ? `${qNumPrefix} ${strippedMainQ}` : qNumPrefix;
+  questionText.innerHTML = formatMathText(finalMainQ);
+
+  const bilingualEl = document.getElementById('question-bilingual-text');
+  const showBilingual = (selectedMockTestLanguage === 'en_hi' && q.section !== 'english' && q.section !== 'hindi' && q.question && q.question['hi'] && q.question['hi'].trim() !== '');
+  if (bilingualEl) {
+    if (showBilingual) {
+      const hiSplit = !explicitPassage ? splitBankingPassageAndQuestion(q.question['hi']) : { passage: '', question: q.question['hi'] };
+      let hiOut = hiSplit.question || q.question['hi'];
+      if (structCfg.multiStatementFormat) hiOut = formatMultiStatementQuestion(hiOut);
+      bilingualEl.innerHTML = formatMathText(hiOut);
+      bilingualEl.classList.remove('hidden');
+    } else {
+      bilingualEl.innerHTML = '';
+      bilingualEl.classList.add('hidden');
+    }
+  }
+
+  // Show/hide question image (when not moved into left passage pane)
+  if (questionImage) {
+    if (qImgUrl && !(hasSplit && passageImgEl)) {
+      questionImage.src = qImgUrl;
+      questionImage.classList.add('visible');
+    } else {
+      questionImage.classList.remove('visible');
+      questionImage.src = '';
+    }
+  }
+
+  optionsList.innerHTML = '';
+  optionsList.classList.toggle('has-five-options', q.options.length === 5);
+  const keys = OPTION_LABELS;
+  const optionKeys = OPTION_KEYS;
+
+  q.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+
+    const optImgUrl = (q.optionImages && q.optionImages[i]) ? String(q.optionImages[i]).trim() : '';
+    if (optImgUrl) {
+      btn.classList.add('has-image');
+      btn.innerHTML = `<span class="key">${keys[i]}</span><img class="option-image" src="${optImgUrl}" loading="lazy" decoding="async" alt="Option ${keys[i]}" />`;
+    } else {
+      const optPrimary = typeof opt === 'object' ? (opt[applyLang] || opt['en'] || opt['hi'] || opt['as'] || opt['bn'] || opt['brx'] || '') : (opt || '');
+      let optHtml = formatMathText(optPrimary);
+      if (selectedMockTestLanguage === 'en_hi' && q.section !== 'english' && q.section !== 'hindi' && typeof opt === 'object') {
+        const optEn = String(opt['en'] || '').trim();
+        const optHi = String(opt['hi'] || '').trim();
+        if (optEn && optHi && optHi !== optEn) {
+          optHtml = `${formatMathText(optEn)}/${formatMathText(optHi)}`;
+        } else {
+          optHtml = formatMathText(optEn || optHi || optPrimary);
+        }
+      }
+      btn.innerHTML = `<span class="key">${keys[i]}</span><span class="opt-text">${optHtml}</span>`;
+    }
+
+    if (answered && i === selectedOption) {
       btn.classList.add('selected');
+    }
+    btn.addEventListener('click', () => selectOption(i, btn));
+    optionsList.appendChild(btn);
+  });
 
-      const optionKeys = OPTION_KEYS;
-      const selectedKey = optionKeys[index];
-      const correctKey = String(q.answer || '').toLowerCase();
-      const isCorrect = (selectedKey === correctKey);
+  const prevBtn = document.getElementById('prev-question-btn');
+  if (prevBtn) {
+    const canCrossBack =
+      timingMode === 'overall' ||
+      (timingMode === 'session' && activeSectionIndex > SECTION_ORDER.indexOf((getActiveExamSessions()[getSessionIndexForSection(currentSectionKey)] || {}).sections?.[0] || currentSectionKey));
+    prevBtn.style.display = 'inline-flex';
+    prevBtn.disabled = (currentIndex === 0 && !canCrossBack);
+  }
 
-      const currentSectionKey = SECTION_ORDER[activeSectionIndex];
-      const prevState = quizState[currentSectionKey][currentIndex];
-      
-      quizState[currentSectionKey][currentIndex] = {
-        ...prevState,
-        status: 'answered',
-        selectedIdx: index,
-        isCorrect: isCorrect
-      };
+  syncClearButtonState();
 
-      // Save progress dynamically
-      sessionStorage.setItem('current_answers', JSON.stringify(quizState));
+  updateNextButtonText();
 
-      syncClearButtonState();
+  questionText.classList.remove('slide-in');
+  optionsList.classList.remove('slide-in');
+  void questionText.offsetWidth;
+  questionText.classList.add('slide-in');
+  optionsList.classList.add('slide-in');
 
-      renderPalette();
-      updateNextButtonText();
+  // Record start time for time-per-question tracking & live stopwatch
+  questionStartTime = Date.now();
+  startQuestionLiveTimer(currentSectionKey, currentIndex);
+
+  ensureMathJax().then(() => {
+    if (window.MathJax && window.MathJax.typesetPromise) {
+      window.MathJax.typesetPromise().catch(err => console.warn('MathJax typeset failed:', err));
+    }
+  });
+}
+
+// ── Update Submit/Next Button Text ────────────────────
+function updateNextButtonText() {
+  const isLastQuestion = (currentIndex === questions.length - 1);
+  const isLastSection = (activeSectionIndex === SECTION_ORDER.length - 1);
+  if (!isLastQuestion) {
+    nextBtn.textContent = 'Save & Next';
+  } else if (timingMode === 'session') {
+    nextBtn.textContent = (!isLastSection && hasNextSessionGroup()) ? 'Save & Next' : (hasNextSessionGroup() ? 'Submit Session' : 'Submit Test');
+  } else {
+    nextBtn.textContent = isLastSection ? 'Submit Test' : 'Save & Next';
+  }
+}
+
+// ── Select Option ────────────────────────────────────
+function selectOption(index, btn) {
+  answered = true;
+  selectedOption = index;
+
+  const q = questions[currentIndex];
+  const allBtns = optionsList.querySelectorAll('.option-btn');
+
+  allBtns.forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+
+  const optionKeys = OPTION_KEYS;
+  const selectedKey = optionKeys[index];
+  const correctKey = String(q.answer || '').toLowerCase();
+  const isCorrect = (selectedKey === correctKey);
+
+  const currentSectionKey = SECTION_ORDER[activeSectionIndex];
+  const prevState = quizState[currentSectionKey][currentIndex];
+
+  quizState[currentSectionKey][currentIndex] = {
+    ...prevState,
+    status: 'answered',
+    selectedIdx: index,
+    isCorrect: isCorrect
+  };
+
+  // Save progress dynamically
+  sessionStorage.setItem('current_answers', JSON.stringify(quizState));
+
+  syncClearButtonState();
+
+  renderPalette();
+  updateNextButtonText();
+}
+
+// ── Review Button Click ──────────────────────────────
+function handleReviewClick() {
+  const currentSectionKey = SECTION_ORDER[activeSectionIndex];
+  const state = quizState[currentSectionKey][currentIndex];
+
+  // Accumulate time spent on this question
+  recordTimeSpent(currentSectionKey, currentIndex);
+
+  quizState[currentSectionKey][currentIndex].isReviewed = true;
+
+  if (state.status === 'not-visited') {
+    quizState[currentSectionKey][currentIndex].status = 'skipped';
+  }
+
+  if (currentIndex < questions.length - 1) {
+    currentIndex++;
+    loadQuestion();
+    renderPalette();
+  } else {
+    renderPalette();
+    updateNextButtonText();
+    handleSectionBoundaryAdvance();
+  }
+}
+
+// ── Skip or Next Click Trigger ────────────────────────
+function handleNextClick() {
+  const currentSectionKey = SECTION_ORDER[activeSectionIndex];
+  const state = quizState[currentSectionKey][currentIndex];
+
+  // Accumulate time spent on this question
+  recordTimeSpent(currentSectionKey, currentIndex);
+
+  quizState[currentSectionKey][currentIndex].isReviewed = false; // Clear review on normal next
+
+  if (state.status === 'not-visited') {
+    quizState[currentSectionKey][currentIndex].status = 'skipped';
+  }
+
+  if (currentIndex < questions.length - 1) {
+    currentIndex++;
+    loadQuestion();
+    renderPalette();
+  } else {
+    renderPalette();
+    updateNextButtonText();
+    handleSectionBoundaryAdvance();
+  }
+}
+
+// ── Question Palette Render & Live Counts ──────────────
+function renderPalette() {
+  if (!paletteGrid) return;
+  paletteGrid.innerHTML = '';
+
+  const currentSectionKey = SECTION_ORDER[activeSectionIndex];
+  const currentSectionState = quizState[currentSectionKey] || [];
+
+  let cntAnswered = 0;
+  let cntSkipped = 0;
+  let cntNotVisited = 0;
+  let cntReview = 0;
+  let cntReviewAnswered = 0;
+
+  currentSectionState.forEach((state, i) => {
+    if (state.isReviewed) {
+      if (state.status === 'answered') cntReviewAnswered++;
+      else cntReview++;
+    } else if (state.status === 'answered') {
+      cntAnswered++;
+    } else if (state.status === 'skipped') {
+      cntSkipped++;
+    } else {
+      cntNotVisited++;
     }
 
-    // ── Review Button Click ──────────────────────────────
-    function handleReviewClick() {
-      const currentSectionKey = SECTION_ORDER[activeSectionIndex];
-      const state = quizState[currentSectionKey][currentIndex];
-      
-      // Accumulate time spent on this question
-      recordTimeSpent(currentSectionKey, currentIndex);
+    const btn = document.createElement('button');
+    btn.className = 'palette-btn';
+    btn.textContent = i + 1;
 
-      quizState[currentSectionKey][currentIndex].isReviewed = true;
-      
-      if (state.status === 'not-visited') {
-        quizState[currentSectionKey][currentIndex].status = 'skipped';
-      }
-
-      if (currentIndex < questions.length - 1) {
-        currentIndex++;
-        loadQuestion();
-        renderPalette();
+    if (i === currentIndex) {
+      btn.classList.add('active');
+    }
+    if (state.isReviewed) {
+      if (state.status === 'answered') {
+        btn.classList.add('review-answered');
       } else {
-        renderPalette();
-        updateNextButtonText();
-        handleSectionBoundaryAdvance();
+        btn.classList.add('review');
       }
+    } else if (state.status === 'answered') {
+      btn.classList.add('answered');
+    } else if (state.status === 'skipped') {
+      btn.classList.add('skipped');
+    } else {
+      btn.classList.add('not-visited');
     }
 
-    // ── Skip or Next Click Trigger ────────────────────────
-    function handleNextClick() {
-      const currentSectionKey = SECTION_ORDER[activeSectionIndex];
-      const state = quizState[currentSectionKey][currentIndex];
-      
-      // Accumulate time spent on this question
-      recordTimeSpent(currentSectionKey, currentIndex);
+    btn.addEventListener('click', () => jumpToQuestion(i));
+    paletteGrid.appendChild(btn);
+  });
 
-      quizState[currentSectionKey][currentIndex].isReviewed = false; // Clear review on normal next
-      
-      if (state.status === 'not-visited') {
-        quizState[currentSectionKey][currentIndex].status = 'skipped';
-      }
+  const setCount = (id, val) => {
+    const el = document.getElementById(id);
+    if (el) el.textContent = val;
+  };
+  setCount('cnt-answered', cntAnswered);
+  setCount('cnt-skipped', cntSkipped);
+  setCount('cnt-not-visited', cntNotVisited);
+  setCount('cnt-review', cntReview);
+  setCount('cnt-review-answered', cntReviewAnswered);
+}
 
-      if (currentIndex < questions.length - 1) {
-        currentIndex++;
-        loadQuestion();
-        renderPalette();
-      } else {
-        renderPalette();
-        updateNextButtonText();
-        handleSectionBoundaryAdvance();
-      }
+// ── Jump to Question Palette Navigation ──────────────
+function jumpToQuestion(index) {
+  // Auto-hide the quiz slider/sidebar on mobile when a question number is clicked
+  const sidebar = document.querySelector('.quiz-sidebar');
+  if (sidebar) {
+    sidebar.classList.remove('show-mobile');
+  }
+
+  if (index === currentIndex) return;
+
+  const currentSectionKey = SECTION_ORDER[activeSectionIndex];
+
+  // Accumulate time spent on the question we're leaving
+  recordTimeSpent(currentSectionKey, currentIndex);
+
+  const currentState = quizState[currentSectionKey][currentIndex];
+  if (currentState.status === 'not-visited') {
+    quizState[currentSectionKey][currentIndex].status = 'skipped';
+  }
+
+  currentIndex = index;
+  loadQuestion();
+  renderPalette();
+}
+
+// ── Record Time Spent on Current Question ────────────
+function recordTimeSpent(sectionKey, qIndex) {
+  if (questionStartTime > 0) {
+    const elapsed = Math.round((Date.now() - questionStartTime) / 1000);
+    if (timeSpentPerQuestion[sectionKey] && timeSpentPerQuestion[sectionKey][qIndex] !== undefined) {
+      timeSpentPerQuestion[sectionKey][qIndex] += elapsed;
     }
+    questionStartTime = 0;
+  }
+}
 
-    // ── Question Palette Render & Live Counts ──────────────
-    function renderPalette() {
-      if (!paletteGrid) return;
-      paletteGrid.innerHTML = '';
-      
-      const currentSectionKey = SECTION_ORDER[activeSectionIndex];
-      const currentSectionState = quizState[currentSectionKey] || [];
+// ── Show Final Score Breakdown ───────────────────────
+function showResult() {
+  if (timerInterval) {
+    clearInterval(timerInterval);
+    timerInterval = null;
+  }
 
-      let cntAnswered = 0;
-      let cntSkipped = 0;
-      let cntNotVisited = 0;
-      let cntReview = 0;
-      let cntReviewAnswered = 0;
-      
-      currentSectionState.forEach((state, i) => {
-        if (state.isReviewed) {
-          if (state.status === 'answered') cntReviewAnswered++;
-          else cntReview++;
-        } else if (state.status === 'answered') {
-          cntAnswered++;
-        } else if (state.status === 'skipped') {
-          cntSkipped++;
+  // Clear saved progress on finish
+  sessionStorage.removeItem('current_answers');
+  sessionStorage.removeItem('is_reattempting');
+
+  // Record time for the last question being viewed
+  const lastSectionKey = SECTION_ORDER[activeSectionIndex];
+  recordTimeSpent(lastSectionKey, currentIndex);
+
+  exitCbtWorkstationMode();
+  quizScreen.classList.add('hidden');
+  if (instructionsScreen) instructionsScreen.classList.add('hidden');
+  resetErrorReportUI();
+  resultScreen.classList.remove('hidden');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  correctCount = 0;
+  wrongCount = 0;
+  let attemptedCount = 0;
+  score = 0;
+  let totalQuestionsAcrossQuiz = 0;
+  let totalPossible = 0;
+  const sectionBreakdown = {};
+
+  SECTION_ORDER.forEach(secKey => {
+    const sectState = quizState[secKey] || [];
+    const secQuestions = allQuestionsBySection[secKey] || [];
+    totalQuestionsAcrossQuiz += sectState.length;
+    let secCorrect = 0, secWrong = 0, secAttempted = 0;
+    let secScore = 0, secMaxMarks = 0;
+
+    sectState.forEach((state, idx) => {
+      const qObj = secQuestions[idx] || null;
+      const scheme = getMarkingScheme(selectedCategory, selectedSubCategory, secKey, selectedTestMeta, qObj);
+      secMaxMarks += scheme.positive;
+      totalPossible += scheme.positive;
+
+      if (state.status === 'answered') {
+        attemptedCount++;
+        secAttempted++;
+        if (state.isCorrect) {
+          correctCount++;
+          secCorrect++;
+          score += scheme.positive;
+          secScore += scheme.positive;
         } else {
-          cntNotVisited++;
+          wrongCount++;
+          secWrong++;
+          score -= scheme.negative;
+          secScore -= scheme.negative;
         }
-
-        const btn = document.createElement('button');
-        btn.className = 'palette-btn';
-        btn.textContent = i + 1;
-        
-        if (i === currentIndex) {
-          btn.classList.add('active');
-        }
-        if (state.isReviewed) {
-          if (state.status === 'answered') {
-            btn.classList.add('review-answered');
-          } else {
-            btn.classList.add('review');
-          }
-        } else if (state.status === 'answered') {
-          btn.classList.add('answered');
-        } else if (state.status === 'skipped') {
-          btn.classList.add('skipped');
-        } else {
-          btn.classList.add('not-visited');
-        }
-
-        btn.addEventListener('click', () => jumpToQuestion(i));
-        paletteGrid.appendChild(btn);
-      });
-
-      const setCount = (id, val) => {
-        const el = document.getElementById(id);
-        if (el) el.textContent = val;
-      };
-      setCount('cnt-answered', cntAnswered);
-      setCount('cnt-skipped', cntSkipped);
-      setCount('cnt-not-visited', cntNotVisited);
-      setCount('cnt-review', cntReview);
-      setCount('cnt-review-answered', cntReviewAnswered);
-    }
-
-    // ── Jump to Question Palette Navigation ──────────────
-    function jumpToQuestion(index) {
-      // Auto-hide the quiz slider/sidebar on mobile when a question number is clicked
-      const sidebar = document.querySelector('.quiz-sidebar');
-      if (sidebar) {
-        sidebar.classList.remove('show-mobile');
       }
+    });
 
-      if (index === currentIndex) return;
+    sectionBreakdown[secKey] = {
+      total: sectState.length,
+      attempted: secAttempted,
+      correct: secCorrect,
+      wrong: secWrong,
+      totalMarks: parseFloat(secMaxMarks.toFixed(2)),
+      score: parseFloat(secScore.toFixed(2))
+    };
+  });
 
-      const currentSectionKey = SECTION_ORDER[activeSectionIndex];
+  const unanswered = totalQuestionsAcrossQuiz - attemptedCount;
+  if (Math.abs(score) < 1e-6) score = 0;
+  totalPossible = parseFloat(totalPossible.toFixed(2));
 
-      // Accumulate time spent on the question we're leaving
-      recordTimeSpent(currentSectionKey, currentIndex);
+  document.getElementById('res-total').textContent = totalQuestionsAcrossQuiz;
+  document.getElementById('res-attempted').textContent = attemptedCount;
+  document.getElementById('res-unanswered').textContent = unanswered;
+  document.getElementById('res-correct').textContent = correctCount;
+  document.getElementById('res-wrong').textContent = wrongCount;
+  document.getElementById('res-score').textContent = score.toFixed(2);
+  document.getElementById('res-total-marks').textContent = totalPossible.toFixed(2);
+  updateResultAnalyticsUI(totalQuestionsAcrossQuiz, attemptedCount, correctCount, timeSpentPerQuestion);
 
-      const currentState = quizState[currentSectionKey][currentIndex];
-      if (currentState.status === 'not-visited') {
-        quizState[currentSectionKey][currentIndex].status = 'skipped';
-      }
+  if (resultExamBadge) {
+    const catName = categoryNames[selectedCategory] || selectedCategory.toUpperCase();
+    const subName = selectedSubCategory.replace('_', ' ').toUpperCase();
+    resultExamBadge.textContent = `${catName} - ${subName}`;
+  }
 
-      currentIndex = index;
-      loadQuestion();
-      renderPalette();
-    }
+  // Show/hide result logout button based on auth state
+  if (resultLogoutBtn) {
+    resultLogoutBtn.classList.toggle('hidden', !currentUser);
+  }
 
-    // ── Record Time Spent on Current Question ────────────
-    function recordTimeSpent(sectionKey, qIndex) {
-      if (questionStartTime > 0) {
-        const elapsed = Math.round((Date.now() - questionStartTime) / 1000);
-        if (timeSpentPerQuestion[sectionKey] && timeSpentPerQuestion[sectionKey][qIndex] !== undefined) {
-          timeSpentPerQuestion[sectionKey][qIndex] += elapsed;
-        }
-        questionStartTime = 0;
-      }
-    }
+  // Build the result data object
+  const percentage = totalPossible > 0 ? Math.max(0, parseFloat(((score / totalPossible) * 100).toFixed(2))) : 0;
+  const markingSummary = getExamMarkingSummary(selectedCategory, selectedSubCategory, SECTION_ORDER, selectedTestMeta);
+  const resultData = {
+    exam: selectedCategory,
+    subCategory: selectedSubCategory,
+    testId: selectedTestId || '',
+    totalQuestions: totalQuestionsAcrossQuiz,
+    attempted: attemptedCount,
+    correct: correctCount,
+    wrong: wrongCount,
+    score: parseFloat(score.toFixed(2)),
+    totalMarks: totalPossible,
+    markingScheme: markingSummary.combinedText,
+    percentage: percentage,
+    sectionBreakdown: sectionBreakdown,
+    timeSpentPerQuestion: timeSpentPerQuestion,
+    quizState: quizState
+  };
 
-    // ── Show Final Score Breakdown ───────────────────────
-    function showResult() {
-      if (timerInterval) {
-        clearInterval(timerInterval);
-        timerInterval = null;
-      }
-      
-      // Clear saved progress on finish
-      sessionStorage.removeItem('current_answers');
-      sessionStorage.removeItem('is_reattempting');
+  // If logged in → save immediately. If not → show login modal.
+  if (currentUser) {
+    saveResultToFirestore(resultData);
+  } else {
+    showLoginModal(resultData);
+  }
 
-      // Record time for the last question being viewed
-      const lastSectionKey = SECTION_ORDER[activeSectionIndex];
-      recordTimeSpent(lastSectionKey, currentIndex);
+  renderSectionBreakdown(sectionBreakdown);
+  renderSolutionsReview();
+}
 
-      exitCbtWorkstationMode();
-      quizScreen.classList.add('hidden');
-      if (instructionsScreen) instructionsScreen.classList.add('hidden');
-      resetErrorReportUI();
-      resultScreen.classList.remove('hidden');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+// ── Render Section-Wise Marks Breakdown ──────────────
+function renderSectionBreakdown(breakdown) {
+  const container = document.getElementById('section-breakdown');
+  if (!container) return;
+  container.innerHTML = '';
 
-      correctCount = 0;
-      wrongCount = 0;
-      let attemptedCount = 0;
-      score = 0;
-      let totalQuestionsAcrossQuiz = 0;
-      let totalPossible = 0;
-      const sectionBreakdown = {};
+  const heading = document.createElement('h3');
+  heading.textContent = 'Section-Wise Breakdown';
+  container.appendChild(heading);
 
-      SECTION_ORDER.forEach(secKey => {
-        const sectState = quizState[secKey] || [];
-        const secQuestions = allQuestionsBySection[secKey] || [];
-        totalQuestionsAcrossQuiz += sectState.length;
-        let secCorrect = 0, secWrong = 0, secAttempted = 0;
-        let secScore = 0, secMaxMarks = 0;
-        
-        sectState.forEach((state, idx) => {
-          const qObj = secQuestions[idx] || null;
-          const scheme = getMarkingScheme(selectedCategory, selectedSubCategory, secKey, selectedTestMeta, qObj);
-          secMaxMarks += scheme.positive;
-          totalPossible += scheme.positive;
+  const grid = document.createElement('div');
+  grid.className = 'section-breakdown-grid';
 
-          if (state.status === 'answered') {
-            attemptedCount++;
-            secAttempted++;
-            if (state.isCorrect) {
-              correctCount++;
-              secCorrect++;
-              score += scheme.positive;
-              secScore += scheme.positive;
-            } else {
-              wrongCount++;
-              secWrong++;
-              score -= scheme.negative;
-              secScore -= scheme.negative;
-            }
-          }
-        });
+  SECTION_ORDER.forEach(secKey => {
+    const data = breakdown[secKey];
+    if (!data || data.total === 0) return;
 
-        sectionBreakdown[secKey] = {
-          total: sectState.length,
-          attempted: secAttempted,
-          correct: secCorrect,
-          wrong: secWrong,
-          totalMarks: parseFloat(secMaxMarks.toFixed(2)),
-          score: parseFloat(secScore.toFixed(2))
-        };
-      });
-
-      const unanswered = totalQuestionsAcrossQuiz - attemptedCount;
-      if (Math.abs(score) < 1e-6) score = 0;
-      totalPossible = parseFloat(totalPossible.toFixed(2));
-
-      document.getElementById('res-total').textContent = totalQuestionsAcrossQuiz;
-      document.getElementById('res-attempted').textContent = attemptedCount;
-      document.getElementById('res-unanswered').textContent = unanswered;
-      document.getElementById('res-correct').textContent = correctCount;
-      document.getElementById('res-wrong').textContent = wrongCount;
-      document.getElementById('res-score').textContent = score.toFixed(2);
-      document.getElementById('res-total-marks').textContent = totalPossible.toFixed(2);
-      updateResultAnalyticsUI(totalQuestionsAcrossQuiz, attemptedCount, correctCount, timeSpentPerQuestion);
-
-      if (resultExamBadge) {
-        const catName = categoryNames[selectedCategory] || selectedCategory.toUpperCase();
-        const subName = selectedSubCategory.replace('_', ' ').toUpperCase();
-        resultExamBadge.textContent = `${catName} - ${subName}`;
-      }
-
-      // Show/hide result logout button based on auth state
-      if (resultLogoutBtn) {
-        resultLogoutBtn.classList.toggle('hidden', !currentUser);
-      }
-
-      // Build the result data object
-      const percentage = totalPossible > 0 ? Math.max(0, parseFloat(((score / totalPossible) * 100).toFixed(2))) : 0;
-      const markingSummary = getExamMarkingSummary(selectedCategory, selectedSubCategory, SECTION_ORDER, selectedTestMeta);
-      const resultData = {
-        exam: selectedCategory,
-        subCategory: selectedSubCategory,
-        testId: selectedTestId || '',
-        totalQuestions: totalQuestionsAcrossQuiz,
-        attempted: attemptedCount,
-        correct: correctCount,
-        wrong: wrongCount,
-        score: parseFloat(score.toFixed(2)),
-        totalMarks: totalPossible,
-        markingScheme: markingSummary.combinedText,
-        percentage: percentage,
-        sectionBreakdown: sectionBreakdown,
-        timeSpentPerQuestion: timeSpentPerQuestion,
-        quizState: quizState
-      };
-
-      // If logged in → save immediately. If not → show login modal.
-      if (currentUser) {
-        saveResultToFirestore(resultData);
-      } else {
-        showLoginModal(resultData);
-      }
-
-      renderSectionBreakdown(sectionBreakdown);
-      renderSolutionsReview();
-    }
-
-    // ── Render Section-Wise Marks Breakdown ──────────────
-    function renderSectionBreakdown(breakdown) {
-      const container = document.getElementById('section-breakdown');
-      if (!container) return;
-      container.innerHTML = '';
-
-      const heading = document.createElement('h3');
-      heading.textContent = 'Section-Wise Breakdown';
-      container.appendChild(heading);
-
-      const grid = document.createElement('div');
-      grid.className = 'section-breakdown-grid';
-
-      SECTION_ORDER.forEach(secKey => {
-        const data = breakdown[secKey];
-        if (!data || data.total === 0) return;
-
-        const item = document.createElement('div');
-        item.className = 'section-break-item';
-        item.innerHTML = `
+    const item = document.createElement('div');
+    item.className = 'section-break-item';
+    item.innerHTML = `
           <div class="sb-name">${SECTION_NAMES[secKey] || secKey}</div>
           <div class="sb-score">${data.score}</div>
           <div class="sb-correct">(${data.correct} Correct)</div>
         `;
-        grid.appendChild(item);
-      });
+    grid.appendChild(item);
+  });
 
-      container.appendChild(grid);
+  container.appendChild(grid);
+}
+
+// ── Format Explanation Text ────────────────────────────
+function formatExplanation(text) {
+  if (!text) return '';
+
+  // Tokenize math blocks AND inline markdown images (![alt](url)) so regexes don't alter URLs
+  const tokenRegex = /(!\[[^\]]*\]\([^)]+\)|\$\$[\s\S]*?\$\$|\$[\s\S]*?\$|\\\[[\s\S]*?\\\]|\\\([\s\S]*?\\\))/g;
+  const tokens = text.split(tokenRegex);
+
+  for (let i = 0; i < tokens.length; i++) {
+    // Odd indices are protected blocks (math or markdown images)
+    if (i % 2 === 1) {
+      const mdImgMatch = tokens[i].match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
+      if (mdImgMatch) {
+        const safeAlt = mdImgMatch[1].replace(/"/g, '&quot;');
+        const safeUrl = mdImgMatch[2].trim();
+        tokens[i] = `<img class="explanation-image" src="${safeUrl}" loading="lazy" decoding="async" alt="${safeAlt || 'Explanation illustration'}" />`;
+      }
+      continue;
+    }
+    if (i % 2 === 0) {
+      let textPart = tokens[i];
+
+      // Add line breaks before keywords
+      textPart = textPart.replace(/\b(Given:|Formula:|Solution:|Therefore:|Ans:|Answer:)/gi, '\n**$1** ');
+
+      // Style "Step N:" with reduced margins and no extra newlines
+      textPart = textPart.replace(/(Step\s+\d+[:.']?)/gi, '<div style="margin-top: 8px; margin-bottom: 4px; font-weight: 700; color: var(--green); letter-spacing: 0.03em;">$1</div>');
+
+      // Add line breaks after full stops (sentences)
+      textPart = textPart.replace(/\.\s+/g, '.\n');
+
+      // Keep existing fraction and exponent replacements
+      textPart = textPart.replace(/(\d+(?:\.\d+)?)\^(\d+(?:\.\d+)?)/g, '$1<sup>$2</sup>')
+        .replace(/(\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)/g, '<span style="display: inline-flex; flex-direction: column; align-items: center; justify-content: center; vertical-align: middle; font-size: 0.85em; line-height: 1.1; margin: 0 4px;"><span style="border-bottom: 1.5px solid currentColor; width: 100%; text-align: center; padding-bottom: 1px;">$1</span><span style="padding-top: 1px;">$2</span></span>');
+
+      tokens[i] = textPart;
+    }
+  }
+
+  let formattedText = tokens.join('');
+
+  return formattedText.split('\n').map(line => {
+    const trimmed = line.trim();
+    // Replace **keyword** with styled span if needed, but simple bold is fine too
+    let processedLine = line.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
+    if (trimmed.startsWith('*')) {
+      const content = trimmed.replace(/^\*+\s*/, '');
+      return `<div class="expl-bullet">${processedLine.replace(/^\*+\s*/, '')}</div>`;
+    }
+    return processedLine;
+  }).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+function getExplanationContent(q, applyLang) {
+  const text = typeof q.explanation === 'object'
+    ? (q.explanation[applyLang] || q.explanation['en'] || q.explanation['hi'] || q.explanation['as'] || q.explanation['bn'] || q.explanation['brx'] || '')
+    : (q.explanation || '');
+  const langImg = q.explanationImages
+    ? (q.explanationImages[applyLang] || q.explanationImages['en'] || q.explanationImages['hi'] || '')
+    : '';
+  const imgUrl = (langImg || q.explanationImageUrl || '').trim();
+  const bodyParts = [];
+  if (text && String(text).trim()) bodyParts.push(formatExplanation(text));
+  if (imgUrl) {
+    bodyParts.push(`<img class="explanation-image" src="${imgUrl}" loading="lazy" decoding="async" alt="Explanation illustration" />`);
+  }
+  return {
+    hasContent: bodyParts.length > 0,
+    html: bodyParts.join('')
+  };
+}
+
+function syncQuizAndResultLanguageDropdowns(category) {
+  const availableLangs = new Set(['en']);
+  Object.values(allQuestionsBySection).forEach(questionsArr => {
+    questionsArr.forEach(q => {
+      if (typeof q.question === 'object') {
+        if (q.question['hi'] && q.question['hi'].trim() !== '') availableLangs.add('hi');
+        if (q.question['as'] && q.question['as'].trim() !== '') availableLangs.add('as');
+        if (q.question['bn'] && q.question['bn'].trim() !== '') availableLangs.add('bn');
+        if (q.question['brx'] && q.question['brx'].trim() !== '') availableLangs.add('brx');
+      }
+    });
+  });
+
+  const showRegional = REGIONAL_LANG_ALLOWED_EXAMS.includes(category);
+  const showBodo = BODO_ALLOWED_EXAMS.includes(category);
+  const hideHindi = (category === 'assam_police');
+
+  const targets = [
+    {
+      id: 'inst-lang-select',
+      hi: 'inst-hindi-option',
+      as: 'inst-assamese-option',
+      bn: 'inst-bengali-option',
+      brx: 'inst-bodo-option'
+    },
+    {
+      id: 'live-lang-toggle',
+      hi: 'live-hindi-option',
+      as: 'live-assamese-option',
+      bn: 'live-bengali-option',
+      brx: 'live-bodo-option'
+    },
+    {
+      id: 'result-lang-toggle',
+      hi: 'result-hindi-option',
+      as: 'result-assamese-option',
+      bn: 'result-bengali-option',
+      brx: 'result-bodo-option'
+    }
+  ];
+
+  targets.forEach(t => {
+    const hiOpt = document.getElementById(t.hi);
+    const asOpt = document.getElementById(t.as);
+    const bnOpt = document.getElementById(t.bn);
+    const brxOpt = document.getElementById(t.brx);
+
+    if (asOpt) asOpt.style.display = (showRegional && availableLangs.has('as')) ? '' : 'none';
+    if (bnOpt) bnOpt.style.display = (showRegional && availableLangs.has('bn')) ? '' : 'none';
+    if (brxOpt) brxOpt.style.display = (showBodo && availableLangs.has('brx')) ? '' : 'none';
+    if (hiOpt) hiOpt.style.display = (!hideHindi && availableLangs.has('hi')) ? '' : 'none';
+
+    if (t.id === 'live-lang-toggle') {
+      const biOpt = document.getElementById('live-bilingual-option');
+      if (biOpt) biOpt.style.display = (!hideHindi && availableLangs.has('hi')) ? '' : 'none';
     }
 
-    // ── Format Explanation Text ────────────────────────────
-    function formatExplanation(text) {
-      if (!text) return '';
-      
-      // Tokenize math blocks AND inline markdown images (![alt](url)) so regexes don't alter URLs
-      const tokenRegex = /(!\[[^\]]*\]\([^)]+\)|\$\$[\s\S]*?\$\$|\$[\s\S]*?\$|\\\[[\s\S]*?\\\]|\\\([\s\S]*?\\\))/g;
-      const tokens = text.split(tokenRegex);
-
-      for (let i = 0; i < tokens.length; i++) {
-        // Odd indices are protected blocks (math or markdown images)
-        if (i % 2 === 1) {
-          const mdImgMatch = tokens[i].match(/^!\[([^\]]*)\]\(([^)]+)\)$/);
-          if (mdImgMatch) {
-            const safeAlt = mdImgMatch[1].replace(/"/g, '&quot;');
-            const safeUrl = mdImgMatch[2].trim();
-            tokens[i] = `<img class="explanation-image" src="${safeUrl}" loading="lazy" decoding="async" alt="${safeAlt || 'Explanation illustration'}" />`;
-          }
-          continue;
-        }
-        if (i % 2 === 0) {
-          let textPart = tokens[i];
-          
-          // Add line breaks before keywords
-          textPart = textPart.replace(/\b(Given:|Formula:|Solution:|Therefore:|Ans:|Answer:)/gi, '\n**$1** ');
-          
-          // Style "Step N:" with reduced margins and no extra newlines
-          textPart = textPart.replace(/(Step\s+\d+[:.']?)/gi, '<div style="margin-top: 8px; margin-bottom: 4px; font-weight: 700; color: var(--green); letter-spacing: 0.03em;">$1</div>');
-          
-          // Add line breaks after full stops (sentences)
-          textPart = textPart.replace(/\.\s+/g, '.\n');
-          
-          // Keep existing fraction and exponent replacements
-          textPart = textPart.replace(/(\d+(?:\.\d+)?)\^(\d+(?:\.\d+)?)/g, '$1<sup>$2</sup>')
-                             .replace(/(\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)/g, '<span style="display: inline-flex; flex-direction: column; align-items: center; justify-content: center; vertical-align: middle; font-size: 0.85em; line-height: 1.1; margin: 0 4px;"><span style="border-bottom: 1.5px solid currentColor; width: 100%; text-align: center; padding-bottom: 1px;">$1</span><span style="padding-top: 1px;">$2</span></span>');
-
-          tokens[i] = textPart;
-        }
+    const toggle = document.getElementById(t.id);
+    if (toggle) {
+      toggle.disabled = false;
+      toggle.title = '';
+      const selectedOpt = toggle.querySelector(`option[value="${selectedMockTestLanguage}"]`);
+      if (!selectedOpt || selectedOpt.style.display === 'none') {
+        selectedMockTestLanguage = 'en';
       }
-      
-      let formattedText = tokens.join('');
+      toggle.value = selectedMockTestLanguage;
+    }
+  });
+}
 
-      return formattedText.split('\n').map(line => {
-        const trimmed = line.trim();
-        // Replace **keyword** with styled span if needed, but simple bold is fine too
-        let processedLine = line.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
-        if (trimmed.startsWith('*')) {
-          const content = trimmed.replace(/^\*+\s*/, '');
-          return `<div class="expl-bullet">${processedLine.replace(/^\*+\s*/, '')}</div>`;
-        }
-        return processedLine;
-      }).join('\n').replace(/\n{3,}/g, '\n\n').trim();
+function closeResultPalette() {
+  const panel = document.getElementById('result-palette-panel');
+  const btn = document.getElementById('result-palette-toggle-btn');
+  if (panel) panel.classList.add('hidden');
+  if (btn) {
+    btn.classList.remove('active');
+    btn.setAttribute('aria-expanded', 'false');
+  }
+}
+
+function toggleResultPalette() {
+  const panel = document.getElementById('result-palette-panel');
+  const btn = document.getElementById('result-palette-toggle-btn');
+  if (!panel) return;
+  const willOpen = panel.classList.contains('hidden');
+  panel.classList.toggle('hidden', !willOpen);
+  if (btn) {
+    btn.classList.toggle('active', willOpen);
+    btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+  }
+  if (willOpen) {
+    const activeTab = document.querySelector('#solutions-review-body .review-tab-btn.active');
+    const activeSec = activeTab ? activeTab.dataset.sec : SECTION_ORDER.find(s => (allQuestionsBySection[s] || []).length > 0);
+    if (activeSec) renderResultPalette(activeSec);
+  }
+}
+
+function renderResultPalette(secKey) {
+  const grid = document.getElementById('result-palette-grid');
+  const titleEl = document.getElementById('result-palette-title');
+  if (!grid || !secKey) return;
+
+  grid.innerHTML = '';
+  let startNum = 1;
+  for (const s of SECTION_ORDER) {
+    if (s === secKey) break;
+    startNum += (allQuestionsBySection[s] || []).length;
+  }
+
+  const questionsArr = allQuestionsBySection[secKey] || [];
+  const stateArr = quizState[secKey] || [];
+  if (titleEl) {
+    titleEl.textContent = `${SECTION_NAMES[secKey] || secKey} Palette`;
+  }
+
+  questionsArr.forEach((_, idx) => {
+    const state = stateArr[idx];
+    const isAnswered = state && state.status === 'answered';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'palette-btn';
+    btn.textContent = startNum + idx;
+
+    if (isAnswered) {
+      btn.classList.add(state.isCorrect ? 'answered' : 'skipped');
     }
 
-    function getExplanationContent(q, applyLang) {
-      const text = typeof q.explanation === 'object'
-        ? (q.explanation[applyLang] || q.explanation['en'] || q.explanation['hi'] || q.explanation['as'] || q.explanation['bn'] || q.explanation['brx'] || '')
-        : (q.explanation || '');
-      const langImg = q.explanationImages
-        ? (q.explanationImages[applyLang] || q.explanationImages['en'] || q.explanationImages['hi'] || '')
-        : '';
-      const imgUrl = (langImg || q.explanationImageUrl || '').trim();
-      const bodyParts = [];
-      if (text && String(text).trim()) bodyParts.push(formatExplanation(text));
-      if (imgUrl) {
-        bodyParts.push(`<img class="explanation-image" src="${imgUrl}" loading="lazy" decoding="async" alt="Explanation illustration" />`);
+    btn.addEventListener('click', () => {
+      const card = document.getElementById(`review-card-${secKey}-${idx}`);
+      if (card) {
+        card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        card.classList.remove('review-card-highlight');
+        void card.offsetWidth;
+        card.classList.add('review-card-highlight');
+        setTimeout(() => card.classList.remove('review-card-highlight'), 1400);
       }
-      return {
-        hasContent: bodyParts.length > 0,
-        html: bodyParts.join('')
+    });
+
+    grid.appendChild(btn);
+  });
+}
+
+// ── Render Solutions Review ───────────────────────────
+function renderSolutionsReview() {
+  const container = document.getElementById('solutions-review-body') || document.getElementById('solutions-container');
+  if (!container) return;
+
+  const prevActiveBtn = container.querySelector('.review-tab-btn.active');
+  const prevActiveSec = prevActiveBtn ? prevActiveBtn.dataset.sec : null;
+
+  container.innerHTML = '';
+
+  const resultLangToggle = document.getElementById('result-lang-toggle');
+  if (resultLangToggle) {
+    resultLangToggle.value = selectedMockTestLanguage;
+  }
+
+  const optionLabels = OPTION_LABELS;
+  const optionKeys = OPTION_KEYS;
+
+  const tabsContainer = document.createElement('div');
+  tabsContainer.className = 'review-tabs';
+  container.appendChild(tabsContainer);
+
+  const validSections = SECTION_ORDER.filter(secKey => (allQuestionsBySection[secKey] || []).length > 0);
+  const activeSecKey = (prevActiveSec && validSections.includes(prevActiveSec)) ? prevActiveSec : validSections[0];
+
+  let globalQuestionNumber = 1;
+
+  SECTION_ORDER.forEach(secKey => {
+    const questionsArr = allQuestionsBySection[secKey] || [];
+    const stateArr = quizState[secKey] || [];
+
+    if (questionsArr.length > 0) {
+      const isActive = (secKey === activeSecKey);
+      const tabBtn = document.createElement('button');
+      tabBtn.className = `review-tab-btn ${isActive ? 'active' : ''}`;
+      tabBtn.dataset.sec = secKey;
+      tabBtn.textContent = SECTION_NAMES[secKey] || secKey;
+      tabBtn.onclick = () => {
+        document.querySelectorAll('.review-tab-btn').forEach(btn => btn.classList.remove('active'));
+        document.querySelectorAll('.review-tab-content').forEach(content => content.classList.remove('active'));
+        tabBtn.classList.add('active');
+        document.getElementById(`review-content-${secKey}`).classList.add('active');
+        renderResultPalette(secKey);
       };
-    }
+      tabsContainer.appendChild(tabBtn);
 
-    function syncQuizAndResultLanguageDropdowns(category) {
-      const availableLangs = new Set(['en']);
-      Object.values(allQuestionsBySection).forEach(questionsArr => {
-        questionsArr.forEach(q => {
-          if (typeof q.question === 'object') {
-            if (q.question['hi'] && q.question['hi'].trim() !== '') availableLangs.add('hi');
-            if (q.question['as'] && q.question['as'].trim() !== '') availableLangs.add('as');
-            if (q.question['bn'] && q.question['bn'].trim() !== '') availableLangs.add('bn');
-            if (q.question['brx'] && q.question['brx'].trim() !== '') availableLangs.add('brx');
-          }
-        });
-      });
+      const tabContent = document.createElement('div');
+      tabContent.className = `review-tab-content ${isActive ? 'active' : ''}`;
+      tabContent.id = `review-content-${secKey}`;
 
-      const showRegional = REGIONAL_LANG_ALLOWED_EXAMS.includes(category);
-      const showBodo = BODO_ALLOWED_EXAMS.includes(category);
-      const hideHindi = (category === 'assam_police');
-
-      const targets = [
-        {
-          id: 'inst-lang-select',
-          hi: 'inst-hindi-option',
-          as: 'inst-assamese-option',
-          bn: 'inst-bengali-option',
-          brx: 'inst-bodo-option'
-        },
-        {
-          id: 'live-lang-toggle',
-          hi: 'live-hindi-option',
-          as: 'live-assamese-option',
-          bn: 'live-bengali-option',
-          brx: 'live-bodo-option'
-        },
-        {
-          id: 'result-lang-toggle',
-          hi: 'result-hindi-option',
-          as: 'result-assamese-option',
-          bn: 'result-bengali-option',
-          brx: 'result-bodo-option'
-        }
-      ];
-
-      targets.forEach(t => {
-        const hiOpt = document.getElementById(t.hi);
-        const asOpt = document.getElementById(t.as);
-        const bnOpt = document.getElementById(t.bn);
-        const brxOpt = document.getElementById(t.brx);
-
-        if (asOpt) asOpt.style.display = (showRegional && availableLangs.has('as')) ? '' : 'none';
-        if (bnOpt) bnOpt.style.display = (showRegional && availableLangs.has('bn')) ? '' : 'none';
-        if (brxOpt) brxOpt.style.display = (showBodo && availableLangs.has('brx')) ? '' : 'none';
-        if (hiOpt) hiOpt.style.display = (!hideHindi && availableLangs.has('hi')) ? '' : 'none';
-
-        if (t.id === 'live-lang-toggle') {
-          const biOpt = document.getElementById('live-bilingual-option');
-          if (biOpt) biOpt.style.display = (!hideHindi && availableLangs.has('hi')) ? '' : 'none';
-        }
-
-        const toggle = document.getElementById(t.id);
-        if (toggle) {
-          toggle.disabled = false;
-          toggle.title = '';
-          const selectedOpt = toggle.querySelector(`option[value="${selectedMockTestLanguage}"]`);
-          if (!selectedOpt || selectedOpt.style.display === 'none') {
-            selectedMockTestLanguage = 'en';
-          }
-          toggle.value = selectedMockTestLanguage;
-        }
-      });
-    }
-
-    function closeResultPalette() {
-      const panel = document.getElementById('result-palette-panel');
-      const btn = document.getElementById('result-palette-toggle-btn');
-      if (panel) panel.classList.add('hidden');
-      if (btn) {
-        btn.classList.remove('active');
-        btn.setAttribute('aria-expanded', 'false');
-      }
-    }
-
-    function toggleResultPalette() {
-      const panel = document.getElementById('result-palette-panel');
-      const btn = document.getElementById('result-palette-toggle-btn');
-      if (!panel) return;
-      const willOpen = panel.classList.contains('hidden');
-      panel.classList.toggle('hidden', !willOpen);
-      if (btn) {
-        btn.classList.toggle('active', willOpen);
-        btn.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
-      }
-      if (willOpen) {
-        const activeTab = document.querySelector('#solutions-review-body .review-tab-btn.active');
-        const activeSec = activeTab ? activeTab.dataset.sec : SECTION_ORDER.find(s => (allQuestionsBySection[s] || []).length > 0);
-        if (activeSec) renderResultPalette(activeSec);
-      }
-    }
-
-    function renderResultPalette(secKey) {
-      const grid = document.getElementById('result-palette-grid');
-      const titleEl = document.getElementById('result-palette-title');
-      if (!grid || !secKey) return;
-
-      grid.innerHTML = '';
-      let startNum = 1;
-      for (const s of SECTION_ORDER) {
-        if (s === secKey) break;
-        startNum += (allQuestionsBySection[s] || []).length;
-      }
-
-      const questionsArr = allQuestionsBySection[secKey] || [];
-      const stateArr = quizState[secKey] || [];
-      if (titleEl) {
-        titleEl.textContent = `${SECTION_NAMES[secKey] || secKey} Palette`;
-      }
-
-      questionsArr.forEach((_, idx) => {
+      questionsArr.forEach((q, idx) => {
         const state = stateArr[idx];
         const isAnswered = state && state.status === 'answered';
-        const btn = document.createElement('button');
-        btn.type = 'button';
-        btn.className = 'palette-btn';
-        btn.textContent = startNum + idx;
+        const userSelectedIdx = state ? state.selectedIdx : -1;
 
-        if (isAnswered) {
-          btn.classList.add(state.isCorrect ? 'answered' : 'skipped');
+        const correctKey = String(q.answer || '').toLowerCase();
+        const correctIdx = optionKeys.indexOf(correctKey);
+
+        const card = document.createElement('div');
+        card.className = 'review-card';
+        card.id = `review-card-${secKey}-${idx}`;
+
+        let statusHtml = '';
+        if (!isAnswered) {
+          statusHtml = `<span class="review-status-label not-attempted">Not Attempted</span>`;
+        } else if (state.isCorrect) {
+          statusHtml = `<span class="review-status-label correct">✓ Correct</span>`;
+        } else {
+          statusHtml = `<span class="review-status-label wrong">✗ Wrong</span>`;
         }
 
-        btn.addEventListener('click', () => {
-          const card = document.getElementById(`review-card-${secKey}-${idx}`);
-          if (card) {
-            card.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            card.classList.remove('review-card-highlight');
-            void card.offsetWidth;
-            card.classList.add('review-card-highlight');
-            setTimeout(() => card.classList.remove('review-card-highlight'), 1400);
+        let applyLang = selectedMockTestLanguage;
+        if (q.section === 'hindi') applyLang = 'hi';
+        if (q.section === 'english') applyLang = 'en';
+
+        // Fallback chain: selected lang → English → Hindi → others
+        const questionLangText = typeof q.question === 'object' ? (q.question[applyLang] || q.question['en'] || q.question['hi'] || q.question['as'] || q.question['bn'] || q.question['brx'] || '') : q.question;
+        const explanationInfo = getExplanationContent(q, applyLang);
+
+        let optionsHtml = '';
+        q.options.forEach((opt, optIdx) => {
+          let optClass = 'review-opt';
+          let icon = optionLabels[optIdx];
+
+          if (optIdx === correctIdx) {
+            optClass += ' is-correct';
+            icon = '✓';
+          } else if (isAnswered && optIdx === userSelectedIdx) {
+            optClass += ' is-wrong';
+            icon = '✗';
           }
-        });
 
-        grid.appendChild(btn);
-      });
-    }
+          let applyLangOpt = selectedMockTestLanguage;
+          if (q.section === 'hindi') applyLangOpt = 'hi';
+          if (q.section === 'english') applyLangOpt = 'en';
 
-    // ── Render Solutions Review ───────────────────────────
-    function renderSolutionsReview() {
-      const container = document.getElementById('solutions-review-body') || document.getElementById('solutions-container');
-      if (!container) return;
+          // Fallback chain: selected lang → English → Hindi → others
+          const optionLangText = typeof opt === 'object' ? (opt[applyLangOpt] || opt['en'] || opt['hi'] || opt['as'] || opt['bn'] || opt['brx'] || '') : opt;
 
-      const prevActiveBtn = container.querySelector('.review-tab-btn.active');
-      const prevActiveSec = prevActiveBtn ? prevActiveBtn.dataset.sec : null;
-
-      container.innerHTML = '';
-
-      const resultLangToggle = document.getElementById('result-lang-toggle');
-      if (resultLangToggle) {
-        resultLangToggle.value = selectedMockTestLanguage;
-      }
-      
-      const optionLabels = OPTION_LABELS;
-      const optionKeys = OPTION_KEYS;
-      
-      const tabsContainer = document.createElement('div');
-      tabsContainer.className = 'review-tabs';
-      container.appendChild(tabsContainer);
-
-      const validSections = SECTION_ORDER.filter(secKey => (allQuestionsBySection[secKey] || []).length > 0);
-      const activeSecKey = (prevActiveSec && validSections.includes(prevActiveSec)) ? prevActiveSec : validSections[0];
-      
-      let globalQuestionNumber = 1;
-      
-      SECTION_ORDER.forEach(secKey => {
-        const questionsArr = allQuestionsBySection[secKey] || [];
-        const stateArr = quizState[secKey] || [];
-        
-        if (questionsArr.length > 0) {
-          const isActive = (secKey === activeSecKey);
-          const tabBtn = document.createElement('button');
-          tabBtn.className = `review-tab-btn ${isActive ? 'active' : ''}`;
-          tabBtn.dataset.sec = secKey;
-          tabBtn.textContent = SECTION_NAMES[secKey] || secKey;
-          tabBtn.onclick = () => {
-            document.querySelectorAll('.review-tab-btn').forEach(btn => btn.classList.remove('active'));
-            document.querySelectorAll('.review-tab-content').forEach(content => content.classList.remove('active'));
-            tabBtn.classList.add('active');
-            document.getElementById(`review-content-${secKey}`).classList.add('active');
-            renderResultPalette(secKey);
-          };
-          tabsContainer.appendChild(tabBtn);
-          
-          const tabContent = document.createElement('div');
-          tabContent.className = `review-tab-content ${isActive ? 'active' : ''}`;
-          tabContent.id = `review-content-${secKey}`;
-          
-          questionsArr.forEach((q, idx) => {
-            const state = stateArr[idx];
-            const isAnswered = state && state.status === 'answered';
-            const userSelectedIdx = state ? state.selectedIdx : -1;
-            
-            const correctKey = String(q.answer || '').toLowerCase();
-            const correctIdx = optionKeys.indexOf(correctKey);
-            
-            const card = document.createElement('div');
-            card.className = 'review-card';
-            card.id = `review-card-${secKey}-${idx}`;
-            
-            let statusHtml = '';
-            if (!isAnswered) {
-              statusHtml = `<span class="review-status-label not-attempted">Not Attempted</span>`;
-            } else if (state.isCorrect) {
-              statusHtml = `<span class="review-status-label correct">✓ Correct</span>`;
-            } else {
-              statusHtml = `<span class="review-status-label wrong">✗ Wrong</span>`;
-            }
-            
-            let applyLang = selectedMockTestLanguage;
-            if (q.section === 'hindi') applyLang = 'hi';
-            if (q.section === 'english') applyLang = 'en';
-            
-            // Fallback chain: selected lang → English → Hindi → others
-            const questionLangText = typeof q.question === 'object' ? (q.question[applyLang] || q.question['en'] || q.question['hi'] || q.question['as'] || q.question['bn'] || q.question['brx'] || '') : q.question;
-            const explanationInfo = getExplanationContent(q, applyLang);
-            
-            let optionsHtml = '';
-            q.options.forEach((opt, optIdx) => {
-              let optClass = 'review-opt';
-              let icon = optionLabels[optIdx];
-              
-              if (optIdx === correctIdx) {
-                optClass += ' is-correct';
-                icon = '✓';
-              } else if (isAnswered && optIdx === userSelectedIdx) {
-                optClass += ' is-wrong';
-                icon = '✗';
-              }
-              
-              let applyLangOpt = selectedMockTestLanguage;
-              if (q.section === 'hindi') applyLangOpt = 'hi';
-              if (q.section === 'english') applyLangOpt = 'en';
-              
-              // Fallback chain: selected lang → English → Hindi → others
-              const optionLangText = typeof opt === 'object' ? (opt[applyLangOpt] || opt['en'] || opt['hi'] || opt['as'] || opt['bn'] || opt['brx'] || '') : opt;
-              
-              optionsHtml += `
+          optionsHtml += `
                 <div class="${optClass}">
                   <div class="review-opt-icon">${icon}</div>
                   <span>${formatMathText(optionLangText)}</span>
                 </div>
               `;
-              // Insert explanation toggle button + hidden content after the correct option
-              if (optIdx === correctIdx && explanationInfo.hasContent) {
-                const explId = `expl-${secKey}-${idx}`;
-                optionsHtml += `
+          // Insert explanation toggle button + hidden content after the correct option
+          if (optIdx === correctIdx && explanationInfo.hasContent) {
+            const explId = `expl-${secKey}-${idx}`;
+            optionsHtml += `
                   <button type="button" class="explanation-toggle-btn" onclick="toggleExplanation('${explId}', this)">
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
                     View Explanation
@@ -3315,166 +3315,166 @@
                   <div class="review-explanation" id="${explId}"><strong>Explanation</strong>
 ${explanationInfo.html}</div>
                 `;
-              }
-            });
-            
-            // Get time spent for this question
-            const qTime = (timeSpentPerQuestion[secKey] && timeSpentPerQuestion[secKey][idx] !== undefined)
-              ? timeSpentPerQuestion[secKey][idx] : 0;
-            const timeHtml = qTime > 0
-              ? `<span class="time-spent-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>${qTime}s</span>`
-              : '';
+          }
+        });
 
-            card.innerHTML = `
+        // Get time spent for this question
+        const qTime = (timeSpentPerQuestion[secKey] && timeSpentPerQuestion[secKey][idx] !== undefined)
+          ? timeSpentPerQuestion[secKey][idx] : 0;
+        const timeHtml = qTime > 0
+          ? `<span class="time-spent-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>${qTime}s</span>`
+          : '';
+
+        card.innerHTML = `
               ${statusHtml}${timeHtml}
               <div class="review-question">Q${globalQuestionNumber}. ${formatMathText(questionLangText)}</div>
               <div class="review-options">
                 ${optionsHtml}
               </div>
             `;
-            
-            tabContent.appendChild(card);
-            globalQuestionNumber++;
-          });
-          
-          container.appendChild(tabContent);
-        }
+
+        tabContent.appendChild(card);
+        globalQuestionNumber++;
       });
 
-      if (activeSecKey) {
-        renderResultPalette(activeSecKey);
-      }
-
-      ensureMathJax().then(() => {
-        if (window.MathJax && window.MathJax.typesetPromise) {
-          window.MathJax.typesetPromise().catch(err => console.warn('MathJax typeset failed:', err));
-        }
-      });
+      container.appendChild(tabContent);
     }
+  });
 
-    // ── Exams that support Regional languages ─────────────
-    const REGIONAL_LANG_ALLOWED_EXAMS = ['ssc_gd', 'assam_police', 'weekly_quiz', 'adre', 'apsc_cce', 'assam_tet'];
-    const BODO_ALLOWED_EXAMS = ['assam_police', 'adre', 'apsc_cce', 'assam_tet'];
+  if (activeSecKey) {
+    renderResultPalette(activeSecKey);
+  }
 
-    // ── Category Select Handler ──────────────────────────
-    function selectCategory(category, btn, options = {}) {
-      const cards = document.querySelectorAll('.category-card');
-      cards.forEach(c => c.classList.remove('selected'));
-      
-      if (btn) {
-        btn.classList.add('selected');
-        pushUrlState(category, null, null);
-      } else {
-        const targetBtn = Array.from(cards).find(c => c.getAttribute('onclick') && c.getAttribute('onclick').includes(`'${category}'`));
-        if (targetBtn) targetBtn.classList.add('selected');
+  ensureMathJax().then(() => {
+    if (window.MathJax && window.MathJax.typesetPromise) {
+      window.MathJax.typesetPromise().catch(err => console.warn('MathJax typeset failed:', err));
+    }
+  });
+}
+
+// ── Exams that support Regional languages ─────────────
+const REGIONAL_LANG_ALLOWED_EXAMS = ['ssc_gd', 'assam_police', 'weekly_quiz', 'adre', 'apsc_cce', 'assam_tet'];
+const BODO_ALLOWED_EXAMS = ['assam_police', 'adre', 'apsc_cce', 'assam_tet'];
+
+// ── Category Select Handler ──────────────────────────
+function selectCategory(category, btn, options = {}) {
+  const cards = document.querySelectorAll('.category-card');
+  cards.forEach(c => c.classList.remove('selected'));
+
+  if (btn) {
+    btn.classList.add('selected');
+    pushUrlState(category, null, null);
+  } else {
+    const targetBtn = Array.from(cards).find(c => c.getAttribute('onclick') && c.getAttribute('onclick').includes(`'${category}'`));
+    if (targetBtn) targetBtn.classList.add('selected');
+  }
+
+  selectedCategory = category;
+  if (!options.skipRecent) {
+    recordRecentVisit({ exam: category });
+  }
+
+  // Toggle language options across all dropdowns (Test Selection, Live Quiz, Study Mode)
+  const showRegional = REGIONAL_LANG_ALLOWED_EXAMS.includes(category);
+  const showBodo = BODO_ALLOWED_EXAMS.includes(category);
+  const hideHindi = (category === 'assam_police');
+
+  const selects = [
+    {
+      id: 'mock-lang-select',
+      opts: {
+        as: document.getElementById('assamese-option'),
+        bn: document.getElementById('bengali-option'),
+        brx: document.getElementById('bodo-option'),
+        hi: document.getElementById('hindi-option')
       }
-
-      selectedCategory = category;
-      if (!options.skipRecent) {
-        recordRecentVisit({ exam: category });
+    },
+    {
+      id: 'live-lang-toggle',
+      opts: {
+        as: document.getElementById('live-assamese-option'),
+        bn: document.getElementById('live-bengali-option'),
+        brx: document.getElementById('live-bodo-option'),
+        hi: document.getElementById('live-hindi-option')
       }
-
-      // Toggle language options across all dropdowns (Test Selection, Live Quiz, Study Mode)
-      const showRegional = REGIONAL_LANG_ALLOWED_EXAMS.includes(category);
-      const showBodo = BODO_ALLOWED_EXAMS.includes(category);
-      const hideHindi = (category === 'assam_police');
-
-      const selects = [
-        {
-          id: 'mock-lang-select',
-          opts: {
-            as: document.getElementById('assamese-option'),
-            bn: document.getElementById('bengali-option'),
-            brx: document.getElementById('bodo-option'),
-            hi: document.getElementById('hindi-option')
-          }
-        },
-        {
-          id: 'live-lang-toggle',
-          opts: {
-            as: document.getElementById('live-assamese-option'),
-            bn: document.getElementById('live-bengali-option'),
-            brx: document.getElementById('live-bodo-option'),
-            hi: document.getElementById('live-hindi-option')
-          }
-        },
-        {
-          id: 'result-lang-toggle',
-          opts: {
-            as: document.getElementById('result-assamese-option'),
-            bn: document.getElementById('result-bengali-option'),
-            brx: document.getElementById('result-bodo-option'),
-            hi: document.getElementById('result-hindi-option')
-          }
-        },
-        {
-          id: 'study-lang-toggle',
-          opts: {
-            as: document.getElementById('study-assamese-option'),
-            bn: document.getElementById('study-bengali-option'),
-            brx: document.getElementById('study-bodo-option'),
-            hi: document.getElementById('study-hindi-option')
-          }
-        }
-      ];
-
-      selects.forEach(sel => {
-        if (sel.opts.as) sel.opts.as.style.display = showRegional ? '' : 'none';
-        if (sel.opts.bn) sel.opts.bn.style.display = showRegional ? '' : 'none';
-        if (sel.opts.brx) sel.opts.brx.style.display = showBodo ? '' : 'none';
-        if (sel.opts.hi) sel.opts.hi.style.display = hideHindi ? 'none' : '';
-
-        const dropdown = document.getElementById(sel.id);
-        if (dropdown) {
-          if (!showRegional && ['as', 'bn'].includes(dropdown.value)) {
-            dropdown.value = 'en';
-          }
-          if (!showBodo && dropdown.value === 'brx') {
-            dropdown.value = 'en';
-          }
-          if (hideHindi && dropdown.value === 'hi') {
-            dropdown.value = 'en';
-          }
-        }
-      });
-
-      if (subExamBadge) {
-        subExamBadge.textContent = categoryNames[category] || category.toUpperCase();
+    },
+    {
+      id: 'result-lang-toggle',
+      opts: {
+        as: document.getElementById('result-assamese-option'),
+        bn: document.getElementById('result-bengali-option'),
+        brx: document.getElementById('result-bodo-option'),
+        hi: document.getElementById('result-hindi-option')
       }
-
-      const metaInfo = CATEGORY_META[category] || {
-        title: `${categoryNames[category] || category.toUpperCase()} Free Mock Tests`,
-        desc: `Practice free online ${categoryNames[category] || category.toUpperCase()} mock tests with real exam timers, negative marking, and instant detailed scoring.`
-      };
-      const subTitleEl = document.getElementById('sub-screen-title');
-      const subDescEl = document.getElementById('sub-screen-desc');
-      if (subTitleEl) {
-        subTitleEl.textContent = isStudyMode
-          ? `${categoryNames[category] || category.toUpperCase()} Study Mode`
-          : metaInfo.title;
+    },
+    {
+      id: 'study-lang-toggle',
+      opts: {
+        as: document.getElementById('study-assamese-option'),
+        bn: document.getElementById('study-bengali-option'),
+        brx: document.getElementById('study-bodo-option'),
+        hi: document.getElementById('study-hindi-option')
       }
-      if (subDescEl) {
-        subDescEl.textContent = isStudyMode
-          ? `Browse ${categoryNames[category] || category.toUpperCase()} practice questions with instant answers and explanations.`
-          : metaInfo.desc;
-      }
-      updatePageSeo(
-        `${metaInfo.title} | NJU Test by NJ Hub`,
-        metaInfo.desc
-      );
+    }
+  ];
 
-      startScreen.classList.add('hidden');
-      if (subScreen) {
-        subScreen.classList.remove('hidden');
-        const subSearchInput = document.getElementById('sub-search-input');
-        if (subSearchInput) subSearchInput.value = '';
-        renderSubCategoryGrid(category);
-      }
+  selects.forEach(sel => {
+    if (sel.opts.as) sel.opts.as.style.display = showRegional ? '' : 'none';
+    if (sel.opts.bn) sel.opts.bn.style.display = showRegional ? '' : 'none';
+    if (sel.opts.brx) sel.opts.brx.style.display = showBodo ? '' : 'none';
+    if (sel.opts.hi) sel.opts.hi.style.display = hideHindi ? 'none' : '';
 
-      // Update info chips based on mode
-      const infoChips = document.querySelector('.sub-category-info-chips');
-      if (isStudyMode && infoChips) {
-        infoChips.innerHTML = `
+    const dropdown = document.getElementById(sel.id);
+    if (dropdown) {
+      if (!showRegional && ['as', 'bn'].includes(dropdown.value)) {
+        dropdown.value = 'en';
+      }
+      if (!showBodo && dropdown.value === 'brx') {
+        dropdown.value = 'en';
+      }
+      if (hideHindi && dropdown.value === 'hi') {
+        dropdown.value = 'en';
+      }
+    }
+  });
+
+  if (subExamBadge) {
+    subExamBadge.textContent = categoryNames[category] || category.toUpperCase();
+  }
+
+  const metaInfo = CATEGORY_META[category] || {
+    title: `${categoryNames[category] || category.toUpperCase()} Free Mock Tests`,
+    desc: `Practice free online ${categoryNames[category] || category.toUpperCase()} mock tests with real exam timers, negative marking, and instant detailed scoring.`
+  };
+  const subTitleEl = document.getElementById('sub-screen-title');
+  const subDescEl = document.getElementById('sub-screen-desc');
+  if (subTitleEl) {
+    subTitleEl.textContent = isStudyMode
+      ? `${categoryNames[category] || category.toUpperCase()} Study Mode`
+      : metaInfo.title;
+  }
+  if (subDescEl) {
+    subDescEl.textContent = isStudyMode
+      ? `Browse ${categoryNames[category] || category.toUpperCase()} practice questions with instant answers and explanations.`
+      : metaInfo.desc;
+  }
+  updatePageSeo(
+    `${metaInfo.title} | NJU Test by NJ Hub`,
+    metaInfo.desc
+  );
+
+  startScreen.classList.add('hidden');
+  if (subScreen) {
+    subScreen.classList.remove('hidden');
+    const subSearchInput = document.getElementById('sub-search-input');
+    if (subSearchInput) subSearchInput.value = '';
+    renderSubCategoryGrid(category);
+  }
+
+  // Update info chips based on mode
+  const infoChips = document.querySelector('.sub-category-info-chips');
+  if (isStudyMode && infoChips) {
+    infoChips.innerHTML = `
           <div class="study-info-chips">
             <span class="study-info-chip">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
@@ -3490,17 +3490,17 @@ ${explanationInfo.html}</div>
             </span>
           </div>
         `;
-      } else if (infoChips && !isStudyMode) {
-        const previewSecs = category === 'ssc_mts' ? ['reasoning', 'gk'] : [];
-        const markingSummary = getExamMarkingSummary(category, '', previewSecs);
-        let correctChipText = markingSummary.correctChip;
-        let wrongChipText = markingSummary.wrongChip;
-        if (category === 'assam_police') {
-          correctChipText = '+0.5 Correct (SI: +1)';
-          wrongChipText = 'No Negative (SI: −0.5)';
-        }
-        // Restore default mock test info chips
-        infoChips.innerHTML = `
+  } else if (infoChips && !isStudyMode) {
+    const previewSecs = category === 'ssc_mts' ? ['reasoning', 'gk'] : [];
+    const markingSummary = getExamMarkingSummary(category, '', previewSecs);
+    let correctChipText = markingSummary.correctChip;
+    let wrongChipText = markingSummary.wrongChip;
+    if (category === 'assam_police') {
+      correctChipText = '+0.5 Correct (SI: +1)';
+      wrongChipText = 'No Negative (SI: −0.5)';
+    }
+    // Restore default mock test info chips
+    infoChips.innerHTML = `
           <span class="chip accent">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></svg>
             <span id="time-chip">15 Minutes</span>
@@ -3518,449 +3518,473 @@ ${explanationInfo.html}</div>
             ${wrongChipText}
           </span>
         `;
-      }
+  }
 
-      // Update timer display dynamically from official exam structure rules
-      const timeChip = document.getElementById('time-chip');
-      const catStruct = getExamStructureConfig(category);
-      if (category === 'weekly_quiz') {
-        TIME_PER_SECTION = 10 * 60;
-      } else if (category === 'banking') {
-        TIME_PER_SECTION = 20 * 60;
-      } else {
-        TIME_PER_SECTION = 15 * 60;
-      }
-      if (timeChip) timeChip.textContent = catStruct.chipTimeLabel;
-      
-      // Update count asynchronously without blocking the UI
-      updateQuestionCount(category).catch(console.error);
+  // Update timer display dynamically from official exam structure rules
+  const timeChip = document.getElementById('time-chip');
+  const catStruct = getExamStructureConfig(category);
+  if (category === 'weekly_quiz') {
+    TIME_PER_SECTION = 10 * 60;
+  } else if (category === 'banking') {
+    TIME_PER_SECTION = 20 * 60;
+  } else {
+    TIME_PER_SECTION = 15 * 60;
+  }
+  if (timeChip) timeChip.textContent = catStruct.chipTimeLabel;
+
+  // Update count asynchronously without blocking the UI
+  updateQuestionCount(category).catch(console.error);
+}
+
+// ── Update Question Count (in Background) ─────────────
+async function updateQuestionCount(category) {
+  let currentQChip = document.getElementById('questions-chip');
+  if (currentQChip) {
+    currentQChip.textContent = 'Loading...';
+  }
+  try {
+    const q = query(collection(db, 'questions'), where('exam', '==', category));
+    const snapshot = await getCountFromServer(q);
+    const count = snapshot.data().count;
+    currentQChip = document.getElementById('questions-chip');
+    if (currentQChip) {
+      currentQChip.textContent = `${count} Questions`;
     }
-
-    // ── Update Question Count (in Background) ─────────────
-    async function updateQuestionCount(category) {
-      let currentQChip = document.getElementById('questions-chip');
-      if (currentQChip) {
-        currentQChip.textContent = 'Loading...';
-      }
-      try {
-        const q = query(collection(db, 'questions'), where('exam', '==', category));
-        const snapshot = await getCountFromServer(q);
-        const count = snapshot.data().count;
-        currentQChip = document.getElementById('questions-chip');
-        if (currentQChip) {
-          currentQChip.textContent = `${count} Questions`;
-        }
-      } catch (err) {
-        console.error('Error counting questions:', err);
-        currentQChip = document.getElementById('questions-chip');
-        if (currentQChip) {
-          currentQChip.textContent = '? Questions';
-        }
-      }
+  } catch (err) {
+    console.error('Error counting questions:', err);
+    currentQChip = document.getElementById('questions-chip');
+    if (currentQChip) {
+      currentQChip.textContent = '? Questions';
     }
+  }
+}
 
-    const DEFAULT_PAGE_TITLE = 'NJU Test by NJ Hub — Free Online Mock Test Series | New Job Updates';
-    const DEFAULT_PAGE_DESC = 'Practice free online mock tests on NJU Test by NJ Hub (www.newjobupdates.in) for RRB Clerk, RRB PO, IBPS PO, IBPS Clerk, SBI PO, SBI Clerk, RBI, RRB NTPC, RRB Group D, SSC (CGL, CHSL, MTS, GD), UPSC, Assam Police, ADRE & APSC with real exam timers and negative marking.';
+const DEFAULT_PAGE_TITLE = 'NJU Test by NJ Hub — Free Online Mock Test Series | New Job Updates';
+const DEFAULT_PAGE_DESC = 'Practice free online mock tests on NJU Test by NJ Hub (www.newjobupdates.in) for RRB Clerk, RRB PO, IBPS PO, IBPS Clerk, SBI PO, SBI Clerk, RBI, RRB NTPC, RRB Group D, SSC (CGL, CHSL, MTS, GD), UPSC, Assam Police, ADRE & APSC with real exam timers and negative marking.';
 
-    function updatePageSeo(title, desc) {
-      if (title) document.title = title;
-      const metaDesc = document.querySelector('meta[name="description"]');
-      if (metaDesc && desc) metaDesc.setAttribute('content', desc);
-    }
+function updatePageSeo(title, desc) {
+  if (title) document.title = title;
+  const metaDesc = document.querySelector('meta[name="description"]');
+  if (metaDesc && desc) metaDesc.setAttribute('content', desc);
+}
 
-    const CATEGORY_META = {
-      banking: {
-        title: 'Banking Free Mock Tests',
-        desc: 'Practice free online mock tests for RRB Clerk, RRB PO, IBPS PO, IBPS Clerk, IBPS SO, SBI PO, SBI Clerk, RBI Grade A/B & RBI Assistant. Instant results with detailed scoring.'
-      },
-      railways: {
-        title: 'Railways (RRB) Free Mock Tests',
-        desc: 'Practice free CBT mock tests for RRB NTPC, RRB Group D, RRB ALP, RRB Technician & Isolated Categories with real exam timing and negative marking.'
-      },
-      ssc_cgl: {
-        title: 'SSC CGL Free Mock Tests',
-        desc: 'Practice SSC Combined Graduate Level (CGL) Tier-I & Tier-II full mock tests, subject-wise quizzes, and previous year shift papers with instant scoring.'
-      },
-      ssc_chsl: {
-        title: 'SSC CHSL Free Mock Tests',
-        desc: 'Practice SSC Combined Higher Secondary Level (10+2) mock tests, sectional quizzes, and previous year papers with timer and negative marking.'
-      },
-      ssc_mts: {
-        title: 'SSC MTS & Havaldar Free Mock Tests',
-        desc: 'Practice SSC Multi-Tasking Staff (MTS) Session-I & Session-II free mock tests and previous year shift questions.'
-      },
-      ssc_cpo: {
-        title: 'SSC CPO Free Mock Tests',
-        desc: 'Practice SSC Sub-Inspector (CPO) Paper-I & Paper-II mock tests, speed boosters, and previous year question sets.'
-      },
-      ssc_gd: {
-        title: 'SSC GD Constable Free Mock Tests',
-        desc: 'Practice SSC GD Constable full-length mock tests and subject-wise practice sets in English, Hindi, Assamese & Bengali.'
-      },
-      upsc: {
-        title: 'UPSC Civil Services Free Mock Tests',
-        desc: 'Practice UPSC Prelims General Studies mock tests, subject-wise MCQs, and previous year papers with detailed analysis.'
-      },
-      agniveer: {
-        title: 'Agniveer Free Mock Tests',
-        desc: 'Practice Indian Army, Navy & Air Force Agniveer mock tests and subject-wise timed practice sets.'
-      },
-      adre: {
-        title: 'ADRE Grade 3 & 4 Free Mock Tests',
-        desc: 'Practice Assam Direct Recruitment (ADRE) Class III & IV mock tests covering Assam GK, Maths, Reasoning, and English.'
-      },
-      apsc_cce: {
-        title: 'APSC CCE Free Mock Tests',
-        desc: 'Practice Assam Public Service Commission (APSC) Prelims GS & CSAT mock tests with Assam-specific current affairs.'
-      },
-      assam_tet: {
-        title: 'Assam TET Free Mock Tests',
-        desc: 'Practice Assam Teacher Eligibility Test (LP & UP) Child Development, Pedagogy, English, Assamese, and Maths mock tests.'
-      },
-      assam_police: {
-        title: 'Assam Police (SI & Constable) Free Mock Tests',
-        desc: 'Practice Assam Police AB/UB Constable & Sub-Inspector full mock tests and previous year OMR papers with instant scoring.'
-      },
-      weekly_quiz: {
-        title: 'Weekly GK & Subject Practice Quizzes',
-        desc: 'Attempt 10-minute rapid weekly quizzes across General Knowledge, Maths, Reasoning, Hindi & English.'
+const CATEGORY_META = {
+  banking: {
+    title: 'Banking Free Mock Tests',
+    desc: 'Practice free online mock tests for RRB Clerk, RRB PO, IBPS PO, IBPS Clerk, IBPS SO, SBI PO, SBI Clerk, RBI Grade A/B & RBI Assistant. Instant results with detailed scoring.'
+  },
+  railways: {
+    title: 'Railways (RRB) Free Mock Tests',
+    desc: 'Practice free CBT mock tests for RRB NTPC, RRB Group D, RRB ALP, RRB Technician & Isolated Categories with real exam timing and negative marking.'
+  },
+  ssc_cgl: {
+    title: 'SSC CGL Free Mock Tests',
+    desc: 'Practice SSC Combined Graduate Level (CGL) Tier-I & Tier-II full mock tests, subject-wise quizzes, and previous year shift papers with instant scoring.'
+  },
+  ssc_chsl: {
+    title: 'SSC CHSL Free Mock Tests',
+    desc: 'Practice SSC Combined Higher Secondary Level (10+2) mock tests, sectional quizzes, and previous year papers with timer and negative marking.'
+  },
+  ssc_mts: {
+    title: 'SSC MTS & Havaldar Free Mock Tests',
+    desc: 'Practice SSC Multi-Tasking Staff (MTS) Session-I & Session-II free mock tests and previous year shift questions.'
+  },
+  ssc_cpo: {
+    title: 'SSC CPO Free Mock Tests',
+    desc: 'Practice SSC Sub-Inspector (CPO) Paper-I & Paper-II mock tests, speed boosters, and previous year question sets.'
+  },
+  ssc_gd: {
+    title: 'SSC GD Constable Free Mock Tests',
+    desc: 'Practice SSC GD Constable full-length mock tests and subject-wise practice sets in English, Hindi, Assamese & Bengali.'
+  },
+  upsc: {
+    title: 'UPSC Civil Services Free Mock Tests',
+    desc: 'Practice UPSC Prelims General Studies mock tests, subject-wise MCQs, and previous year papers with detailed analysis.'
+  },
+  agniveer: {
+    title: 'Agniveer Free Mock Tests',
+    desc: 'Practice Indian Army, Navy & Air Force Agniveer mock tests and subject-wise timed practice sets.'
+  },
+  adre: {
+    title: 'ADRE Grade 3 & 4 Free Mock Tests',
+    desc: 'Practice Assam Direct Recruitment (ADRE) Class III & IV mock tests covering Assam GK, Maths, Reasoning, and English.'
+  },
+  apsc_cce: {
+    title: 'APSC CCE Free Mock Tests',
+    desc: 'Practice Assam Public Service Commission (APSC) Prelims GS & CSAT mock tests with Assam-specific current affairs.'
+  },
+  assam_tet: {
+    title: 'Assam TET Free Mock Tests',
+    desc: 'Practice Assam Teacher Eligibility Test (LP & UP) Child Development, Pedagogy, English, Assamese, and Maths mock tests.'
+  },
+  assam_police: {
+    title: 'Assam Police (SI & Constable) Free Mock Tests',
+    desc: 'Practice Assam Police AB/UB Constable & Sub-Inspector full mock tests and previous year OMR papers with instant scoring.'
+  },
+  weekly_quiz: {
+    title: 'Weekly GK & Subject Practice Quizzes',
+    desc: 'Attempt 10-minute rapid weekly quizzes across General Knowledge, Maths, Reasoning, Hindi & English.'
+  }
+};
+
+const CATEGORY_GROUP_META = {
+  ssc: '🏛️ SSC Exams (Staff Selection Commission)',
+  state: '🏔️ State Exams',
+  upsc_psc: '⚖️ UPSC & State PSC'
+};
+
+function openCategoryGroup(groupKey) {
+  const hubGrid = document.getElementById('category-hub-grid');
+  const panel = document.getElementById('category-group-panel');
+  const titleEl = document.getElementById('category-group-panel-title');
+  const labelEl = document.getElementById('category-section-label');
+  if (!hubGrid || !panel) return;
+
+  hubGrid.classList.add('hidden');
+  panel.classList.remove('hidden');
+  if (labelEl) labelEl.classList.add('hidden');
+  if (titleEl) titleEl.textContent = CATEGORY_GROUP_META[groupKey] || 'Select Exam';
+
+  panel.querySelectorAll('.category-group[data-group]').forEach(group => {
+    group.classList.toggle('hidden', group.dataset.group !== groupKey);
+  });
+}
+
+function closeCategoryGroup() {
+  const hubGrid = document.getElementById('category-hub-grid');
+  const panel = document.getElementById('category-group-panel');
+  const labelEl = document.getElementById('category-section-label');
+  if (!hubGrid || !panel) return;
+
+  panel.classList.add('hidden');
+  hubGrid.classList.remove('hidden');
+  if (labelEl) labelEl.classList.remove('hidden');
+  panel.querySelectorAll('.category-group[data-group]').forEach(group => {
+    group.classList.add('hidden');
+  });
+}
+
+function openExamPost(exam, sub) {
+  if (!exam) return;
+  selectedCategory = exam;
+  selectedSubCategory = sub || '';
+  selectCategory(exam, null, { skipRecent: true });
+  if (sub) {
+    selectSubCategory(sub);
+  }
+}
+
+// ── Back Button Action ────────────────────────────────
+function goBackToCategories() {
+  updatePageSeo(DEFAULT_PAGE_TITLE, DEFAULT_PAGE_DESC);
+  pushUrlState(null, null, null);
+  initFromURL(true);
+}
+
+// ── Render Sub-Category Grid Dynamically ────────────
+const SUB_CATEGORIES = {
+  weekly_quiz: [
+    { key: 'gk', icon: '🌍', name: 'GK / GS', desc: 'General Knowledge & Studies' },
+    { key: 'math', icon: '➗', name: 'Math', desc: 'Mathematics' },
+    { key: 'reasoning', icon: '🧠', name: 'Reasoning', desc: 'Logical Reasoning' },
+    { key: 'hindi', icon: 'अ', name: 'Hindi', desc: 'Hindi Language' },
+    { key: 'english', icon: 'A', name: 'English', desc: 'English Language' }
+  ],
+  banking: [
+    { key: 'rrb_clerk', icon: '🌾', name: 'RRB Clerk (IBPS RRB)', desc: 'Office Assistant Free Mock Test', keywords: 'ibps rrb clerk office assistant gramin bank' },
+    { key: 'rrb_po', icon: '🏦', name: 'RRB PO (IBPS RRB)', desc: 'Officer Scale I, II & III Mock Test', keywords: 'ibps rrb po officer scale 1 2 3' },
+    { key: 'ibps_po', icon: '🏛️', name: 'IBPS PO', desc: 'Probationary Officers Free Mock Test', keywords: 'ibps po probationary officer' },
+    { key: 'ibps_clerk', icon: '📝', name: 'IBPS Clerk', desc: 'Clerical Cadre (CSA) Mock Test', keywords: 'ibps clerk csa clerical' },
+    { key: 'ibps_so', icon: '👔', name: 'IBPS SO', desc: 'Specialist Officers Mock Test', keywords: 'ibps so specialist officer' },
+    { key: 'sbi_po', icon: '💳', name: 'SBI PO', desc: 'State Bank Probationary Officer', keywords: 'sbi po state bank of india' },
+    { key: 'sbi_clerk', icon: '📋', name: 'SBI Clerk', desc: 'Junior Associates Free Mock Test', keywords: 'sbi clerk junior associate' },
+    { key: 'rbi_grade_b', icon: '🪙', name: 'RBI Grade A / B', desc: 'Reserve Bank Officer Mock Test', keywords: 'rbi grade a grade b officer' },
+    { key: 'rbi_assistant', icon: '💼', name: 'RBI Assistant', desc: 'Reserve Bank Clerical Mock Test', keywords: 'rbi assistant' },
+    { key: 'subject_wise', icon: '📚', name: 'Banking Subject-Wise', desc: 'Reasoning, Quant, English & Banking GA', keywords: 'reasoning quant math english banking awareness subject wise' },
+    { key: 'other_banking', icon: '🏢', name: 'Other Banking', desc: 'NABARD, SIDBI, LIC, IDBI & Punjab & Sind Bank', keywords: 'nabard sidbi lic idbi punjab sind bank sco' }
+  ],
+  railways: [
+    { key: 'rrb_ntpc', icon: '🚆', name: 'RRB NTPC', desc: 'Graduate & Undergraduate Posts', keywords: 'rrb ntpc non technical railway' },
+    { key: 'rrb_group_d', icon: '🛠️', name: 'RRB Group D', desc: 'Level-1 Track & Helper Posts', keywords: 'rrb group d level 1 railway' },
+    { key: 'rrb_alp', icon: '🚄', name: 'RRB ALP', desc: 'Assistant Loco Pilot CBT', keywords: 'rrb alp assistant loco pilot railway' },
+    { key: 'rrb_technician', icon: '⚙️', name: 'RRB Technician', desc: 'Technician Grade I & III', keywords: 'rrb technician tech grade railway' },
+    { key: 'rrb_je', icon: '📐', name: 'RRB JE', desc: 'Junior Engineer CBT', keywords: 'rrb je junior engineer railway' },
+    { key: 'rpf', icon: '🛡️', name: 'RPF Constable & SI', desc: 'Railway Protection Force', keywords: 'rpf constable si sub inspector railway' },
+    { key: 'full_mock', icon: '🚃', name: 'RRB Full Mock (All Posts)', desc: 'Full-length CBT practice paper', keywords: 'rrb ntpc group d alp technician full mock' },
+    { key: 'previous_year', icon: '📄', name: 'RRB Previous Year Papers', desc: 'Real Railway shift papers', keywords: 'rrb ntpc group d alp previous year pyq' },
+    { key: 'subject_wise', icon: '📚', name: 'RRB Subject-Wise Test', desc: 'Maths, Reasoning & General Science', keywords: 'railway math reasoning gk science' },
+    { key: 'speed_booster', icon: '⚡', name: 'RRB Speed Boosters', desc: 'Timed rapid fire CBT round', keywords: 'railway speed booster' }
+  ],
+  upsc: [
+    { key: 'upsc_gs', icon: '🏛️', name: 'UPSC CSE Prelims GS (Paper-I)', desc: 'Polity, History, Economy, Geo & Current', keywords: 'upsc cse ias ips prelims gs paper 1' },
+    { key: 'upsc_csat', icon: '🧠', name: 'UPSC CSE CSAT (Paper-II)', desc: 'Comprehension, Reasoning & Numeracy', keywords: 'upsc csat paper 2 aptitude' },
+    { key: 'upsc_cds', icon: '🎖️', name: 'UPSC CDS', desc: 'Combined Defence Services (IMA/INA/AFA/OTA)', keywords: 'upsc cds combined defence services' },
+    { key: 'upsc_nda', icon: '🛡️', name: 'UPSC NDA', desc: 'National Defence Academy & Naval Academy', keywords: 'upsc nda national defence academy' },
+    { key: 'upsc_capf', icon: '⚔️', name: 'UPSC CAPF (AC)', desc: 'Assistant Commandant (BSF, CRPF, CISF, ITBP, SSB)', keywords: 'upsc capf ac assistant commandant' },
+    { key: 'upsc_epfo', icon: '📋', name: 'UPSC EPFO', desc: 'Enforcement Officer / Accounts Officer & APFC', keywords: 'upsc epfo eo ao apfc' },
+    { key: 'upsc_ies', icon: '⚙️', name: 'UPSC ESE / IES', desc: 'Engineering Services Examination', keywords: 'upsc ese ies engineering services' },
+    { key: 'upsc_cms', icon: '🩺', name: 'UPSC CMS', desc: 'Combined Medical Services Examination', keywords: 'upsc cms combined medical services' },
+    { key: 'full_mock', icon: '🏆', name: 'Full Mock Test', desc: 'Full length practice paper' },
+    { key: 'subject_wise', icon: '📚', name: 'Subject-Wise Test', desc: 'Target specific subjects' },
+    { key: 'previous_year', icon: '📄', name: 'Previous Year Papers', desc: 'Real UPSC exam questions' },
+    { key: 'speed_booster', icon: '⚡', name: 'Speed Boosters', desc: 'Timed rapid fire round' }
+  ],
+  apsc_cce: [
+    { key: 'apsc_gs', icon: '🎯', name: 'APSC Prelims GS (Paper-I)', desc: 'General Studies & Assam GK', keywords: 'apsc cce acs aps gs paper 1 assam' },
+    { key: 'apsc_csat', icon: '🧠', name: 'APSC Prelims CSAT (Paper-II)', desc: 'Aptitude, Reasoning & Comprehension', keywords: 'apsc csat paper 2' },
+    { key: 'full_mock', icon: '🏆', name: 'Full Mock Test', desc: 'Full length practice paper' },
+    { key: 'subject_wise', icon: '📚', name: 'Subject-Wise Test', desc: 'Target specific subjects' },
+    { key: 'previous_year', icon: '📄', name: 'Previous Year Papers', desc: 'Real APSC exam questions' },
+    { key: 'speed_booster', icon: '⚡', name: 'Speed Boosters', desc: 'Timed rapid fire round' }
+  ],
+  assam_tet: [
+    { key: 'tet_lp', icon: '🎒', name: 'Assam TET (Lower Primary)', desc: 'LP Paper-I (Class I to V)', keywords: 'assam tet lp lower primary paper 1' },
+    { key: 'tet_up', icon: '🎓', name: 'Assam TET (Upper Primary)', desc: 'UP Paper-II (Class VI to VIII)', keywords: 'assam tet up upper primary paper 2' },
+    { key: 'gt_pgt', icon: '📘', name: 'Graduate & PG Teacher (GT/PGT)', desc: 'High & Higher Secondary Teacher', keywords: 'assam graduate teacher gt pgt high school' },
+    { key: 'ctet', icon: '🏫', name: 'CTET (Paper I & II)', desc: 'Central Teacher Eligibility Test', keywords: 'ctet central teacher eligibility' },
+    { key: 'full_mock', icon: '🏆', name: 'Full Mock Test', desc: 'Full length teaching mock paper' },
+    { key: 'subject_wise', icon: '📚', name: 'Subject-Wise Test', desc: 'CDP, Pedagogy, Assamese & Maths' },
+    { key: 'previous_year', icon: '📄', name: 'Previous Year Papers', desc: 'Real TET question papers' },
+    { key: 'speed_booster', icon: '⚡', name: 'Speed Boosters', desc: 'Timed rapid fire round' }
+  ],
+  agniveer: [
+    { key: 'agniveer_army', icon: '🪖', name: 'Agniveer Army', desc: 'GD, Clerk, Technical & Tradesman', keywords: 'agniveer army gd clerk technical tradesman' },
+    { key: 'agniveer_navy', icon: '⚓', name: 'Agniveer Navy (SSR / MR)', desc: 'Indian Navy Sailor Entry', keywords: 'agniveer navy ssr mr' },
+    { key: 'agniveer_airforce', icon: '✈️', name: 'Agniveer Air Force (X / Y)', desc: 'Agniveer Vayu Science & Non-Science', keywords: 'agniveer air force vayu group x y' },
+    { key: 'cds_nda', icon: '🎖️', name: 'NDA & CDS', desc: 'Officer Entry Defence Exam', keywords: 'nda cds defence officer' },
+    { key: 'full_mock', icon: '🏆', name: 'Full Mock Test', desc: 'Full length defence practice paper' },
+    { key: 'subject_wise', icon: '📚', name: 'Subject-Wise Test', desc: 'Maths, Reasoning, GK & Science' },
+    { key: 'previous_year', icon: '📄', name: 'Previous Year Papers', desc: 'Real defence exam questions' },
+    { key: 'speed_booster', icon: '⚡', name: 'Speed Boosters', desc: 'Timed rapid fire round' }
+  ],
+  _default: [
+    { key: 'full_mock', icon: '🏆', name: 'Full Mock Test', desc: 'Full length practice paper' },
+    { key: 'subject_wise', icon: '📚', name: 'Subject-Wise Test', desc: 'Target specific subjects' },
+    { key: 'previous_year', icon: '📄', name: 'Previous Year Papers', desc: 'Real exam questions' },
+    { key: 'speed_booster', icon: '⚡', name: 'Speed Boosters', desc: 'Timed rapid fire round' }
+  ]
+};
+
+function renderSubCategoryGrid(category, filterText = '') {
+  const grid = document.getElementById('sub-category-grid');
+  if (!grid) return;
+  grid.innerHTML = '';
+
+  const allItems = SUB_CATEGORIES[category] || SUB_CATEGORIES._default;
+  const filterWrap = document.getElementById('sub-filter-wrap');
+  const subSearchInput = document.getElementById('sub-search-input');
+  if (filterWrap) {
+    if (allItems.length > 4) {
+      filterWrap.classList.remove('hidden');
+      if (subSearchInput) {
+        const sampleNames = allItems.slice(0, 3).map(i => i.name.replace(/\s*\([^)]*\)/g, '').trim()).join(', ');
+        subSearchInput.placeholder = `Filter ${categoryNames[category] || category} tests (e.g. ${sampleNames})...`;
       }
-    };
-
-    const CATEGORY_GROUP_META = {
-      ssc: '🏛️ SSC Exams (Staff Selection Commission)',
-      state: '🏔️ State Exams',
-      upsc_psc: '⚖️ UPSC & State PSC'
-    };
-
-    function openCategoryGroup(groupKey) {
-      const hubGrid = document.getElementById('category-hub-grid');
-      const panel = document.getElementById('category-group-panel');
-      const titleEl = document.getElementById('category-group-panel-title');
-      const labelEl = document.getElementById('category-section-label');
-      if (!hubGrid || !panel) return;
-
-      hubGrid.classList.add('hidden');
-      panel.classList.remove('hidden');
-      if (labelEl) labelEl.classList.add('hidden');
-      if (titleEl) titleEl.textContent = CATEGORY_GROUP_META[groupKey] || 'Select Exam';
-
-      panel.querySelectorAll('.category-group[data-group]').forEach(group => {
-        group.classList.toggle('hidden', group.dataset.group !== groupKey);
-      });
+    } else {
+      filterWrap.classList.add('hidden');
     }
+  }
 
-    function closeCategoryGroup() {
-      const hubGrid = document.getElementById('category-hub-grid');
-      const panel = document.getElementById('category-group-panel');
-      const labelEl = document.getElementById('category-section-label');
-      if (!hubGrid || !panel) return;
+  const q = (filterText || '').toLowerCase().trim();
+  const stopWords = new Set(['free', 'mock', 'test', 'tests', 'exam', 'exams', 'online', 'practice']);
+  const tokens = q.split(/\s+/).filter(t => t && !stopWords.has(t));
+  const items = tokens.length === 0
+    ? allItems
+    : allItems.filter(item => {
+      const hay = `${item.name} ${item.desc} ${item.key} ${item.keywords || ''}`.toLowerCase();
+      return tokens.every(tok => hay.includes(tok));
+    });
 
-      panel.classList.add('hidden');
-      hubGrid.classList.remove('hidden');
-      if (labelEl) labelEl.classList.remove('hidden');
-      panel.querySelectorAll('.category-group[data-group]').forEach(group => {
-        group.classList.add('hidden');
-      });
-    }
+  if (items.length === 0) {
+    grid.innerHTML = `<div class="mocktest-search-empty">No matching test type found for "<strong>${filterText.replace(/</g, '&lt;')}</strong>". Try clearing the filter.</div>`;
+    return;
+  }
 
-    function openExamPost(exam, sub) {
-      if (!exam) return;
-      selectedCategory = exam;
-      selectedSubCategory = sub || '';
-      selectCategory(exam, null, { skipRecent: true });
-      if (sub) {
-        selectSubCategory(sub);
-      }
-    }
-
-    // ── Back Button Action ────────────────────────────────
-    function goBackToCategories() {
-      updatePageSeo(DEFAULT_PAGE_TITLE, DEFAULT_PAGE_DESC);
-      pushUrlState(null, null, null);
-      initFromURL(true);
-    }
-
-    // ── Render Sub-Category Grid Dynamically ────────────
-    const SUB_CATEGORIES = {
-      weekly_quiz: [
-        { key: 'gk',        icon: '🌍', name: 'GK / GS',    desc: 'General Knowledge & Studies' },
-        { key: 'math',      icon: '➗', name: 'Math',        desc: 'Mathematics' },
-        { key: 'reasoning', icon: '🧠', name: 'Reasoning',   desc: 'Logical Reasoning' },
-        { key: 'hindi',     icon: 'अ',  name: 'Hindi',       desc: 'Hindi Language' },
-        { key: 'english',   icon: 'A',  name: 'English',     desc: 'English Language' }
-      ],
-      banking: [
-        { key: 'rrb_clerk',     icon: '🌾', name: 'RRB Clerk (IBPS RRB)',   desc: 'Office Assistant Free Mock Test', keywords: 'ibps rrb clerk office assistant gramin bank' },
-        { key: 'rrb_po',        icon: '🏦', name: 'RRB PO (IBPS RRB)',      desc: 'Officer Scale I, II & III Mock Test', keywords: 'ibps rrb po officer scale 1 2 3' },
-        { key: 'ibps_po',       icon: '🏛️', name: 'IBPS PO',                desc: 'Probationary Officers Free Mock Test', keywords: 'ibps po probationary officer' },
-        { key: 'ibps_clerk',    icon: '📝', name: 'IBPS Clerk',             desc: 'Clerical Cadre (CSA) Mock Test', keywords: 'ibps clerk csa clerical' },
-        { key: 'ibps_so',       icon: '👔', name: 'IBPS SO',                desc: 'Specialist Officers Mock Test', keywords: 'ibps so specialist officer' },
-        { key: 'sbi_po',        icon: '💳', name: 'SBI PO',                 desc: 'State Bank Probationary Officer', keywords: 'sbi po state bank of india' },
-        { key: 'sbi_clerk',     icon: '📋', name: 'SBI Clerk',              desc: 'Junior Associates Free Mock Test', keywords: 'sbi clerk junior associate' },
-        { key: 'rbi_grade_b',   icon: '🪙', name: 'RBI Grade A / B',        desc: 'Reserve Bank Officer Mock Test', keywords: 'rbi grade a grade b officer' },
-        { key: 'rbi_assistant', icon: '💼', name: 'RBI Assistant',          desc: 'Reserve Bank Clerical Mock Test', keywords: 'rbi assistant' },
-        { key: 'subject_wise',  icon: '📚', name: 'Banking Subject-Wise',   desc: 'Reasoning, Quant, English & Banking GA', keywords: 'reasoning quant math english banking awareness subject wise' },
-        { key: 'other_banking', icon: '🏢', name: 'Other Banking',          desc: 'NABARD, SIDBI, LIC, IDBI & Punjab & Sind Bank', keywords: 'nabard sidbi lic idbi punjab sind bank sco' }
-      ],
-      railways: [
-        { key: 'rrb_ntpc',      icon: '🚆', name: 'RRB NTPC',                       desc: 'Graduate & Undergraduate Posts', keywords: 'rrb ntpc non technical railway' },
-        { key: 'rrb_group_d',   icon: '🛠️', name: 'RRB Group D',                    desc: 'Level-1 Track & Helper Posts', keywords: 'rrb group d level 1 railway' },
-        { key: 'rrb_alp',       icon: '🚄', name: 'RRB ALP',                        desc: 'Assistant Loco Pilot CBT', keywords: 'rrb alp assistant loco pilot railway' },
-        { key: 'rrb_technician',icon: '⚙️', name: 'RRB Technician',                 desc: 'Technician Grade I & III', keywords: 'rrb technician tech grade railway' },
-        { key: 'rrb_je',        icon: '📐', name: 'RRB JE',                         desc: 'Junior Engineer CBT', keywords: 'rrb je junior engineer railway' },
-        { key: 'rpf',           icon: '🛡️', name: 'RPF Constable & SI',             desc: 'Railway Protection Force', keywords: 'rpf constable si sub inspector railway' },
-        { key: 'full_mock',     icon: '🚃', name: 'RRB Full Mock (All Posts)',      desc: 'Full-length CBT practice paper', keywords: 'rrb ntpc group d alp technician full mock' },
-        { key: 'previous_year', icon: '📄', name: 'RRB Previous Year Papers',       desc: 'Real Railway shift papers', keywords: 'rrb ntpc group d alp previous year pyq' },
-        { key: 'subject_wise',  icon: '📚', name: 'RRB Subject-Wise Test',          desc: 'Maths, Reasoning & General Science', keywords: 'railway math reasoning gk science' },
-        { key: 'speed_booster', icon: '⚡', name: 'RRB Speed Boosters',             desc: 'Timed rapid fire CBT round', keywords: 'railway speed booster' }
-      ],
-      upsc: [
-        { key: 'upsc_gs',       icon: '🏛️', name: 'UPSC CSE Prelims GS (Paper-I)',  desc: 'Polity, History, Economy, Geo & Current', keywords: 'upsc cse ias ips prelims gs paper 1' },
-        { key: 'upsc_csat',     icon: '🧠', name: 'UPSC CSE CSAT (Paper-II)',       desc: 'Comprehension, Reasoning & Numeracy', keywords: 'upsc csat paper 2 aptitude' },
-        { key: 'upsc_cds',      icon: '🎖️', name: 'UPSC CDS',                       desc: 'Combined Defence Services (IMA/INA/AFA/OTA)', keywords: 'upsc cds combined defence services' },
-        { key: 'upsc_nda',      icon: '🛡️', name: 'UPSC NDA',                       desc: 'National Defence Academy & Naval Academy', keywords: 'upsc nda national defence academy' },
-        { key: 'upsc_capf',     icon: '⚔️', name: 'UPSC CAPF (AC)',                 desc: 'Assistant Commandant (BSF, CRPF, CISF, ITBP, SSB)', keywords: 'upsc capf ac assistant commandant' },
-        { key: 'upsc_epfo',     icon: '📋', name: 'UPSC EPFO',                      desc: 'Enforcement Officer / Accounts Officer & APFC', keywords: 'upsc epfo eo ao apfc' },
-        { key: 'upsc_ies',      icon: '⚙️', name: 'UPSC ESE / IES',                 desc: 'Engineering Services Examination', keywords: 'upsc ese ies engineering services' },
-        { key: 'upsc_cms',      icon: '🩺', name: 'UPSC CMS',                       desc: 'Combined Medical Services Examination', keywords: 'upsc cms combined medical services' },
-        { key: 'full_mock',     icon: '🏆', name: 'Full Mock Test',                 desc: 'Full length practice paper' },
-        { key: 'subject_wise',  icon: '📚', name: 'Subject-Wise Test',              desc: 'Target specific subjects' },
-        { key: 'previous_year', icon: '📄', name: 'Previous Year Papers',           desc: 'Real UPSC exam questions' },
-        { key: 'speed_booster', icon: '⚡', name: 'Speed Boosters',                 desc: 'Timed rapid fire round' }
-      ],
-      apsc_cce: [
-        { key: 'apsc_gs',       icon: '🎯', name: 'APSC Prelims GS (Paper-I)',      desc: 'General Studies & Assam GK', keywords: 'apsc cce acs aps gs paper 1 assam' },
-        { key: 'apsc_csat',     icon: '🧠', name: 'APSC Prelims CSAT (Paper-II)',   desc: 'Aptitude, Reasoning & Comprehension', keywords: 'apsc csat paper 2' },
-        { key: 'full_mock',     icon: '🏆', name: 'Full Mock Test',                 desc: 'Full length practice paper' },
-        { key: 'subject_wise',  icon: '📚', name: 'Subject-Wise Test',              desc: 'Target specific subjects' },
-        { key: 'previous_year', icon: '📄', name: 'Previous Year Papers',           desc: 'Real APSC exam questions' },
-        { key: 'speed_booster', icon: '⚡', name: 'Speed Boosters',                 desc: 'Timed rapid fire round' }
-      ],
-      assam_tet: [
-        { key: 'tet_lp',        icon: '🎒', name: 'Assam TET (Lower Primary)',      desc: 'LP Paper-I (Class I to V)', keywords: 'assam tet lp lower primary paper 1' },
-        { key: 'tet_up',        icon: '🎓', name: 'Assam TET (Upper Primary)',      desc: 'UP Paper-II (Class VI to VIII)', keywords: 'assam tet up upper primary paper 2' },
-        { key: 'gt_pgt',        icon: '📘', name: 'Graduate & PG Teacher (GT/PGT)', desc: 'High & Higher Secondary Teacher', keywords: 'assam graduate teacher gt pgt high school' },
-        { key: 'ctet',          icon: '🏫', name: 'CTET (Paper I & II)',            desc: 'Central Teacher Eligibility Test', keywords: 'ctet central teacher eligibility' },
-        { key: 'full_mock',     icon: '🏆', name: 'Full Mock Test',                 desc: 'Full length teaching mock paper' },
-        { key: 'subject_wise',  icon: '📚', name: 'Subject-Wise Test',              desc: 'CDP, Pedagogy, Assamese & Maths' },
-        { key: 'previous_year', icon: '📄', name: 'Previous Year Papers',           desc: 'Real TET question papers' },
-        { key: 'speed_booster', icon: '⚡', name: 'Speed Boosters',                 desc: 'Timed rapid fire round' }
-      ],
-      agniveer: [
-        { key: 'agniveer_army',     icon: '🪖', name: 'Agniveer Army',              desc: 'GD, Clerk, Technical & Tradesman', keywords: 'agniveer army gd clerk technical tradesman' },
-        { key: 'agniveer_navy',     icon: '⚓', name: 'Agniveer Navy (SSR / MR)',   desc: 'Indian Navy Sailor Entry', keywords: 'agniveer navy ssr mr' },
-        { key: 'agniveer_airforce', icon: '✈️', name: 'Agniveer Air Force (X / Y)', desc: 'Agniveer Vayu Science & Non-Science', keywords: 'agniveer air force vayu group x y' },
-        { key: 'cds_nda',           icon: '🎖️', name: 'NDA & CDS',                  desc: 'Officer Entry Defence Exam', keywords: 'nda cds defence officer' },
-        { key: 'full_mock',         icon: '🏆', name: 'Full Mock Test',             desc: 'Full length defence practice paper' },
-        { key: 'subject_wise',      icon: '📚', name: 'Subject-Wise Test',          desc: 'Maths, Reasoning, GK & Science' },
-        { key: 'previous_year',     icon: '📄', name: 'Previous Year Papers',       desc: 'Real defence exam questions' },
-        { key: 'speed_booster',     icon: '⚡', name: 'Speed Boosters',             desc: 'Timed rapid fire round' }
-      ],
-      _default: [
-        { key: 'full_mock',      icon: '🏆', name: 'Full Mock Test',       desc: 'Full length practice paper' },
-        { key: 'subject_wise',   icon: '📚', name: 'Subject-Wise Test',    desc: 'Target specific subjects' },
-        { key: 'previous_year',  icon: '📄', name: 'Previous Year Papers', desc: 'Real exam questions' },
-        { key: 'speed_booster',  icon: '⚡', name: 'Speed Boosters',       desc: 'Timed rapid fire round' }
-      ]
-    };
-
-    function renderSubCategoryGrid(category, filterText = '') {
-      const grid = document.getElementById('sub-category-grid');
-      if (!grid) return;
-      grid.innerHTML = '';
-
-      const allItems = SUB_CATEGORIES[category] || SUB_CATEGORIES._default;
-      const filterWrap = document.getElementById('sub-filter-wrap');
-      const subSearchInput = document.getElementById('sub-search-input');
-      if (filterWrap) {
-        if (allItems.length > 4) {
-          filterWrap.classList.remove('hidden');
-          if (subSearchInput) {
-            const sampleNames = allItems.slice(0, 3).map(i => i.name.replace(/\s*\([^)]*\)/g, '').trim()).join(', ');
-            subSearchInput.placeholder = `Filter ${categoryNames[category] || category} tests (e.g. ${sampleNames})...`;
-          }
-        } else {
-          filterWrap.classList.add('hidden');
-        }
-      }
-
-      const q = (filterText || '').toLowerCase().trim();
-      const stopWords = new Set(['free', 'mock', 'test', 'tests', 'exam', 'exams', 'online', 'practice']);
-      const tokens = q.split(/\s+/).filter(t => t && !stopWords.has(t));
-      const items = tokens.length === 0
-        ? allItems
-        : allItems.filter(item => {
-            const hay = `${item.name} ${item.desc} ${item.key} ${item.keywords || ''}`.toLowerCase();
-            return tokens.every(tok => hay.includes(tok));
-          });
-
-      if (items.length === 0) {
-        grid.innerHTML = `<div class="mocktest-search-empty">No matching test type found for "<strong>${filterText.replace(/</g, '&lt;')}</strong>". Try clearing the filter.</div>`;
-        return;
-      }
-
-      items.forEach(item => {
-        const btn = document.createElement('button');
-        btn.className = 'sub-card';
-        btn.innerHTML = `
+  items.forEach(item => {
+    const btn = document.createElement('button');
+    btn.className = 'sub-card';
+    btn.innerHTML = `
           <span class="sub-icon">${item.icon}</span>
           <span class="sub-name">${item.name}</span>
           <span class="sub-desc">${item.desc}</span>
         `;
-        btn.onclick = () => selectSubCategory(item.key);
-        grid.appendChild(btn);
+    btn.onclick = () => selectSubCategory(item.key);
+    grid.appendChild(btn);
+  });
+}
+
+function selectSubCategory(subCategory) {
+  selectedSubCategory = subCategory;
+  pushUrlState(selectedCategory, subCategory, null);
+  recordRecentVisit({ exam: selectedCategory, sub: subCategory });
+
+  if (isStudyMode) {
+    let testLang = 'en';
+    if (subCategory === 'full_mock' || subCategory === 'previous_year') {
+      const langSelect = document.getElementById('mock-lang-select');
+      if (langSelect) testLang = langSelect.value;
+    }
+    startStudyMode(selectedCategory, subCategory, null, testLang);
+  } else {
+    loadTestsDynamically(selectedCategory, subCategory);
+  }
+}
+
+// ── Dynamic Test Loader Action ───────────────────────
+async function loadTestsDynamically(category, subCategory) {
+  if (subScreen) subScreen.classList.add('hidden');
+  if (testSelectionScreen) testSelectionScreen.classList.add('hidden');
+
+  if (testSelectionExamBadge) {
+    const catName = categoryNames[category] || category.toUpperCase();
+    const subItems = SUB_CATEGORIES[category] || SUB_CATEGORIES._default;
+    const matchedSub = subItems.find(item => item.key === subCategory);
+    const subLabel = matchedSub ? matchedSub.name : (subCategory ? subCategory.replace(/_/g, ' ').toUpperCase() : '');
+    testSelectionExamBadge.textContent = subLabel ? `${catName} - ${subLabel}` : catName;
+    updatePageSeo(
+      `${subLabel || catName} Free Mock Test | NJU Test by NJ Hub`,
+      `Take free online ${subLabel || catName} mock tests on NJU Test by NJ Hub with real exam timers, negative marking, and instant solutions.`
+    );
+  }
+
+  const mockLangContainer = document.getElementById('mock-lang-container');
+  const showMockLang = (subCategory === 'full_mock' || subCategory === 'previous_year' || (POST_EXAM_CATEGORIES.has(category) && !GENERIC_SUB_TYPES.has(subCategory)));
+  if (mockLangContainer) {
+    mockLangContainer.style.display = showMockLang ? 'block' : 'none';
+  }
+
+  // Ensure language visibility stays in sync when navigating back to test selection
+  const assameseOptSync = document.getElementById('assamese-option');
+  const bengaliOptSync = document.getElementById('bengali-option');
+  const bodoOptSync = document.getElementById('bodo-option');
+  const hindiOptSync = document.getElementById('hindi-option');
+
+  const showRegionalSync = REGIONAL_LANG_ALLOWED_EXAMS.includes(category);
+  const showBodoSync = BODO_ALLOWED_EXAMS.includes(category);
+  const hideHindiSync = (category === 'assam_police');
+
+  if (assameseOptSync) assameseOptSync.style.display = showRegionalSync ? '' : 'none';
+  if (bengaliOptSync) bengaliOptSync.style.display = showRegionalSync ? '' : 'none';
+  if (bodoOptSync) bodoOptSync.style.display = showBodoSync ? '' : 'none';
+  if (hindiOptSync) hindiOptSync.style.display = hideHindiSync ? 'none' : '';
+
+  const langSelectSync = document.getElementById('mock-lang-select');
+  if (langSelectSync) {
+    if (!showRegionalSync && ['as', 'bn'].includes(langSelectSync.value)) {
+      langSelectSync.value = 'en';
+    }
+    if (!showBodoSync && langSelectSync.value === 'brx') {
+      langSelectSync.value = 'en';
+    }
+    if (hideHindiSync && langSelectSync.value === 'hi') {
+      langSelectSync.value = 'en';
+    }
+  }
+
+  const tabsContainer = document.getElementById('subject-filter-tabs');
+  if (tabsContainer) {
+    tabsContainer.innerHTML = '';
+    tabsContainer.classList.add('hidden');
+  }
+
+  const listContainer = document.getElementById('dynamic-test-list');
+  if (!listContainer) return;
+  listContainer.innerHTML = ''; // Clear previous content
+
+  showGlobalLoader('Loading available tests...', loadTestsDynamically, category, subCategory);
+
+  const POST_FILTER_KEYWORDS = {
+    rrb_ntpc: ['ntpc'],
+    rrb_group_d: ['group d', 'group-d', 'level 1'],
+    rrb_alp: ['alp', 'loco pilot'],
+    rrb_technician: ['technician', 'tech'],
+    rrb_je: ['je', 'junior engineer'],
+    rpf: ['rpf'],
+    upsc_gs: ['gs', 'general studies', 'paper 1', 'paper-1', 'paper i'],
+    upsc_csat: ['csat', 'paper 2', 'paper-2', 'paper ii'],
+    upsc_cds: ['cds', 'combined defence'],
+    upsc_nda: ['nda', 'national defence'],
+    upsc_capf: ['capf', 'commandant'],
+    upsc_epfo: ['epfo', 'apfc', 'enforcement officer'],
+    upsc_ies: ['ese', 'ies', 'engineering services'],
+    upsc_cms: ['cms', 'medical services'],
+    apsc_gs: ['gs', 'general studies', 'paper 1', 'paper-1', 'paper i'],
+    apsc_csat: ['csat', 'paper 2', 'paper-2', 'paper ii'],
+    tet_lp: ['lp', 'lower primary', 'paper 1', 'paper i'],
+    tet_up: ['up', 'upper primary', 'paper 2', 'paper ii'],
+    gt_pgt: ['gt', 'pgt', 'graduate teacher'],
+    ctet: ['ctet'],
+    agniveer_army: ['army', 'gd', 'clerk', 'tradesman'],
+    agniveer_navy: ['navy', 'ssr', 'mr'],
+    agniveer_airforce: ['air force', 'airforce', 'vayu', 'group x', 'group y'],
+    cds_nda: ['nda', 'cds']
+  };
+
+  try {
+    const dbSubCategory = dbSubCategoryMap[subCategory] || subCategory;
+    let q = query(
+      collection(db, 'tests'),
+      where('exam', '==', category),
+      where('subCategory', '==', dbSubCategory)
+    );
+
+    let snapshot = await getDocs(q);
+    let matchedDocs = snapshot.docs;
+
+    // If a post sub-category has no dedicated Firestore subCategory yet, filter existing tests by post keyword
+    if (matchedDocs.length === 0 && POST_FILTER_KEYWORDS[subCategory]) {
+      const allExamSnap = await getDocs(query(collection(db, 'tests'), where('exam', '==', category)));
+      const kws = POST_FILTER_KEYWORDS[subCategory];
+      matchedDocs = allExamSnap.docs.filter(docSnap => {
+        const d = docSnap.data();
+        const hay = `${d.testName || ''} ${d.title || ''} ${d.section || ''} ${d.subCategory || ''}`.toLowerCase();
+        return kws.some(kw => hay.includes(kw));
       });
     }
 
-    function selectSubCategory(subCategory) {
-      selectedSubCategory = subCategory;
-      pushUrlState(selectedCategory, subCategory, null);
-      recordRecentVisit({ exam: selectedCategory, sub: subCategory });
-      
-      if (isStudyMode) {
-        let testLang = 'en';
-        if (subCategory === 'full_mock' || subCategory === 'previous_year') {
-          const langSelect = document.getElementById('mock-lang-select');
-          if (langSelect) testLang = langSelect.value;
-        }
-        startStudyMode(selectedCategory, subCategory, null, testLang);
-      } else {
-        loadTestsDynamically(selectedCategory, subCategory);
-      }
-    }
-
-    // ── Dynamic Test Loader Action ───────────────────────
-    async function loadTestsDynamically(category, subCategory) {
-      if (subScreen) subScreen.classList.add('hidden');
-      if (testSelectionScreen) testSelectionScreen.classList.add('hidden');
-
-      if (testSelectionExamBadge) {
-        const catName = categoryNames[category] || category.toUpperCase();
-        const subItems = SUB_CATEGORIES[category] || SUB_CATEGORIES._default;
-        const matchedSub = subItems.find(item => item.key === subCategory);
-        const subLabel = matchedSub ? matchedSub.name : (subCategory ? subCategory.replace(/_/g, ' ').toUpperCase() : '');
-        testSelectionExamBadge.textContent = subLabel ? `${catName} - ${subLabel}` : catName;
-        updatePageSeo(
-          `${subLabel || catName} Free Mock Test | NJU Test by NJ Hub`,
-          `Take free online ${subLabel || catName} mock tests on NJU Test by NJ Hub with real exam timers, negative marking, and instant solutions.`
-        );
-      }
-
-      const mockLangContainer = document.getElementById('mock-lang-container');
-      const showMockLang = (subCategory === 'full_mock' || subCategory === 'previous_year' || (POST_EXAM_CATEGORIES.has(category) && !GENERIC_SUB_TYPES.has(subCategory)));
-      if (mockLangContainer) {
-        mockLangContainer.style.display = showMockLang ? 'block' : 'none';
-      }
-
-      // Ensure language visibility stays in sync when navigating back to test selection
-      const assameseOptSync = document.getElementById('assamese-option');
-      const bengaliOptSync = document.getElementById('bengali-option');
-      const bodoOptSync = document.getElementById('bodo-option');
-      const hindiOptSync = document.getElementById('hindi-option');
-
-      const showRegionalSync = REGIONAL_LANG_ALLOWED_EXAMS.includes(category);
-      const showBodoSync = BODO_ALLOWED_EXAMS.includes(category);
-      const hideHindiSync = (category === 'assam_police');
-
-      if (assameseOptSync) assameseOptSync.style.display = showRegionalSync ? '' : 'none';
-      if (bengaliOptSync) bengaliOptSync.style.display = showRegionalSync ? '' : 'none';
-      if (bodoOptSync) bodoOptSync.style.display = showBodoSync ? '' : 'none';
-      if (hindiOptSync) hindiOptSync.style.display = hideHindiSync ? 'none' : '';
-
-      const langSelectSync = document.getElementById('mock-lang-select');
-      if (langSelectSync) {
-        if (!showRegionalSync && ['as', 'bn'].includes(langSelectSync.value)) {
-          langSelectSync.value = 'en';
-        }
-        if (!showBodoSync && langSelectSync.value === 'brx') {
-          langSelectSync.value = 'en';
-        }
-        if (hideHindiSync && langSelectSync.value === 'hi') {
-          langSelectSync.value = 'en';
-        }
-      }
-
-      const tabsContainer = document.getElementById('subject-filter-tabs');
-      if (tabsContainer) {
-        tabsContainer.innerHTML = '';
-        tabsContainer.classList.add('hidden');
-      }
-
-      const listContainer = document.getElementById('dynamic-test-list');
-      if (!listContainer) return;
-      listContainer.innerHTML = ''; // Clear previous content
-
-      showGlobalLoader('Loading available tests...', loadTestsDynamically, category, subCategory);
-
-      const POST_FILTER_KEYWORDS = {
-        rrb_ntpc: ['ntpc'],
-        rrb_group_d: ['group d', 'group-d', 'level 1'],
-        rrb_alp: ['alp', 'loco pilot'],
-        rrb_technician: ['technician', 'tech'],
-        rrb_je: ['je', 'junior engineer'],
-        rpf: ['rpf'],
-        upsc_gs: ['gs', 'general studies', 'paper 1', 'paper-1', 'paper i'],
-        upsc_csat: ['csat', 'paper 2', 'paper-2', 'paper ii'],
-        upsc_cds: ['cds', 'combined defence'],
-        upsc_nda: ['nda', 'national defence'],
-        upsc_capf: ['capf', 'commandant'],
-        upsc_epfo: ['epfo', 'apfc', 'enforcement officer'],
-        upsc_ies: ['ese', 'ies', 'engineering services'],
-        upsc_cms: ['cms', 'medical services'],
-        apsc_gs: ['gs', 'general studies', 'paper 1', 'paper-1', 'paper i'],
-        apsc_csat: ['csat', 'paper 2', 'paper-2', 'paper ii'],
-        tet_lp: ['lp', 'lower primary', 'paper 1', 'paper i'],
-        tet_up: ['up', 'upper primary', 'paper 2', 'paper ii'],
-        gt_pgt: ['gt', 'pgt', 'graduate teacher'],
-        ctet: ['ctet'],
-        agniveer_army: ['army', 'gd', 'clerk', 'tradesman'],
-        agniveer_navy: ['navy', 'ssr', 'mr'],
-        agniveer_airforce: ['air force', 'airforce', 'vayu', 'group x', 'group y'],
-        cds_nda: ['nda', 'cds']
+    if (matchedDocs.length === 0) {
+      listContainer.innerHTML = `<div style="grid-column: span 2; text-align: center; color: var(--text-secondary); padding: 20px;">No tests available for this selection.</div>`;
+    } else {
+      // Sort tests by extracting the number from testId (e.g. "test12" → 12), newest first
+      const extractNum = (str) => {
+        const match = (str || '').match(/(\d+)/);
+        return match ? parseInt(match[1], 10) : 0;
       };
+      const sortedDocs = [...matchedDocs].sort((a, b) => {
+        const aData = a.data();
+        const bData = b.data();
+        const aNum = extractNum(aData.testId) || extractNum(aData.testName);
+        const bNum = extractNum(bData.testId) || extractNum(bData.testName);
+        return bNum - aNum; // Descending: highest number first
+      });
 
-      try {
-        const dbSubCategory = dbSubCategoryMap[subCategory] || subCategory;
-        let q = query(
-          collection(db, 'tests'),
-          where('exam', '==', category),
-          where('subCategory', '==', dbSubCategory)
-        );
-
-        let snapshot = await getDocs(q);
-        let matchedDocs = snapshot.docs;
-
-        // If a post sub-category has no dedicated Firestore subCategory yet, filter existing tests by post keyword
-        if (matchedDocs.length === 0 && POST_FILTER_KEYWORDS[subCategory]) {
-          const allExamSnap = await getDocs(query(collection(db, 'tests'), where('exam', '==', category)));
-          const kws = POST_FILTER_KEYWORDS[subCategory];
-          matchedDocs = allExamSnap.docs.filter(docSnap => {
-            const d = docSnap.data();
-            const hay = `${d.testName || ''} ${d.title || ''} ${d.section || ''} ${d.subCategory || ''}`.toLowerCase();
-            return kws.some(kw => hay.includes(kw));
-          });
+      // Extract unique subjects
+      let subjects = new Set();
+      sortedDocs.forEach(doc => {
+        let data = doc.data();
+        let subj = (data.section || data.subject || '').trim();
+        if (!subj) {
+          let nameLower = (data.testName || '').toLowerCase();
+          if (nameLower.includes('hindi')) subj = 'Hindi';
+          else if (nameLower.includes('reasoning')) subj = 'Reasoning';
+          else if (nameLower.includes('math') || nameLower.includes('quant')) subj = 'Maths';
+          else if (nameLower.includes('gk') || nameLower.includes('general knowledge')) subj = 'General Knowledge';
+          else if (nameLower.includes('english')) subj = 'English';
         }
+        if (subj) {
+          subj = subj.charAt(0).toUpperCase() + subj.slice(1).toLowerCase();
+          subjects.add(subj);
+        }
+      });
 
-        if (matchedDocs.length === 0) {
-          listContainer.innerHTML = `<div style="grid-column: span 2; text-align: center; color: var(--text-secondary); padding: 20px;">No tests available for this selection.</div>`;
-        } else {
-          // Sort tests by extracting the number from testId (e.g. "test12" → 12), newest first
-          const extractNum = (str) => {
-            const match = (str || '').match(/(\d+)/);
-            return match ? parseInt(match[1], 10) : 0;
-          };
-          const sortedDocs = [...matchedDocs].sort((a, b) => {
-            const aData = a.data();
-            const bData = b.data();
-            const aNum = extractNum(aData.testId) || extractNum(aData.testName);
-            const bNum = extractNum(bData.testId) || extractNum(bData.testName);
-            return bNum - aNum; // Descending: highest number first
-          });
+      const subjectsArray = Array.from(subjects).sort();
 
-          // Extract unique subjects
-          let subjects = new Set();
-          sortedDocs.forEach(doc => {
+      const renderTestCards = (filterSubject) => {
+        listContainer.innerHTML = '';
+
+        let filteredDocs = sortedDocs;
+        if (filterSubject && filterSubject !== 'All Tests') {
+          filteredDocs = sortedDocs.filter(doc => {
             let data = doc.data();
             let subj = (data.section || data.subject || '').trim();
             if (!subj) {
@@ -3973,656 +3997,632 @@ ${explanationInfo.html}</div>
             }
             if (subj) {
               subj = subj.charAt(0).toUpperCase() + subj.slice(1).toLowerCase();
-              subjects.add(subj);
             }
+            return subj === filterSubject;
           });
+        }
 
-          const subjectsArray = Array.from(subjects).sort();
+        if (filteredDocs.length === 0) {
+          listContainer.innerHTML = `<div style="grid-column: span 2; text-align: center; color: var(--text-secondary); padding: 20px;">No tests available for this section.</div>`;
+          return;
+        }
 
-          const renderTestCards = (filterSubject) => {
-            listContainer.innerHTML = '';
-            
-            let filteredDocs = sortedDocs;
-            if (filterSubject && filterSubject !== 'All Tests') {
-              filteredDocs = sortedDocs.filter(doc => {
-                let data = doc.data();
-                let subj = (data.section || data.subject || '').trim();
-                if (!subj) {
-                  let nameLower = (data.testName || '').toLowerCase();
-                  if (nameLower.includes('hindi')) subj = 'Hindi';
-                  else if (nameLower.includes('reasoning')) subj = 'Reasoning';
-                  else if (nameLower.includes('math') || nameLower.includes('quant')) subj = 'Maths';
-                  else if (nameLower.includes('gk') || nameLower.includes('general knowledge')) subj = 'General Knowledge';
-                  else if (nameLower.includes('english')) subj = 'English';
-                }
-                if (subj) {
-                  subj = subj.charAt(0).toUpperCase() + subj.slice(1).toLowerCase();
-                }
-                return subj === filterSubject;
-              });
-            }
-
-            if (filteredDocs.length === 0) {
-               listContainer.innerHTML = `<div style="grid-column: span 2; text-align: center; color: var(--text-secondary); padding: 20px;">No tests available for this section.</div>`;
-               return;
-            }
-
-            filteredDocs.forEach(doc => {
-              const testData = doc.data();
-              const btn = document.createElement('button');
-              btn.className = 'sub-card';
-              btn.innerHTML = `
+        filteredDocs.forEach(doc => {
+          const testData = doc.data();
+          const btn = document.createElement('button');
+          btn.className = 'sub-card';
+          btn.innerHTML = `
                 <span class="sub-icon">${isStudyMode ? '📖' : '📝'}</span>
                 <span class="sub-name">${testData.testName || 'Practice Test'}</span>
                 <span class="sub-desc">${isStudyMode ? 'Study questions & answers' : 'Start practice mock test'}</span>
               `;
-              btn.onclick = () => {
-                const actualSub = testData.subCategory || subCategory;
-                let testLang = 'en';
-                if (showMockLang) {
-                  const langSelect = document.getElementById('mock-lang-select');
-                  if (langSelect) testLang = langSelect.value;
-                } else {
-                  const testNameLower = (testData.testName || '').toLowerCase();
-                  const subjectLower = (testData.section || testData.subject || '').toLowerCase();
-                  if (testNameLower.includes('hindi') || subjectLower.includes('hindi')) {
-                    testLang = 'hi';
-                  } else if (testNameLower.includes('assamese') || subjectLower.includes('assamese')) {
-                    testLang = 'as';
-                  } else if (testNameLower.includes('bengali') || subjectLower.includes('bengali')) {
-                    testLang = 'bn';
-                  } else if (testNameLower.includes('bodo') || subjectLower.includes('bodo')) {
-                    testLang = 'brx';
-                  }
-                }
+          btn.onclick = () => {
+            const actualSub = testData.subCategory || subCategory;
+            let testLang = 'en';
+            if (showMockLang) {
+              const langSelect = document.getElementById('mock-lang-select');
+              if (langSelect) testLang = langSelect.value;
+            } else {
+              const testNameLower = (testData.testName || '').toLowerCase();
+              const subjectLower = (testData.section || testData.subject || '').toLowerCase();
+              if (testNameLower.includes('hindi') || subjectLower.includes('hindi')) {
+                testLang = 'hi';
+              } else if (testNameLower.includes('assamese') || subjectLower.includes('assamese')) {
+                testLang = 'as';
+              } else if (testNameLower.includes('bengali') || subjectLower.includes('bengali')) {
+                testLang = 'bn';
+              } else if (testNameLower.includes('bodo') || subjectLower.includes('bodo')) {
+                testLang = 'brx';
+              }
+            }
 
-                // ── Study Mode Branch ──
-                if (isStudyMode) {
-                  startStudyMode(category, actualSub, testData.testId, testLang);
-                  return;
-                }
+            // ── Study Mode Branch ──
+            if (isStudyMode) {
+              startStudyMode(category, actualSub, testData.testId, testLang);
+              return;
+            }
 
-                // ── Mock Test Mode (CBT Instructions -> Official Structure Workstation) ──
-                selectedTestTitle = testData.testName || '';
-                selectedTestMeta = testData;
-                const structCfg = getExamStructureConfig(category, actualSub, testData);
-                timingMode = structCfg.timingMode;
-                fetchQuestions(category, actualSub, testData.testId, testLang, { testName: testData.testName, testMeta: testData, keepTimingMode: true });
-              };
-              listContainer.appendChild(btn);
-            });
+            // ── Mock Test Mode (CBT Instructions -> Official Structure Workstation) ──
+            selectedTestTitle = testData.testName || '';
+            selectedTestMeta = testData;
+            const structCfg = getExamStructureConfig(category, actualSub, testData);
+            timingMode = structCfg.timingMode;
+            fetchQuestions(category, actualSub, testData.testId, testLang, { testName: testData.testName, testMeta: testData, keepTimingMode: true });
           };
-
-          // Render Tabs
-          if (tabsContainer && subjectsArray.length > 0) {
-            tabsContainer.classList.remove('hidden');
-            
-            const allTabs = ['All Tests', ...subjectsArray];
-            allTabs.forEach((subj, idx) => {
-              const tabBtn = document.createElement('button');
-              tabBtn.className = 'filter-tab';
-              if (idx === 0) tabBtn.classList.add('active');
-              tabBtn.textContent = subj;
-              tabBtn.onclick = () => {
-                document.querySelectorAll('.filter-tab').forEach(b => b.classList.remove('active'));
-                tabBtn.classList.add('active');
-                renderTestCards(subj);
-              };
-              tabsContainer.appendChild(tabBtn);
-            });
-          }
-
-          // Initial Render
-          renderTestCards('All Tests');
-        }
-        
-        hideGlobalLoader();
-        if (testSelectionScreen) testSelectionScreen.classList.remove('hidden');
-      } catch (error) {
-        console.error('Error loading tests:', error);
-        showGlobalError('Failed to load tests. Please check your connection.');
-      }
-    }
-
-    // ── Test Selection Back Button Action ─────────────────
-    function goBackToSubCategories() {
-      pushUrlState(selectedCategory, null, null);
-      initFromURL(true);
-    }
-
-    // ── Result Screen Back Button Action ──────────────────
-    function goBackToTestSelection() {
-      if (timerBadge) timerBadge.classList.remove('danger');
-      if (resultScreen) resultScreen.classList.add('hidden');
-      closeResultPalette();
-      
-      const statusContainer = document.getElementById('save-status-container');
-      if (statusContainer) statusContainer.innerHTML = '';
-      
-      pushUrlState(selectedCategory, selectedSubCategory, null);
-      initFromURL(true);
-    }
-
-    // ── Restart (go back to start screen) ────────────────
-    function restartQuiz() {
-      if (timerInterval) {
-        clearInterval(timerInterval);
-        timerInterval = null;
-      }
-      timerBadge.classList.remove('danger');
-      resultScreen.classList.add('hidden');
-      closeResultPalette();
-      closeCategoryGroup();
-      
-      const statusContainer = document.getElementById('save-status-container');
-      if (statusContainer) statusContainer.innerHTML = '';
-      pushUrlState(null, null, null);
-      initFromURL(true);
-    }
-
-    // ── Reattempt Test (same test, reset all state) ──────
-    function reattemptTest() {
-      // Clear any running timer
-      if (timerInterval) {
-        clearInterval(timerInterval);
-        timerInterval = null;
-      }
-      timerBadge.classList.remove('danger');
-      
-      // Clear saved answers
-      sessionStorage.removeItem('current_answers');
-      sessionStorage.setItem('is_reattempting', 'true');
-
-      // Reset scoring
-      score = 0;
-      correctCount = 0;
-      wrongCount = 0;
-      currentIndex = 0;
-      activeSectionIndex = 0;
-      selectedOption = -1;
-      answered = false;
-      sectionTimeLeft = TIME_PER_SECTION;
-
-      // Re-initialize quiz state (clears all saved answers + time tracking)
-      initializeQuizState();
-      questionStartTime = 0;
-
-      // Reset completed sections & re-enter CBT workstation
-      completedSections = new Set();
-
-      // Clear save status and section breakdown from previous attempt
-      const statusContainer = document.getElementById('save-status-container');
-      if (statusContainer) statusContainer.innerHTML = '';
-      const sectionBreakdownEl = document.getElementById('section-breakdown');
-      if (sectionBreakdownEl) sectionBreakdownEl.innerHTML = '';
-
-      // Switch screens
-      closeResultPalette();
-      resultScreen.classList.add('hidden');
-      enterCbtWorkstationMode();
-      quizScreen.classList.remove('hidden');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-
-      // Re-sync the live language toggle
-      const liveToggle = document.getElementById('live-lang-toggle');
-      if (liveToggle) liveToggle.value = selectedMockTestLanguage;
-
-      // Start fresh from section 1, question 1
-      startSectionQuiz();
-    }
-
-    // ── Previous Button Action ───────────────────────────
-    function handlePrevClick() {
-      if (currentIndex > 0) {
-        currentIndex--;
-        loadQuestion();
-        renderPalette();
-      } else if (activeSectionIndex > 0) {
-        const curSecKey = SECTION_ORDER[activeSectionIndex];
-        const prevSecKey = SECTION_ORDER[activeSectionIndex - 1];
-        const sameSession = timingMode === 'session' && (getSessionIndexForSection(curSecKey) === getSessionIndexForSection(prevSecKey));
-        if (timingMode === 'overall' || sameSession) {
-          activeSectionIndex--;
-          const targetSectionQuestions = allQuestionsBySection[SECTION_ORDER[activeSectionIndex]];
-          currentIndex = targetSectionQuestions.length > 0 ? targetSectionQuestions.length - 1 : 0;
-          startSectionQuiz();
-        }
-      }
-    }
-
-    // ── Exit Test Back Action ────────────────────────────
-    function confirmExitQuiz() {
-      showCustomConfirm("Are you sure you want to exit the test? Your progress will be lost.", () => {
-        sessionStorage.removeItem('current_answers');
-        sessionStorage.removeItem('is_reattempting');
-        if (timerInterval) {
-          clearInterval(timerInterval);
-          timerInterval = null;
-        }
-        exitCbtWorkstationMode();
-        pushUrlState(selectedCategory, selectedSubCategory, null);
-        initFromURL(true);
-        
-        activeSectionIndex = 0;
-        currentIndex = 0;
-        completedSections = new Set();
-      });
-    }
-
-    // ── Toggle Explanation Visibility ─────────────────────
-    function toggleExplanation(id, btn) {
-      const el = document.getElementById(id);
-      if (!el) return;
-      const isOpen = el.classList.toggle('open');
-      btn.classList.toggle('open', isOpen);
-      // Update button label text (keep the SVG icon intact)
-      const svgIcon = btn.querySelector('svg').outerHTML;
-      btn.innerHTML = isOpen
-        ? `${svgIcon} Hide Explanation`
-        : `${svgIcon} View Explanation`;
-    }
-
-    // ── Clear Response ───────────────────────────────────
-    function clearResponse() {
-      const currentSectionKey = SECTION_ORDER[activeSectionIndex];
-      const state = quizState[currentSectionKey][currentIndex];
-      
-      if (state.status === 'answered') {
-        quizState[currentSectionKey][currentIndex] = {
-          ...state,
-          status: 'skipped',
-          selectedIdx: -1,
-          isCorrect: null
-        };
-        
-        sessionStorage.setItem('current_answers', JSON.stringify(quizState));
-        
-        answered = false;
-        selectedOption = -1;
-        
-        const allBtns = optionsList.querySelectorAll('.option-btn');
-        allBtns.forEach(b => b.classList.remove('selected'));
-        
-        syncClearButtonState();
-        
-        renderPalette();
-        updateNextButtonText();
-      }
-    }
-
-    // ── Live Language Toggle ──────────────────────────────
-    // Only changes the display language for the current quiz session.
-    function toggleLanguage(lang) {
-      const syncLanguageSelects = () => {
-        ['live-lang-toggle', 'result-lang-toggle'].forEach(id => {
-          const el = document.getElementById(id);
-          if (el) el.value = selectedMockTestLanguage;
+          listContainer.appendChild(btn);
         });
       };
 
-      // Prevent switching to regional languages for exams that don't support them
-      if (['as', 'bn', 'brx'].includes(lang) && !REGIONAL_LANG_ALLOWED_EXAMS.includes(selectedCategory)) {
-        syncLanguageSelects();
-        return;
-      }
-      
-      // Prevent switching to Hindi / Bilingual for Assam Police
-      if ((lang === 'hi' || lang === 'en_hi') && selectedCategory === 'assam_police') {
-        syncLanguageSelects();
-        return;
+      // Render Tabs
+      if (tabsContainer && subjectsArray.length > 0) {
+        tabsContainer.classList.remove('hidden');
+
+        const allTabs = ['All Tests', ...subjectsArray];
+        allTabs.forEach((subj, idx) => {
+          const tabBtn = document.createElement('button');
+          tabBtn.className = 'filter-tab';
+          if (idx === 0) tabBtn.classList.add('active');
+          tabBtn.textContent = subj;
+          tabBtn.onclick = () => {
+            document.querySelectorAll('.filter-tab').forEach(b => b.classList.remove('active'));
+            tabBtn.classList.add('active');
+            renderTestCards(subj);
+          };
+          tabsContainer.appendChild(tabBtn);
+        });
       }
 
-      selectedMockTestLanguage = lang;
-      syncLanguageSelects();
-      
-      // Re-render based on which screen is active
-      if (!quizScreen.classList.contains('hidden')) {
-        loadQuestion();
-      } else if (!resultScreen.classList.contains('hidden')) {
-        if (selectedMockTestLanguage === 'en_hi') selectedMockTestLanguage = 'en';
-        renderSolutionsReview();
-      }
+      // Initial Render
+      renderTestCards('All Tests');
     }
 
-    // ══════════════════════════════════════════════════════
-    //  STUDY MODE FUNCTIONS
-    // ══════════════════════════════════════════════════════
+    hideGlobalLoader();
+    if (testSelectionScreen) testSelectionScreen.classList.remove('hidden');
+  } catch (error) {
+    console.error('Error loading tests:', error);
+    showGlobalError('Failed to load tests. Please check your connection.');
+  }
+}
 
-    // ── Mode Toggle Handler ──────────────────────────────
-    function setMode(mode) {
-      isStudyMode = (mode === 'study');
-      
-      const mocktestBtn = document.getElementById('mode-mocktest');
-      const studyBtn = document.getElementById('mode-study');
-      const slider = document.getElementById('mode-toggle-slider');
-      const modeDesc = document.getElementById('mode-desc');
-      const quizDesc = document.querySelector('#start-screen > .quiz-desc');
+// ── Test Selection Back Button Action ─────────────────
+function goBackToSubCategories() {
+  pushUrlState(selectedCategory, null, null);
+  initFromURL(true);
+}
 
-      if (isStudyMode) {
-        if (mocktestBtn) mocktestBtn.classList.remove('active');
-        if (studyBtn) studyBtn.classList.add('active');
-        if (slider) slider.classList.add('study-active');
-        if (modeDesc) modeDesc.textContent = 'Read questions & answers at your own pace';
-        if (quizDesc) quizDesc.textContent = 'Browse through questions and reveal answers when you\'re ready. No timer, no scoring — just learning!';
+// ── Result Screen Back Button Action ──────────────────
+function goBackToTestSelection() {
+  if (timerBadge) timerBadge.classList.remove('danger');
+  if (resultScreen) resultScreen.classList.add('hidden');
+  closeResultPalette();
+
+  const statusContainer = document.getElementById('save-status-container');
+  if (statusContainer) statusContainer.innerHTML = '';
+
+  pushUrlState(selectedCategory, selectedSubCategory, null);
+  initFromURL(true);
+}
+
+// ── Restart (go back to start screen) ────────────────
+function restartQuiz() {
+  if (timerInterval) {
+    clearInterval(timerInterval);
+    timerInterval = null;
+  }
+  timerBadge.classList.remove('danger');
+  resultScreen.classList.add('hidden');
+  closeResultPalette();
+  closeCategoryGroup();
+
+  const statusContainer = document.getElementById('save-status-container');
+  if (statusContainer) statusContainer.innerHTML = '';
+  pushUrlState(null, null, null);
+  initFromURL(true);
+}
+
+// ── Reattempt Test (same test, reset all state) ──────
+function reattemptTest() {
+  // Clear any running timer
+  if (timerInterval) {
+    clearInterval(timerInterval);
+    timerInterval = null;
+  }
+  timerBadge.classList.remove('danger');
+
+  // Clear saved answers
+  sessionStorage.removeItem('current_answers');
+  sessionStorage.setItem('is_reattempting', 'true');
+
+  // Reset scoring
+  score = 0;
+  correctCount = 0;
+  wrongCount = 0;
+  currentIndex = 0;
+  activeSectionIndex = 0;
+  selectedOption = -1;
+  answered = false;
+  sectionTimeLeft = TIME_PER_SECTION;
+
+  // Re-initialize quiz state (clears all saved answers + time tracking)
+  initializeQuizState();
+  questionStartTime = 0;
+
+  // Reset completed sections & re-enter CBT workstation
+  completedSections = new Set();
+
+  // Clear save status and section breakdown from previous attempt
+  const statusContainer = document.getElementById('save-status-container');
+  if (statusContainer) statusContainer.innerHTML = '';
+  const sectionBreakdownEl = document.getElementById('section-breakdown');
+  if (sectionBreakdownEl) sectionBreakdownEl.innerHTML = '';
+
+  // Switch screens
+  closeResultPalette();
+  resultScreen.classList.add('hidden');
+  enterCbtWorkstationMode();
+  quizScreen.classList.remove('hidden');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  // Re-sync the live language toggle
+  const liveToggle = document.getElementById('live-lang-toggle');
+  if (liveToggle) liveToggle.value = selectedMockTestLanguage;
+
+  // Start fresh from section 1, question 1
+  startSectionQuiz();
+}
+
+// ── Previous Button Action ───────────────────────────
+function handlePrevClick() {
+  if (currentIndex > 0) {
+    currentIndex--;
+    loadQuestion();
+    renderPalette();
+  } else if (activeSectionIndex > 0) {
+    const curSecKey = SECTION_ORDER[activeSectionIndex];
+    const prevSecKey = SECTION_ORDER[activeSectionIndex - 1];
+    const sameSession = timingMode === 'session' && (getSessionIndexForSection(curSecKey) === getSessionIndexForSection(prevSecKey));
+    if (timingMode === 'overall' || sameSession) {
+      activeSectionIndex--;
+      const targetSectionQuestions = allQuestionsBySection[SECTION_ORDER[activeSectionIndex]];
+      currentIndex = targetSectionQuestions.length > 0 ? targetSectionQuestions.length - 1 : 0;
+      startSectionQuiz();
+    }
+  }
+}
+
+// ── Exit Test Back Action ────────────────────────────
+function confirmExitQuiz() {
+  showCustomConfirm("Are you sure you want to exit the test? Your progress will be lost.", () => {
+    sessionStorage.removeItem('current_answers');
+    sessionStorage.removeItem('is_reattempting');
+    if (timerInterval) {
+      clearInterval(timerInterval);
+      timerInterval = null;
+    }
+    exitCbtWorkstationMode();
+    pushUrlState(selectedCategory, selectedSubCategory, null);
+    initFromURL(true);
+
+    activeSectionIndex = 0;
+    currentIndex = 0;
+    completedSections = new Set();
+  });
+}
+
+// ── Toggle Explanation Visibility ─────────────────────
+function toggleExplanation(id, btn) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  const isOpen = el.classList.toggle('open');
+  btn.classList.toggle('open', isOpen);
+  // Update button label text (keep the SVG icon intact)
+  const svgIcon = btn.querySelector('svg').outerHTML;
+  btn.innerHTML = isOpen
+    ? `${svgIcon} Hide Explanation`
+    : `${svgIcon} View Explanation`;
+}
+
+// ── Clear Response ───────────────────────────────────
+function clearResponse() {
+  const currentSectionKey = SECTION_ORDER[activeSectionIndex];
+  const state = quizState[currentSectionKey][currentIndex];
+
+  if (state.status === 'answered') {
+    quizState[currentSectionKey][currentIndex] = {
+      ...state,
+      status: 'skipped',
+      selectedIdx: -1,
+      isCorrect: null
+    };
+
+    sessionStorage.setItem('current_answers', JSON.stringify(quizState));
+
+    answered = false;
+    selectedOption = -1;
+
+    const allBtns = optionsList.querySelectorAll('.option-btn');
+    allBtns.forEach(b => b.classList.remove('selected'));
+
+    syncClearButtonState();
+
+    renderPalette();
+    updateNextButtonText();
+  }
+}
+
+// ── Live Language Toggle ──────────────────────────────
+// Only changes the display language for the current quiz session.
+function toggleLanguage(lang) {
+  const syncLanguageSelects = () => {
+    ['live-lang-toggle', 'result-lang-toggle'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.value = selectedMockTestLanguage;
+    });
+  };
+
+  // Prevent switching to regional languages for exams that don't support them
+  if (['as', 'bn', 'brx'].includes(lang) && !REGIONAL_LANG_ALLOWED_EXAMS.includes(selectedCategory)) {
+    syncLanguageSelects();
+    return;
+  }
+
+  // Prevent switching to Hindi / Bilingual for Assam Police
+  if ((lang === 'hi' || lang === 'en_hi') && selectedCategory === 'assam_police') {
+    syncLanguageSelects();
+    return;
+  }
+
+  selectedMockTestLanguage = lang;
+  syncLanguageSelects();
+
+  // Re-render based on which screen is active
+  if (!quizScreen.classList.contains('hidden')) {
+    loadQuestion();
+  } else if (!resultScreen.classList.contains('hidden')) {
+    if (selectedMockTestLanguage === 'en_hi') selectedMockTestLanguage = 'en';
+    renderSolutionsReview();
+  }
+}
+
+// ══════════════════════════════════════════════════════
+//  STUDY MODE FUNCTIONS
+// ══════════════════════════════════════════════════════
+
+// ── Mode Toggle Handler ──────────────────────────────
+function setMode(mode) {
+  isStudyMode = (mode === 'study');
+
+  const mocktestBtn = document.getElementById('mode-mocktest');
+  const studyBtn = document.getElementById('mode-study');
+  const slider = document.getElementById('mode-toggle-slider');
+  const modeDesc = document.getElementById('mode-desc');
+  const quizDesc = document.querySelector('#start-screen > .quiz-desc');
+
+  if (isStudyMode) {
+    if (mocktestBtn) mocktestBtn.classList.remove('active');
+    if (studyBtn) studyBtn.classList.add('active');
+    if (slider) slider.classList.add('study-active');
+    if (modeDesc) modeDesc.textContent = 'Read questions & answers at your own pace';
+    if (quizDesc) quizDesc.textContent = 'Browse through questions and reveal answers when you\'re ready. No timer, no scoring — just learning!';
+  } else {
+    if (mocktestBtn) mocktestBtn.classList.add('active');
+    if (studyBtn) studyBtn.classList.remove('active');
+    if (slider) slider.classList.remove('study-active');
+    if (modeDesc) modeDesc.textContent = 'Timed test with scoring & negative marking';
+    if (quizDesc) quizDesc.textContent = 'Test your knowledge with a quick mock test. Instant scoring with negative marking — just like the real exam!';
+  }
+
+  // Toggle test count pill visibility
+  document.querySelectorAll('.test-count-pill').forEach(pill => {
+    pill.style.display = isStudyMode ? 'none' : '';
+  });
+}
+
+// ── Start Study Mode ─────────────────────────────────
+async function startStudyMode(category, subCategory, testId, testLang = 'en') {
+  pushUrlState(category, subCategory, testId, 'study');
+  selectedCategory = category;
+  selectedSubCategory = subCategory;
+  selectedTestId = testId || '';
+  selectedMockTestLanguage = testLang;
+  recordRecentVisit({ exam: category, sub: subCategory });
+
+  showGlobalLoader('Loading study material...', startStudyMode, category, subCategory, testId, testLang);
+
+  try {
+    // Dynamically update SECTION_ORDER before rendering
+    if (category === 'weekly_quiz') {
+      let sec = (subCategory || 'gk').toLowerCase();
+      if (sec === 'math' || sec === 'mathematics' || sec === 'maths') sec = 'quant';
+      SECTION_ORDER = [sec];
+    } else if (category === 'assam_police') {
+      SECTION_ORDER = ['reasoning', 'gk', 'quant', 'english', 'general', 'assamese', 'bengali', 'bodo'];
+    } else if (category === 'banking') {
+      SECTION_ORDER = ['reasoning', 'quant', 'gk', 'english', 'hindi'];
+    } else if (testLang === 'hi') {
+      SECTION_ORDER = ['reasoning', 'gk', 'quant', 'hindi'];
+    } else {
+      SECTION_ORDER = ['reasoning', 'gk', 'quant', 'english'];
+    }
+
+    const dbSubCategory = dbSubCategoryMap[subCategory] || subCategory;
+    const queryArgs = [
+      collection(db, 'questions'),
+      where('exam', '==', category),
+      where('subCategory', '==', dbSubCategory)
+    ];
+
+    if (testId) {
+      queryArgs.push(where('testId', '==', testId));
+    }
+
+    const q = query(...queryArgs);
+
+    const snapshot = await getDocs(q);
+
+    if (snapshot.empty) {
+      hideGlobalLoader();
+      if (testSelectionScreen) testSelectionScreen.classList.remove('hidden');
+      showToast(`No questions available for study.`, 'warning');
+      return;
+    }
+
+    // Organize questions by section (reuses same logic as fetchQuestions)
+    allQuestionsBySection = {};
+    SECTION_ORDER.forEach(sec => {
+      allQuestionsBySection[sec] = [];
+    });
+
+    snapshot.docs.forEach(docSnap => {
+      const data = docSnap.data();
+      let rawSec;
+      if (category === 'weekly_quiz') {
+        rawSec = (subCategory || 'gk').toLowerCase().trim();
       } else {
-        if (mocktestBtn) mocktestBtn.classList.add('active');
-        if (studyBtn) studyBtn.classList.remove('active');
-        if (slider) slider.classList.remove('study-active');
-        if (modeDesc) modeDesc.textContent = 'Timed test with scoring & negative marking';
-        if (quizDesc) quizDesc.textContent = 'Test your knowledge with a quick mock test. Instant scoring with negative marking — just like the real exam!';
+        rawSec = (data.section || 'reasoning').toLowerCase().trim();
       }
-      
-      // Toggle test count pill visibility
-      document.querySelectorAll('.test-count-pill').forEach(pill => {
-        pill.style.display = isStudyMode ? 'none' : '';
+      if (rawSec === 'math' || rawSec === 'mathematics' || rawSec === 'maths') rawSec = 'quant';
+      if (rawSec === 'general knowledge' || rawSec === 'general_knowledge' || rawSec === 'general awareness' || rawSec === 'general_awareness') rawSec = 'gk';
+
+      const questionObj = buildQuestionObj(docSnap, rawSec);
+
+      if (allQuestionsBySection[questionObj.section]) {
+        allQuestionsBySection[questionObj.section].push(questionObj);
+      }
+    });
+
+    // Filter and sort (same logic as fetchQuestions)
+    SECTION_ORDER.forEach(sec => {
+      allQuestionsBySection[sec] = allQuestionsBySection[sec].filter(q => {
+        let applyLang = selectedMockTestLanguage;
+        if (q.section === 'hindi') applyLang = 'hi';
+        if (q.section === 'english') applyLang = 'en';
+        const questionLangText = typeof q.question === 'object'
+          ? (q.question[applyLang] || q.question['en'] || q.question['hi'] || q.question['as'] || q.question['bn'] || q.question['brx'] || '')
+          : (q.question || '');
+        const hasText = questionLangText && questionLangText.trim().length > 0;
+        const hasImage = q.imageUrl && q.imageUrl.trim().length > 0;
+        return hasText || hasImage;
       });
-    }
 
-    // ── Start Study Mode ─────────────────────────────────
-    async function startStudyMode(category, subCategory, testId, testLang = 'en') {
-      pushUrlState(category, subCategory, testId, 'study');
-      selectedCategory = category;
-      selectedSubCategory = subCategory;
-      selectedTestId = testId || '';
-      selectedMockTestLanguage = testLang;
-      recordRecentVisit({ exam: category, sub: subCategory });
-
-      showGlobalLoader('Loading study material...', startStudyMode, category, subCategory, testId, testLang);
-      
-      try {
-        // Dynamically update SECTION_ORDER before rendering
-        if (category === 'weekly_quiz') {
-          let sec = (subCategory || 'gk').toLowerCase();
-          if (sec === 'math' || sec === 'mathematics' || sec === 'maths') sec = 'quant';
-          SECTION_ORDER = [sec];
-        } else if (category === 'assam_police') {
-          SECTION_ORDER = ['reasoning', 'gk', 'quant', 'english', 'general', 'assamese', 'bengali', 'bodo'];
-        } else if (category === 'banking') {
-          SECTION_ORDER = ['reasoning', 'quant', 'gk', 'english', 'hindi'];
-        } else if (testLang === 'hi') {
-          SECTION_ORDER = ['reasoning', 'gk', 'quant', 'hindi'];
-        } else {
-          SECTION_ORDER = ['reasoning', 'gk', 'quant', 'english'];
-        }
-
-        const dbSubCategory = dbSubCategoryMap[subCategory] || subCategory;
-        const queryArgs = [
-          collection(db, 'questions'),
-          where('exam', '==', category),
-          where('subCategory', '==', dbSubCategory)
-        ];
-        
-        if (testId) {
-          queryArgs.push(where('testId', '==', testId));
-        }
-        
-        const q = query(...queryArgs);
-
-        const snapshot = await getDocs(q);
-
-        if (snapshot.empty) {
-          hideGlobalLoader();
-          if (testSelectionScreen) testSelectionScreen.classList.remove('hidden');
-          showToast(`No questions available for study.`, 'warning');
-          return;
-        }
-
-        // Organize questions by section (reuses same logic as fetchQuestions)
-        allQuestionsBySection = {};
-        SECTION_ORDER.forEach(sec => {
-          allQuestionsBySection[sec] = [];
-        });
-
-        snapshot.docs.forEach(docSnap => {
-          const data = docSnap.data();
-          let rawSec;
-          if (category === 'weekly_quiz') {
-            rawSec = (subCategory || 'gk').toLowerCase().trim();
-          } else {
-            rawSec = (data.section || 'reasoning').toLowerCase().trim();
-          }
-          if (rawSec === 'math' || rawSec === 'mathematics' || rawSec === 'maths') rawSec = 'quant';
-          if (rawSec === 'general knowledge' || rawSec === 'general_knowledge' || rawSec === 'general awareness' || rawSec === 'general_awareness') rawSec = 'gk';
-
-          const questionObj = buildQuestionObj(docSnap, rawSec);
-
-          if (allQuestionsBySection[questionObj.section]) {
-            allQuestionsBySection[questionObj.section].push(questionObj);
-          }
-        });
-
-        // Filter and sort (same logic as fetchQuestions)
-        SECTION_ORDER.forEach(sec => {
-          allQuestionsBySection[sec] = allQuestionsBySection[sec].filter(q => {
-            let applyLang = selectedMockTestLanguage;
-            if (q.section === 'hindi') applyLang = 'hi';
-            if (q.section === 'english') applyLang = 'en';
-            const questionLangText = typeof q.question === 'object'
-              ? (q.question[applyLang] || q.question['en'] || q.question['hi'] || q.question['as'] || q.question['bn'] || q.question['brx'] || '')
-              : (q.question || '');
-            const hasText = questionLangText && questionLangText.trim().length > 0;
-            const hasImage = q.imageUrl && q.imageUrl.trim().length > 0;
-            return hasText || hasImage;
-          });
-
-          allQuestionsBySection[sec].sort((a, b) => {
-            return a.id.localeCompare(b.id, undefined, { numeric: true, sensitivity: 'base' });
-          });
-        });
-
-        const totalFetched = Object.values(allQuestionsBySection).reduce((a, b) => a + b.length, 0);
-        if (totalFetched === 0) {
-          hideGlobalLoader();
-          if (testSelectionScreen) testSelectionScreen.classList.remove('hidden');
-          showToast('No questions available for study.', 'warning');
-          return;
-        }
-
-        // Remove empty sections to hide unnecessary tabs
-        SECTION_ORDER = SECTION_ORDER.filter(sec => allQuestionsBySection[sec] && allQuestionsBySection[sec].length > 0);
-
-        // Show study mode screen
-        if (subScreen) subScreen.classList.add('hidden');
-        if (testSelectionScreen) testSelectionScreen.classList.add('hidden');
-        hideGlobalLoader();
-
-        // Update study screen header
-        const studyExamBadge = document.getElementById('study-exam-badge');
-        if (studyExamBadge) {
-          const catName = categoryNames[category] || category.toUpperCase();
-          const subName = subCategory.replace('_', ' ').toUpperCase();
-          studyExamBadge.textContent = `${catName} - ${subName}`;
-        }
-
-        // Update study language toggle
-        const studyLangToggle = document.getElementById('study-lang-toggle');
-        if (studyLangToggle) {
-          studyLangToggle.value = selectedMockTestLanguage;
-          
-          // Show/hide language options based on category
-          const studyAsOpt = document.getElementById('study-assamese-option');
-          const studyBnOpt = document.getElementById('study-bengali-option');
-          const studyBrxOpt = document.getElementById('study-bodo-option');
-          const studyHiOpt = document.getElementById('study-hindi-option');
-          
-          const showRegional = REGIONAL_LANG_ALLOWED_EXAMS.includes(category);
-          const showBodo = BODO_ALLOWED_EXAMS.includes(category);
-          const hideHindi = (category === 'assam_police');
-          
-          if (studyAsOpt) studyAsOpt.style.display = showRegional ? '' : 'none';
-          if (studyBnOpt) studyBnOpt.style.display = showRegional ? '' : 'none';
-          if (studyBrxOpt) studyBrxOpt.style.display = showBodo ? '' : 'none';
-          if (studyHiOpt) studyHiOpt.style.display = hideHindi ? 'none' : '';
-        }
-
-        // Update progress text
-        const progressTextEl = document.getElementById('study-progress-text');
-        if (progressTextEl) {
-          progressTextEl.textContent = `${totalFetched} Questions`;
-        }
-
-        // Reset reveal all state
-        studyAllRevealed = false;
-        const revealAllBtn = document.getElementById('study-reveal-all-btn');
-        if (revealAllBtn) {
-          revealAllBtn.textContent = '\ud83d\udc41 Reveal All Answers';
-          revealAllBtn.classList.remove('all-revealed');
-        }
-
-        const studyScreen = document.getElementById('study-mode-screen');
-        if (studyScreen) studyScreen.classList.remove('hidden');
-
-        activeStudySectionIndex = 0;
-        renderStudySectionTabs();
-        renderStudyQuestions();
-        window.scrollTo({ top: 0, behavior: 'smooth' });
-
-      } catch (error) {
-        console.error('Error loading study questions:', error);
-        showGlobalError('Error loading questions. Please check your connection.');
-      }
-    }
-
-    // ── Render Study Section Tabs ─────────────────────────
-    function renderStudySectionTabs() {
-      const container = document.getElementById('study-section-tabs-container');
-      if (!container) return;
-      container.innerHTML = '';
-
-      if (SECTION_ORDER.length <= 1) {
-        container.classList.add('hidden');
-        return;
-      }
-      container.classList.remove('hidden');
-
-      SECTION_ORDER.forEach((secKey, index) => {
-        const btn = document.createElement('button');
-        btn.className = 'section-tab-btn';
-        if (index === activeStudySectionIndex) {
-          btn.classList.add('active');
-        }
-        btn.textContent = SECTION_NAMES[secKey] || secKey;
-        btn.onclick = () => {
-          activeStudySectionIndex = index;
-          studyAllRevealed = false;
-          const revealAllBtn = document.getElementById('study-reveal-all-btn');
-          if (revealAllBtn) {
-            revealAllBtn.textContent = '👁 Reveal All Answers';
-            revealAllBtn.classList.remove('all-revealed');
-          }
-          renderStudySectionTabs();
-          renderStudyQuestions();
-        };
-        container.appendChild(btn);
+      allQuestionsBySection[sec].sort((a, b) => {
+        return a.id.localeCompare(b.id, undefined, { numeric: true, sensitivity: 'base' });
       });
+    });
+
+    const totalFetched = Object.values(allQuestionsBySection).reduce((a, b) => a + b.length, 0);
+    if (totalFetched === 0) {
+      hideGlobalLoader();
+      if (testSelectionScreen) testSelectionScreen.classList.remove('hidden');
+      showToast('No questions available for study.', 'warning');
+      return;
     }
 
-    // ── Render Study Questions ────────────────────────────
-    function renderStudyQuestions() {
-      const container = document.getElementById('study-questions-container');
-      if (!container) return;
-      container.innerHTML = '';
+    // Remove empty sections to hide unnecessary tabs
+    SECTION_ORDER = SECTION_ORDER.filter(sec => allQuestionsBySection[sec] && allQuestionsBySection[sec].length > 0);
 
-      const optionLabels = OPTION_LABELS;
-      const optionKeys = OPTION_KEYS;
-      let globalNum = 1;
+    // Show study mode screen
+    if (subScreen) subScreen.classList.add('hidden');
+    if (testSelectionScreen) testSelectionScreen.classList.add('hidden');
+    hideGlobalLoader();
 
-      const secKey = SECTION_ORDER[activeStudySectionIndex];
-      const questionsArr = allQuestionsBySection[secKey] || [];
+    // Update study screen header
+    const studyExamBadge = document.getElementById('study-exam-badge');
+    if (studyExamBadge) {
+      const catName = categoryNames[category] || category.toUpperCase();
+      const subName = subCategory.replace('_', ' ').toUpperCase();
+      studyExamBadge.textContent = `${catName} - ${subName}`;
+    }
 
-      const progressTextEl = document.getElementById('study-progress-text');
-      if (progressTextEl) {
-        progressTextEl.textContent = `${questionsArr.length} Questions`;
+    // Update study language toggle
+    const studyLangToggle = document.getElementById('study-lang-toggle');
+    if (studyLangToggle) {
+      studyLangToggle.value = selectedMockTestLanguage;
+
+      // Show/hide language options based on category
+      const studyAsOpt = document.getElementById('study-assamese-option');
+      const studyBnOpt = document.getElementById('study-bengali-option');
+      const studyBrxOpt = document.getElementById('study-bodo-option');
+      const studyHiOpt = document.getElementById('study-hindi-option');
+
+      const showRegional = REGIONAL_LANG_ALLOWED_EXAMS.includes(category);
+      const showBodo = BODO_ALLOWED_EXAMS.includes(category);
+      const hideHindi = (category === 'assam_police');
+
+      if (studyAsOpt) studyAsOpt.style.display = showRegional ? '' : 'none';
+      if (studyBnOpt) studyBnOpt.style.display = showRegional ? '' : 'none';
+      if (studyBrxOpt) studyBrxOpt.style.display = showBodo ? '' : 'none';
+      if (studyHiOpt) studyHiOpt.style.display = hideHindi ? 'none' : '';
+    }
+
+    // Update progress text
+    const progressTextEl = document.getElementById('study-progress-text');
+    if (progressTextEl) {
+      progressTextEl.textContent = `${totalFetched} Questions`;
+    }
+
+    // Reset reveal all state
+    studyAllRevealed = false;
+    const revealAllBtn = document.getElementById('study-reveal-all-btn');
+    if (revealAllBtn) {
+      revealAllBtn.textContent = '\ud83d\udc41 Reveal All Answers';
+      revealAllBtn.classList.remove('all-revealed');
+    }
+
+    const studyScreen = document.getElementById('study-mode-screen');
+    if (studyScreen) studyScreen.classList.remove('hidden');
+
+    activeStudySectionIndex = 0;
+    renderStudySectionTabs();
+    renderStudyQuestions();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  } catch (error) {
+    console.error('Error loading study questions:', error);
+    showGlobalError('Error loading questions. Please check your connection.');
+  }
+}
+
+// ── Render Study Section Tabs ─────────────────────────
+function renderStudySectionTabs() {
+  const container = document.getElementById('study-section-tabs-container');
+  if (!container) return;
+  container.innerHTML = '';
+
+  if (SECTION_ORDER.length <= 1) {
+    container.classList.add('hidden');
+    return;
+  }
+  container.classList.remove('hidden');
+
+  SECTION_ORDER.forEach((secKey, index) => {
+    const btn = document.createElement('button');
+    btn.className = 'section-tab-btn';
+    if (index === activeStudySectionIndex) {
+      btn.classList.add('active');
+    }
+    btn.textContent = SECTION_NAMES[secKey] || secKey;
+    btn.onclick = () => {
+      activeStudySectionIndex = index;
+      studyAllRevealed = false;
+      const revealAllBtn = document.getElementById('study-reveal-all-btn');
+      if (revealAllBtn) {
+        revealAllBtn.textContent = '👁 Reveal All Answers';
+        revealAllBtn.classList.remove('all-revealed');
       }
+      renderStudySectionTabs();
+      renderStudyQuestions();
+    };
+    container.appendChild(btn);
+  });
+}
 
-      if (questionsArr.length === 0) {
-        container.innerHTML = '<div style="text-align:center; padding:20px; color:var(--text-secondary);">No questions available in this section.</div>';
-        return;
-      }
+// ── Render Study Questions ────────────────────────────
+function renderStudyQuestions() {
+  const container = document.getElementById('study-questions-container');
+  if (!container) return;
+  container.innerHTML = '';
 
-      questionsArr.forEach((q, idx) => {
-        const card = document.createElement('div');
-          card.className = 'study-question-card';
-          card.id = `study-card-${secKey}-${idx}`;
-          card.style.animationDelay = `${Math.min(globalNum * 0.03, 0.6)}s`;
+  const optionLabels = OPTION_LABELS;
+  const optionKeys = OPTION_KEYS;
+  let globalNum = 1;
 
-          let applyLang = selectedMockTestLanguage;
-          if (q.section === 'hindi') applyLang = 'hi';
-          if (q.section === 'english') applyLang = 'en';
+  const secKey = SECTION_ORDER[activeStudySectionIndex];
+  const questionsArr = allQuestionsBySection[secKey] || [];
 
-          // Question text with fallback
-          const questionLangText = typeof q.question === 'object'
-            ? (q.question[applyLang] || q.question['en'] || q.question['hi'] || q.question['as'] || q.question['bn'] || q.question['brx'] || '')
-            : (q.question || '');
+  const progressTextEl = document.getElementById('study-progress-text');
+  if (progressTextEl) {
+    progressTextEl.textContent = `${questionsArr.length} Questions`;
+  }
 
-          // Section badge
-          const sectionName = SECTION_NAMES[secKey] || secKey;
+  if (questionsArr.length === 0) {
+    container.innerHTML = '<div style="text-align:center; padding:20px; color:var(--text-secondary);">No questions available in this section.</div>';
+    return;
+  }
 
-          // Build options HTML
-          const correctKey = (q.answer || '').toLowerCase();
-          const correctIdx = optionKeys.indexOf(correctKey);
+  questionsArr.forEach((q, idx) => {
+    const card = document.createElement('div');
+    card.className = 'study-question-card';
+    card.id = `study-card-${secKey}-${idx}`;
+    card.style.animationDelay = `${Math.min(globalNum * 0.03, 0.6)}s`;
 
-          let optionsHtml = '';
-          q.options.forEach((opt, optIdx) => {
-            const optImgUrl = (q.optionImages && q.optionImages[optIdx]) ? q.optionImages[optIdx].trim() : '';
-            const isCorrect = optIdx === correctIdx;
+    let applyLang = selectedMockTestLanguage;
+    if (q.section === 'hindi') applyLang = 'hi';
+    if (q.section === 'english') applyLang = 'en';
 
-            if (optImgUrl) {
-              optionsHtml += `
+    // Question text with fallback
+    const questionLangText = typeof q.question === 'object'
+      ? (q.question[applyLang] || q.question['en'] || q.question['hi'] || q.question['as'] || q.question['bn'] || q.question['brx'] || '')
+      : (q.question || '');
+
+    // Section badge
+    const sectionName = SECTION_NAMES[secKey] || secKey;
+
+    // Build options HTML
+    const correctKey = (q.answer || '').toLowerCase();
+    const correctIdx = optionKeys.indexOf(correctKey);
+
+    let optionsHtml = '';
+    q.options.forEach((opt, optIdx) => {
+      const optImgUrl = (q.optionImages && q.optionImages[optIdx]) ? q.optionImages[optIdx].trim() : '';
+      const isCorrect = optIdx === correctIdx;
+
+      if (optImgUrl) {
+        optionsHtml += `
                 <div class="study-option study-option-image ${isCorrect ? 'is-correct' : ''}" onclick="selectStudyOption(this, '${secKey}', ${idx})">
                   <span class="study-key">${optionLabels[optIdx]}</span>
                   <img src="${optImgUrl}" loading="lazy" decoding="async" alt="Option ${optionLabels[optIdx]}" />
                 </div>
               `;
-            } else {
-              let optApplyLang = selectedMockTestLanguage;
-              if (q.section === 'hindi') optApplyLang = 'hi';
-              if (q.section === 'english') optApplyLang = 'en';
-              const optionLangText = typeof opt === 'object'
-                ? (opt[optApplyLang] || opt['en'] || opt['hi'] || opt['as'] || opt['bn'] || opt['brx'] || '')
-                : (opt || '');
+      } else {
+        let optApplyLang = selectedMockTestLanguage;
+        if (q.section === 'hindi') optApplyLang = 'hi';
+        if (q.section === 'english') optApplyLang = 'en';
+        const optionLangText = typeof opt === 'object'
+          ? (opt[optApplyLang] || opt['en'] || opt['hi'] || opt['as'] || opt['bn'] || opt['brx'] || '')
+          : (opt || '');
 
-              optionsHtml += `
+        optionsHtml += `
                 <div class="study-option ${isCorrect ? 'is-correct' : ''}" onclick="selectStudyOption(this, '${secKey}', ${idx})">
                   <span class="study-key">${optionLabels[optIdx]}</span>
                   <span>${formatMathText(optionLangText)}</span>
                 </div>
               `;
-            }
-          });
+      }
+    });
 
-          // Correct answer text for the answer section
-          const correctOptObj = q.options[correctIdx];
-          let correctOptText = '';
-          if (correctOptObj) {
-            const correctImgUrl = (q.optionImages && q.optionImages[correctIdx]) ? q.optionImages[correctIdx].trim() : '';
-            if (correctImgUrl) {
-              correctOptText = `<img src="${correctImgUrl}" loading="lazy" style="max-width:100%;border-radius:8px;" alt="Correct answer" />`;
-            } else {
-              let cLang = selectedMockTestLanguage;
-              if (q.section === 'hindi') cLang = 'hi';
-              if (q.section === 'english') cLang = 'en';
-              const rawCorrectOptText = typeof correctOptObj === 'object'
-                ? (correctOptObj[cLang] || correctOptObj['en'] || correctOptObj['hi'] || '')
-                : (correctOptObj || '');
-              correctOptText = formatMathText(rawCorrectOptText);
-            }
-          }
+    // Correct answer text for the answer section
+    const correctOptObj = q.options[correctIdx];
+    let correctOptText = '';
+    if (correctOptObj) {
+      const correctImgUrl = (q.optionImages && q.optionImages[correctIdx]) ? q.optionImages[correctIdx].trim() : '';
+      if (correctImgUrl) {
+        correctOptText = `<img src="${correctImgUrl}" loading="lazy" style="max-width:100%;border-radius:8px;" alt="Correct answer" />`;
+      } else {
+        let cLang = selectedMockTestLanguage;
+        if (q.section === 'hindi') cLang = 'hi';
+        if (q.section === 'english') cLang = 'en';
+        const rawCorrectOptText = typeof correctOptObj === 'object'
+          ? (correctOptObj[cLang] || correctOptObj['en'] || correctOptObj['hi'] || '')
+          : (correctOptObj || '');
+        correctOptText = formatMathText(rawCorrectOptText);
+      }
+    }
 
-          // Explanation
-          const explanationInfo = getExplanationContent(q, applyLang);
-          const explanationHtml = explanationInfo.hasContent
-            ? `<div class="study-explanation"><strong>Explanation</strong>${explanationInfo.html}</div>`
-            : '';
+    // Explanation
+    const explanationInfo = getExplanationContent(q, applyLang);
+    const explanationHtml = explanationInfo.hasContent
+      ? `<div class="study-explanation"><strong>Explanation</strong>${explanationInfo.html}</div>`
+      : '';
 
-          // Image
-          const imageHtml = (q.imageUrl && q.imageUrl.trim())
-            ? `<img class="study-question-image visible" src="${q.imageUrl}" loading="lazy" decoding="async" alt="Question illustration" />`
-            : '';
+    // Image
+    const imageHtml = (q.imageUrl && q.imageUrl.trim())
+      ? `<img class="study-question-image visible" src="${q.imageUrl}" loading="lazy" decoding="async" alt="Question illustration" />`
+      : '';
 
-          const answerId = `study-answer-${secKey}-${idx}`;
+    const answerId = `study-answer-${secKey}-${idx}`;
 
-          card.innerHTML = `
+    card.innerHTML = `
             <div class="study-question-number">
               Question ${globalNum}
               <span class="study-question-section-badge">${sectionName}</span>
@@ -4648,588 +4648,588 @@ ${explanationInfo.html}</div>
             </div>
           `;
 
-          container.appendChild(card);
-          globalNum++;
-        });
+    container.appendChild(card);
+    globalNum++;
+  });
 
-      // Typeset MathJax if loaded
-      ensureMathJax().then(() => {
-        if (window.MathJax && window.MathJax.typesetPromise) {
-          window.MathJax.typesetPromise().catch(err => console.warn('MathJax typeset failed:', err));
-        }
-      });
+  // Typeset MathJax if loaded
+  ensureMathJax().then(() => {
+    if (window.MathJax && window.MathJax.typesetPromise) {
+      window.MathJax.typesetPromise().catch(err => console.warn('MathJax typeset failed:', err));
     }
+  });
+}
 
-    // ── Select Study Option ──────────────────────────────
-    function selectStudyOption(btn, secKey, qIdx) {
-      const card = document.getElementById(`study-card-${secKey}-${qIdx}`);
-      if (!card) return;
-      const allBtns = card.querySelectorAll('.study-option');
-      allBtns.forEach(b => b.classList.remove('selected'));
-      btn.classList.add('selected');
+// ── Select Study Option ──────────────────────────────
+function selectStudyOption(btn, secKey, qIdx) {
+  const card = document.getElementById(`study-card-${secKey}-${qIdx}`);
+  if (!card) return;
+  const allBtns = card.querySelectorAll('.study-option');
+  allBtns.forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
 
-      if (!card.classList.contains('answer-revealed')) {
-        toggleStudyAnswer(secKey, qIdx);
-      }
+  if (!card.classList.contains('answer-revealed')) {
+    toggleStudyAnswer(secKey, qIdx);
+  }
+}
+
+// ── Toggle Individual Study Answer ───────────────────
+function toggleStudyAnswer(secKey, idx) {
+  const answerSection = document.getElementById(`study-answer-${secKey}-${idx}`);
+  const btn = document.getElementById(`study-btn-${secKey}-${idx}`);
+  const card = document.getElementById(`study-card-${secKey}-${idx}`);
+
+  if (!answerSection) return;
+
+  const isRevealed = answerSection.classList.contains('revealed');
+
+  if (isRevealed) {
+    answerSection.classList.remove('revealed');
+    if (btn) {
+      btn.classList.remove('revealed');
+      btn.innerHTML = `
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="btn-icon" width="18" height="18"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            Show Answer
+          `;
     }
+    if (card) card.classList.remove('answer-revealed');
+  } else {
+    answerSection.classList.add('revealed');
+    if (btn) {
+      btn.classList.add('revealed');
+      btn.innerHTML = `
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="btn-icon" width="18" height="18"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            Hide Answer
+          `;
+    }
+    if (card) card.classList.add('answer-revealed');
+  }
+}
 
-    // ── Toggle Individual Study Answer ───────────────────
-    function toggleStudyAnswer(secKey, idx) {
+// ── Toggle Reveal All Answers ────────────────────────
+function toggleRevealAllStudyAnswers() {
+  studyAllRevealed = !studyAllRevealed;
+
+  const revealAllBtn = document.getElementById('study-reveal-all-btn');
+
+  SECTION_ORDER.forEach(secKey => {
+    const questionsArr = allQuestionsBySection[secKey] || [];
+    questionsArr.forEach((q, idx) => {
       const answerSection = document.getElementById(`study-answer-${secKey}-${idx}`);
       const btn = document.getElementById(`study-btn-${secKey}-${idx}`);
       const card = document.getElementById(`study-card-${secKey}-${idx}`);
 
       if (!answerSection) return;
 
-      const isRevealed = answerSection.classList.contains('revealed');
-      
-      if (isRevealed) {
-        answerSection.classList.remove('revealed');
-        if (btn) {
-          btn.classList.remove('revealed');
-          btn.innerHTML = `
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="btn-icon" width="18" height="18"><polyline points="6 9 12 15 18 9"></polyline></svg>
-            Show Answer
-          `;
-        }
-        if (card) card.classList.remove('answer-revealed');
-      } else {
+      if (studyAllRevealed) {
         answerSection.classList.add('revealed');
         if (btn) {
           btn.classList.add('revealed');
           btn.innerHTML = `
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="btn-icon" width="18" height="18"><polyline points="6 9 12 15 18 9"></polyline></svg>
-            Hide Answer
-          `;
-        }
-        if (card) card.classList.add('answer-revealed');
-      }
-    }
-
-    // ── Toggle Reveal All Answers ────────────────────────
-    function toggleRevealAllStudyAnswers() {
-      studyAllRevealed = !studyAllRevealed;
-      
-      const revealAllBtn = document.getElementById('study-reveal-all-btn');
-      
-      SECTION_ORDER.forEach(secKey => {
-        const questionsArr = allQuestionsBySection[secKey] || [];
-        questionsArr.forEach((q, idx) => {
-          const answerSection = document.getElementById(`study-answer-${secKey}-${idx}`);
-          const btn = document.getElementById(`study-btn-${secKey}-${idx}`);
-          const card = document.getElementById(`study-card-${secKey}-${idx}`);
-
-          if (!answerSection) return;
-
-          if (studyAllRevealed) {
-            answerSection.classList.add('revealed');
-            if (btn) {
-              btn.classList.add('revealed');
-              btn.innerHTML = `
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="btn-icon" width="18" height="18"><polyline points="6 9 12 15 18 9"></polyline></svg>
                 Hide Answer
               `;
-            }
-            if (card) card.classList.add('answer-revealed');
-          } else {
-            answerSection.classList.remove('revealed');
-            if (btn) {
-              btn.classList.remove('revealed');
-              btn.innerHTML = `
+        }
+        if (card) card.classList.add('answer-revealed');
+      } else {
+        answerSection.classList.remove('revealed');
+        if (btn) {
+          btn.classList.remove('revealed');
+          btn.innerHTML = `
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="btn-icon" width="18" height="18"><polyline points="6 9 12 15 18 9"></polyline></svg>
                 Show Answer
               `;
+        }
+        if (card) card.classList.remove('answer-revealed');
+      }
+    });
+  });
+
+  if (revealAllBtn) {
+    if (studyAllRevealed) {
+      revealAllBtn.textContent = '\ud83d\udeab Hide All Answers';
+      revealAllBtn.classList.add('all-revealed');
+    } else {
+      revealAllBtn.textContent = '\ud83d\udc41 Reveal All Answers';
+      revealAllBtn.classList.remove('all-revealed');
+    }
+  }
+}
+
+// ── Study Mode Language Toggle ───────────────────────
+function toggleStudyLanguage(lang) {
+  selectedMockTestLanguage = lang;
+  renderStudyQuestions();
+}
+
+// ── Exit Study Mode ─────────────────────────────────
+function exitStudyMode() {
+  const studyScreen = document.getElementById('study-mode-screen');
+  if (studyScreen) studyScreen.classList.add('hidden');
+
+  // Go back to sub-category selection since we skipped test selection in study mode
+  if (subScreen) {
+    subScreen.classList.remove('hidden');
+  }
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+// ── Event Listeners ──────────────────────────────────
+if (nextBtn) nextBtn.addEventListener('click', handleNextClick);
+const reviewBtn = document.getElementById('review-btn');
+if (reviewBtn) reviewBtn.addEventListener('click', handleReviewClick);
+
+
+// ── Expose functions globally for native inline HTML onclick properties ──
+window.handleNextClick = handleNextClick;
+window.restartQuiz = restartQuiz;
+window.reattemptTest = reattemptTest;
+window.selectCategory = selectCategory;
+window.openExamPost = openExamPost;
+window.openCategoryGroup = openCategoryGroup;
+window.closeCategoryGroup = closeCategoryGroup;
+window.goBackToCategories = goBackToCategories;
+window.selectSubCategory = selectSubCategory;
+window.loadTestsDynamically = loadTestsDynamically;
+window.goBackToSubCategories = goBackToSubCategories;
+window.goBackToTestSelection = goBackToTestSelection;
+window.jumpToQuestion = jumpToQuestion;
+window.handlePrevClick = handlePrevClick;
+window.handleReviewClick = handleReviewClick;
+window.confirmExitQuiz = confirmExitQuiz;
+window.toggleExplanation = toggleExplanation;
+window.clearResponse = clearResponse;
+window.toggleLanguage = toggleLanguage;
+window.toggleResultPalette = toggleResultPalette;
+window.cancelInstructionsScreen = cancelInstructionsScreen;
+window.adjustQuestionFontSize = adjustQuestionFontSize;
+window.handleSidebarSubmitSection = handleSidebarSubmitSection;
+window.setInstructionStep = setInstructionStep;
+window.nextInstructionStep = nextInstructionStep;
+window.prevInstructionStep = prevInstructionStep;
+window.beginExamSession = beginExamSession;
+window.openQuestionPaperModal = openQuestionPaperModal;
+window.closeQuestionPaperModal = closeQuestionPaperModal;
+window.openInstructionsModal = openInstructionsModal;
+window.toggleExamFullscreen = toggleExamFullscreen;
+window.openSubmitSummaryModal = openSubmitSummaryModal;
+window.closeSubmitSummaryModal = closeSubmitSummaryModal;
+window.confirmFinalSubmit = confirmFinalSubmit;
+window.closeSectionTransitionModal = closeSectionTransitionModal;
+window.confirmMoveToNextSection = confirmMoveToNextSection;
+window.handleLogout = handleLogout;
+window.handleGoogleLogin = handleGoogleLogin;
+window.openHeaderLogin = openHeaderLogin;
+window.toggleAuthMode = toggleAuthMode;
+window.handlePhoneAuth = handlePhoneAuth;
+window.showMyResults = showMyResults;
+window.hideMyResults = hideMyResults;
+window.setMode = setMode;
+window.exitStudyMode = exitStudyMode;
+window.toggleStudyAnswer = toggleStudyAnswer;
+window.toggleRevealAllStudyAnswers = toggleRevealAllStudyAnswers;
+window.toggleStudyLanguage = toggleStudyLanguage;
+window.selectStudyOption = selectStudyOption;
+
+// ── Navigation State Helpers ─────────────────────────
+function pushUrlState(exam, sub, test, mode) {
+  const url = new URL(window.location);
+  const curExam = url.searchParams.get('exam') || '';
+  const curSub = url.searchParams.get('sub') || '';
+  const curTest = url.searchParams.get('test') || '';
+  const curMode = url.searchParams.get('mode') || '';
+
+  const targetExam = exam || '';
+  const targetSub = sub || '';
+  const targetTest = test || '';
+  const targetMode = mode || (isStudyMode ? 'study' : '');
+
+  if (targetExam !== curExam || targetSub !== curSub || targetTest !== curTest || targetMode !== curMode) {
+    if (exam) url.searchParams.set('exam', exam); else url.searchParams.delete('exam');
+    if (sub) url.searchParams.set('sub', sub); else url.searchParams.delete('sub');
+    if (test) url.searchParams.set('test', test); else url.searchParams.delete('test');
+    if (targetMode) url.searchParams.set('mode', targetMode); else url.searchParams.delete('mode');
+    window.history.pushState({}, '', url);
+  }
+}
+
+
+// ── Check URL Params for Direct Exam Linking ─────────
+const initFromURL = (isPopState = false) => {
+  const urlParams = new URLSearchParams(window.location.search);
+  const examParam = urlParams.get('exam');
+  const subParam = urlParams.get('sub');
+  const testParam = urlParams.get('test');
+  const modeParam = urlParams.get('mode');
+
+  if (modeParam === 'study') {
+    setMode('study');
+  } else {
+    setMode('mocktest');
+  }
+
+  if (isPopState) hideAllScreens();
+
+  if (examParam && subParam && testParam) {
+    selectedCategory = examParam;
+    selectedSubCategory = subParam;
+
+    // Initialize the sub-category screen state in case they navigate back
+    selectCategory(examParam, null, { skipRecent: true });
+
+    if (modeParam === 'study') {
+      startStudyMode(examParam, subParam, testParam, 'en');
+    } else {
+      fetchQuestions(examParam, subParam, testParam, 'en');
+    }
+  } else if (examParam && subParam) {
+    selectedCategory = examParam;
+    selectedSubCategory = subParam;
+    selectCategory(examParam, null, { skipRecent: true });
+    loadTestsDynamically(examParam, subParam);
+    recordRecentVisit({ exam: examParam, sub: subParam });
+  } else if (examParam) {
+    selectCategory(examParam, null);
+  } else {
+    updatePageSeo(DEFAULT_PAGE_TITLE, DEFAULT_PAGE_DESC);
+    renderRecentTests();
+    if (isPopState) {
+      startScreen.classList.remove('hidden');
+      const cards = document.querySelectorAll('.category-card');
+      cards.forEach(c => c.classList.remove('selected'));
+    }
+  }
+};
+
+window.addEventListener('popstate', (e) => {
+  if (quizScreen && !quizScreen.classList.contains('hidden')) {
+    if (!confirm("Are you sure you want to exit the test? Your progress will be lost.")) {
+      // User cancelled going back! Restore the URL for the quiz
+      pushUrlState(selectedCategory, selectedSubCategory, selectedTestId);
+      return;
+    }
+    sessionStorage.removeItem('current_answers');
+    sessionStorage.removeItem('is_reattempting');
+    if (timerInterval) {
+      clearInterval(timerInterval);
+      timerInterval = null;
+    }
+    activeSectionIndex = 0;
+    currentIndex = 0;
+  }
+  initFromURL(true);
+});
+
+// ── Fetch Category Test Counts ───────────────────────
+async function loadCategoryCounts() {
+  const categories = document.querySelectorAll('.category-card:not(.hub-card)');
+  for (const card of categories) {
+    const onclickAttr = card.getAttribute('onclick');
+    if (onclickAttr && onclickAttr.includes('selectCategory')) {
+      const match = onclickAttr.match(/selectCategory\('([^']+)'/);
+      if (match) {
+        const category = match[1];
+        try {
+          const q = query(collection(db, 'tests'), where('exam', '==', category));
+          const snapshot = await getCountFromServer(q);
+          const count = snapshot.data().count;
+
+          if (count > 0) {
+            let badge = card.querySelector('.test-count-pill');
+            if (!badge) {
+              badge = document.createElement('span');
+              badge.className = 'test-count-pill';
+              card.appendChild(badge);
             }
-            if (card) card.classList.remove('answer-revealed');
+            badge.textContent = `${count} ${count === 1 ? 'Test' : 'Tests'}`;
+            badge.style.display = isStudyMode ? 'none' : '';
           }
-        });
-      });
-
-      if (revealAllBtn) {
-        if (studyAllRevealed) {
-          revealAllBtn.textContent = '\ud83d\udeab Hide All Answers';
-          revealAllBtn.classList.add('all-revealed');
-        } else {
-          revealAllBtn.textContent = '\ud83d\udc41 Reveal All Answers';
-          revealAllBtn.classList.remove('all-revealed');
+        } catch (error) {
+          console.error("Error fetching count for", category, error);
         }
       }
     }
+  }
+}
 
-    // ── Study Mode Language Toggle ───────────────────────
-    function toggleStudyLanguage(lang) {
-      selectedMockTestLanguage = lang;
-      renderStudyQuestions();
+function initMocktestSearch() {
+  const searchInput = document.getElementById('mocktest-search-input');
+  const clearBtn = document.getElementById('mocktest-search-clear');
+  const resultsBox = document.getElementById('mocktest-search-results');
+  const subSearchInput = document.getElementById('sub-search-input');
+
+  // Build searchable catalog covering departments, exams, and sub-categories
+  const searchCatalog = [
+    { exam: 'banking', sub: 'rrb_clerk', icon: '🌾', title: 'RRB Clerk (IBPS RRB) Free Mock Test', subtitle: 'Banking • Office Assistant Practice Tests', keywords: 'rrb clerk ibps rrb office assistant gramin bank banking' },
+    { exam: 'banking', sub: 'rrb_po', icon: '🏦', title: 'RRB PO (IBPS RRB) Free Mock Test', subtitle: 'Banking • Officer Scale I, II & III', keywords: 'rrb po ibps rrb officer scale banking' },
+    { exam: 'banking', sub: 'ibps_po', icon: '🏛️', title: 'IBPS PO Free Mock Test', subtitle: 'Banking • Probationary Officers', keywords: 'ibps po banking probationary officer' },
+    { exam: 'banking', sub: 'ibps_clerk', icon: '📝', title: 'IBPS Clerk Free Mock Test', subtitle: 'Banking • Clerical Cadre (CSA)', keywords: 'ibps clerk banking csa' },
+    { exam: 'banking', sub: 'ibps_so', icon: '👔', title: 'IBPS SO Free Mock Test', subtitle: 'Banking • Specialist Officers', keywords: 'ibps so specialist officer banking' },
+    { exam: 'banking', sub: 'sbi_po', icon: '💳', title: 'SBI PO Free Mock Test', subtitle: 'Banking • State Bank of India PO', keywords: 'sbi po state bank banking' },
+    { exam: 'banking', sub: 'sbi_clerk', icon: '📋', title: 'SBI Clerk Free Mock Test', subtitle: 'Banking • Junior Associates', keywords: 'sbi clerk junior associate banking' },
+    { exam: 'banking', sub: 'rbi_grade_b', icon: '🪙', title: 'RBI Grade A / B Free Mock Test', subtitle: 'Banking • Reserve Bank Officers', keywords: 'rbi grade a grade b officer banking' },
+    { exam: 'banking', sub: 'rbi_assistant', icon: '💼', title: 'RBI Assistant Free Mock Test', subtitle: 'Banking • Reserve Bank Clerical', keywords: 'rbi assistant banking' },
+    { exam: 'banking', sub: 'subject_wise', icon: '📚', title: 'Banking Subject-Wise Practice Test', subtitle: 'Banking • Reasoning, Quant, English & GA', keywords: 'banking reasoning quant math english subject wise' },
+    { exam: 'banking', sub: null, icon: '🏦', title: 'All Banking Free Mock Tests', subtitle: 'Department • IBPS, RRB Clerk/PO, SBI, RBI, NABARD', keywords: 'banking bank department all' },
+    { exam: 'railways', sub: 'rrb_ntpc', icon: '🚆', title: 'RRB NTPC Free Mock Test', subtitle: 'Railways • Graduate & Undergraduate Posts', keywords: 'rrb ntpc railway non technical' },
+    { exam: 'railways', sub: 'rrb_group_d', icon: '🛠️', title: 'RRB Group D Free Mock Test', subtitle: 'Railways • Level-1 Posts', keywords: 'rrb group d railway level 1' },
+    { exam: 'railways', sub: 'rrb_alp', icon: '🚄', title: 'RRB ALP Free Mock Test', subtitle: 'Railways • Assistant Loco Pilot', keywords: 'rrb alp assistant loco pilot railway' },
+    { exam: 'railways', sub: 'rrb_technician', icon: '⚙️', title: 'RRB Technician Free Mock Test', subtitle: 'Railways • Grade I & III', keywords: 'rrb technician railway' },
+    { exam: 'railways', sub: 'rpf', icon: '🛡️', title: 'RPF Constable & SI Mock Test', subtitle: 'Railways • Railway Protection Force', keywords: 'rpf constable si railway protection force' },
+    { exam: 'railways', sub: null, icon: '🚆', title: 'All Railways (RRB) Free Mock Tests', subtitle: 'Department • NTPC, Group D, ALP, Tech, JE & RPF', keywords: 'railways railway rrb department' },
+    { exam: 'ssc_cgl', sub: null, icon: '💼', title: 'SSC CGL Free Mock Test', subtitle: 'Central Govt • Tier-I & Tier-II', keywords: 'ssc cgl graduate level central govt' },
+    { exam: 'ssc_chsl', sub: null, icon: '📄', title: 'SSC CHSL Free Mock Test', subtitle: 'Central Govt • 10+2 Level', keywords: 'ssc chsl 10+2 ldc deo central govt' },
+    { exam: 'ssc_mts', sub: null, icon: '🛠️', title: 'SSC MTS & Havaldar Free Mock Test', subtitle: 'Central Govt • Matric Level', keywords: 'ssc mts havaldar central govt' },
+    { exam: 'ssc_cpo', sub: null, icon: '🛡️', title: 'SSC CPO Free Mock Test', subtitle: 'Central Govt • Sub-Inspector', keywords: 'ssc cpo si delhi police capf' },
+    { exam: 'ssc_gd', sub: null, icon: '🎖️', title: 'SSC GD Constable Free Mock Test', subtitle: 'Central Govt • CAPFs & Assam Rifles', keywords: 'ssc gd constable capf assam rifles' },
+    { exam: 'upsc', sub: 'upsc_gs', icon: '🏛️', title: 'UPSC CSE Prelims GS Paper-I Mock Test', subtitle: 'UPSC • General Studies', keywords: 'upsc cse ias ips civil services prelims gs' },
+    { exam: 'upsc', sub: 'upsc_csat', icon: '🧠', title: 'UPSC CSE Prelims CSAT Mock Test', subtitle: 'UPSC • Paper-II Aptitude', keywords: 'upsc csat paper 2 aptitude' },
+    { exam: 'upsc', sub: 'upsc_cds', icon: '🎖️', title: 'UPSC CDS Free Mock Test', subtitle: 'UPSC • Combined Defence Services', keywords: 'upsc cds combined defence services ima ota' },
+    { exam: 'upsc', sub: 'upsc_nda', icon: '🛡️', title: 'UPSC NDA Free Mock Test', subtitle: 'UPSC • National Defence Academy', keywords: 'upsc nda national defence academy' },
+    { exam: 'upsc', sub: 'upsc_capf', icon: '⚔️', title: 'UPSC CAPF (AC) Free Mock Test', subtitle: 'UPSC • Assistant Commandant', keywords: 'upsc capf ac assistant commandant' },
+    { exam: 'upsc', sub: 'upsc_epfo', icon: '📋', title: 'UPSC EPFO Free Mock Test', subtitle: 'UPSC • EO / AO & APFC', keywords: 'upsc epfo eo ao apfc' },
+    { exam: 'upsc', sub: 'upsc_ies', icon: '⚙️', title: 'UPSC ESE / IES Free Mock Test', subtitle: 'UPSC • Engineering Services', keywords: 'upsc ese ies engineering services' },
+    { exam: 'upsc', sub: 'upsc_cms', icon: '🩺', title: 'UPSC CMS Free Mock Test', subtitle: 'UPSC • Combined Medical Services', keywords: 'upsc cms medical services' },
+    { exam: 'upsc', sub: null, icon: '🏛️', title: 'All UPSC Free Mock Tests', subtitle: 'UPSC • CSE, CDS, NDA, CAPF, EPFO, ESE & CMS', keywords: 'upsc ias ips cds nda capf epfo ese ies cms civil services' },
+    { exam: 'agniveer', sub: 'agniveer_army', icon: '🪖', title: 'Agniveer Army Free Mock Test', subtitle: 'Defence • GD, Clerk, Technical & Tradesman', keywords: 'agniveer army gd clerk technical tradesman defence' },
+    { exam: 'agniveer', sub: 'agniveer_navy', icon: '⚓', title: 'Agniveer Navy (SSR / MR) Mock Test', subtitle: 'Defence • Indian Navy', keywords: 'agniveer navy ssr mr defence' },
+    { exam: 'agniveer', sub: 'agniveer_airforce', icon: '✈️', title: 'Agniveer Air Force Mock Test', subtitle: 'Defence • Agniveer Vayu X & Y', keywords: 'agniveer air force vayu defence' },
+    { exam: 'agniveer', sub: null, icon: '🛡️', title: 'All Defence / Agniveer Free Mock Tests', subtitle: 'Defence • Army, Navy, Air Force & NDA/CDS', keywords: 'agniveer army navy air force nda cds defence' },
+    { exam: 'adre', sub: null, icon: '📋', title: 'ADRE Grade 3 & 4 Free Mock Test', subtitle: 'Assam State • Direct Recruitment', keywords: 'adre grade 3 grade 4 assam direct recruitment slrc' },
+    { exam: 'apsc_cce', sub: null, icon: '🎯', title: 'APSC CCE Free Mock Test', subtitle: 'Assam State • Combined Competitive Exam', keywords: 'apsc cce assam public service commission' },
+    { exam: 'assam_tet', sub: 'tet_lp', icon: '🎒', title: 'Assam TET (Lower Primary) Mock Test', subtitle: 'Teaching • LP Paper-I', keywords: 'assam tet lp lower primary teaching' },
+    { exam: 'assam_tet', sub: 'tet_up', icon: '🎓', title: 'Assam TET (Upper Primary) Mock Test', subtitle: 'Teaching • UP Paper-II', keywords: 'assam tet up upper primary teaching' },
+    { exam: 'assam_tet', sub: 'ctet', icon: '🏫', title: 'CTET Free Mock Test', subtitle: 'Teaching • Central Teacher Eligibility Test', keywords: 'ctet teaching teacher eligibility' },
+    { exam: 'assam_tet', sub: null, icon: '🎓', title: 'All Teaching / Assam TET Mock Tests', subtitle: 'Teaching • LP/UP TET, GT/PGT & CTET', keywords: 'assam tet teacher lp up gt pgt ctet teaching' },
+    { exam: 'assam_police', sub: null, icon: '👮', title: 'Assam Police Free Mock Test', subtitle: 'Assam State • Constable AB/UB & SI SLPRB', keywords: 'assam police constable si slprb forest guard' },
+    { exam: 'weekly_quiz', sub: null, icon: '📚', title: 'Weekly Subject Quizzes', subtitle: 'GK, Maths, Reasoning, Hindi & English', keywords: 'weekly quiz gk math reasoning hindi english' }
+  ];
+
+  function navigateToSearchItem(exam, sub) {
+    if (!exam) return;
+    if (sub) {
+      selectedCategory = exam;
+      selectedSubCategory = sub;
+      selectCategory(exam, null);
+      selectSubCategory(sub);
+    } else {
+      selectCategory(exam, null);
+    }
+  }
+
+  function renderStartSearch(queryText) {
+    if (!resultsBox) return;
+    const raw = (queryText || '').trim();
+    if (clearBtn) clearBtn.classList.toggle('hidden', raw.length === 0);
+
+    if (raw.length < 2) {
+      resultsBox.classList.add('hidden');
+      resultsBox.innerHTML = '';
+      return;
     }
 
-    // ── Exit Study Mode ─────────────────────────────────
-    function exitStudyMode() {
-      const studyScreen = document.getElementById('study-mode-screen');
-      if (studyScreen) studyScreen.classList.add('hidden');
-      
-      // Go back to sub-category selection since we skipped test selection in study mode
-      if (subScreen) {
-        subScreen.classList.remove('hidden');
-      }
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
+    const stopWords = new Set(['free', 'mock', 'test', 'tests', 'exam', 'exams', 'online', 'practice', 'series', 'for', 'in']);
+    const rawTokens = raw.toLowerCase().split(/\s+/).filter(Boolean);
+    const meaningfulTokens = rawTokens.filter(t => !stopWords.has(t));
+    const tokens = meaningfulTokens.length > 0 ? meaningfulTokens : rawTokens;
 
-    // ── Event Listeners ──────────────────────────────────
-    if (nextBtn) nextBtn.addEventListener('click', handleNextClick);
-    const reviewBtn = document.getElementById('review-btn');
-    if (reviewBtn) reviewBtn.addEventListener('click', handleReviewClick);
-
-
-    // ── Expose functions globally for native inline HTML onclick properties ──
-    window.handleNextClick = handleNextClick;
-    window.restartQuiz = restartQuiz;
-    window.reattemptTest = reattemptTest;
-    window.selectCategory = selectCategory;
-    window.openExamPost = openExamPost;
-    window.openCategoryGroup = openCategoryGroup;
-    window.closeCategoryGroup = closeCategoryGroup;
-    window.goBackToCategories = goBackToCategories;
-    window.selectSubCategory = selectSubCategory;
-    window.loadTestsDynamically = loadTestsDynamically;
-    window.goBackToSubCategories = goBackToSubCategories;
-    window.goBackToTestSelection = goBackToTestSelection;
-    window.jumpToQuestion = jumpToQuestion;
-    window.handlePrevClick = handlePrevClick;
-    window.handleReviewClick = handleReviewClick;
-    window.confirmExitQuiz = confirmExitQuiz;
-    window.toggleExplanation = toggleExplanation;
-    window.clearResponse = clearResponse;
-    window.toggleLanguage = toggleLanguage;
-    window.toggleResultPalette = toggleResultPalette;
-    window.cancelInstructionsScreen = cancelInstructionsScreen;
-    window.adjustQuestionFontSize = adjustQuestionFontSize;
-    window.handleSidebarSubmitSection = handleSidebarSubmitSection;
-    window.setInstructionStep = setInstructionStep;
-    window.nextInstructionStep = nextInstructionStep;
-    window.prevInstructionStep = prevInstructionStep;
-    window.beginExamSession = beginExamSession;
-    window.openQuestionPaperModal = openQuestionPaperModal;
-    window.closeQuestionPaperModal = closeQuestionPaperModal;
-    window.openInstructionsModal = openInstructionsModal;
-    window.toggleExamFullscreen = toggleExamFullscreen;
-    window.openSubmitSummaryModal = openSubmitSummaryModal;
-    window.closeSubmitSummaryModal = closeSubmitSummaryModal;
-    window.confirmFinalSubmit = confirmFinalSubmit;
-    window.closeSectionTransitionModal = closeSectionTransitionModal;
-    window.confirmMoveToNextSection = confirmMoveToNextSection;
-    window.handleLogout = handleLogout;
-    window.handleGoogleLogin = handleGoogleLogin;
-    window.openHeaderLogin = openHeaderLogin;
-    window.toggleAuthMode = toggleAuthMode;
-    window.handlePhoneAuth = handlePhoneAuth;
-    window.showMyResults = showMyResults;
-    window.hideMyResults = hideMyResults;
-    window.setMode = setMode;
-    window.exitStudyMode = exitStudyMode;
-    window.toggleStudyAnswer = toggleStudyAnswer;
-    window.toggleRevealAllStudyAnswers = toggleRevealAllStudyAnswers;
-    window.toggleStudyLanguage = toggleStudyLanguage;
-    window.selectStudyOption = selectStudyOption;
-
-    // ── Navigation State Helpers ─────────────────────────
-    function pushUrlState(exam, sub, test, mode) {
-      const url = new URL(window.location);
-      const curExam = url.searchParams.get('exam') || '';
-      const curSub = url.searchParams.get('sub') || '';
-      const curTest = url.searchParams.get('test') || '';
-      const curMode = url.searchParams.get('mode') || '';
-      
-      const targetExam = exam || '';
-      const targetSub = sub || '';
-      const targetTest = test || '';
-      const targetMode = mode || (isStudyMode ? 'study' : '');
-      
-      if (targetExam !== curExam || targetSub !== curSub || targetTest !== curTest || targetMode !== curMode) {
-        if (exam) url.searchParams.set('exam', exam); else url.searchParams.delete('exam');
-        if (sub) url.searchParams.set('sub', sub); else url.searchParams.delete('sub');
-        if (test) url.searchParams.set('test', test); else url.searchParams.delete('test');
-        if (targetMode) url.searchParams.set('mode', targetMode); else url.searchParams.delete('mode');
-        window.history.pushState({}, '', url);
-      }
-    }
-
-
-    // ── Check URL Params for Direct Exam Linking ─────────
-    const initFromURL = (isPopState = false) => {
-      const urlParams = new URLSearchParams(window.location.search);
-      const examParam = urlParams.get('exam');
-      const subParam = urlParams.get('sub');
-      const testParam = urlParams.get('test');
-      const modeParam = urlParams.get('mode');
-
-      if (modeParam === 'study') {
-        setMode('study');
-      } else {
-        setMode('mocktest');
-      }
-      
-      if (isPopState) hideAllScreens();
-
-      if (examParam && subParam && testParam) {
-        selectedCategory = examParam;
-        selectedSubCategory = subParam;
-        
-        // Initialize the sub-category screen state in case they navigate back
-        selectCategory(examParam, null, { skipRecent: true });
-        
-        if (modeParam === 'study') {
-          startStudyMode(examParam, subParam, testParam, 'en');
-        } else {
-          fetchQuestions(examParam, subParam, testParam, 'en');
-        }
-      } else if (examParam && subParam) {
-        selectedCategory = examParam;
-        selectedSubCategory = subParam;
-        selectCategory(examParam, null, { skipRecent: true });
-        loadTestsDynamically(examParam, subParam);
-        recordRecentVisit({ exam: examParam, sub: subParam });
-      } else if (examParam) {
-        selectCategory(examParam, null);
-      } else {
-        updatePageSeo(DEFAULT_PAGE_TITLE, DEFAULT_PAGE_DESC);
-        renderRecentTests();
-        if (isPopState) {
-          startScreen.classList.remove('hidden');
-          const cards = document.querySelectorAll('.category-card');
-          cards.forEach(c => c.classList.remove('selected'));
-        }
-      }
-    };
-
-    window.addEventListener('popstate', (e) => {
-      if (quizScreen && !quizScreen.classList.contains('hidden')) {
-          if (!confirm("Are you sure you want to exit the test? Your progress will be lost.")) {
-              // User cancelled going back! Restore the URL for the quiz
-              pushUrlState(selectedCategory, selectedSubCategory, selectedTestId);
-              return;
-          }
-          sessionStorage.removeItem('current_answers');
-          sessionStorage.removeItem('is_reattempting');
-          if (timerInterval) {
-            clearInterval(timerInterval);
-            timerInterval = null;
-          }
-          activeSectionIndex = 0;
-          currentIndex = 0;
-      }
-      initFromURL(true);
+    const matches = searchCatalog.filter(item => {
+      const hay = `${item.title} ${item.subtitle} ${item.keywords}`.toLowerCase();
+      return tokens.every(tok => hay.includes(tok));
     });
 
-    // ── Fetch Category Test Counts ───────────────────────
-    async function loadCategoryCounts() {
-      const categories = document.querySelectorAll('.category-card:not(.hub-card)');
-      for (const card of categories) {
-        const onclickAttr = card.getAttribute('onclick');
-        if (onclickAttr && onclickAttr.includes('selectCategory')) {
-          const match = onclickAttr.match(/selectCategory\('([^']+)'/);
-          if (match) {
-            const category = match[1];
-            try {
-              const q = query(collection(db, 'tests'), where('exam', '==', category));
-              const snapshot = await getCountFromServer(q);
-              const count = snapshot.data().count;
-              
-              if (count > 0) {
-                let badge = card.querySelector('.test-count-pill');
-                if (!badge) {
-                  badge = document.createElement('span');
-                  badge.className = 'test-count-pill';
-                  card.appendChild(badge);
-                }
-                badge.textContent = `${count} ${count === 1 ? 'Test' : 'Tests'}`;
-                badge.style.display = isStudyMode ? 'none' : '';
-              }
-            } catch (error) {
-              console.error("Error fetching count for", category, error);
-            }
-          }
-        }
-      }
+    resultsBox.classList.remove('hidden');
+    resultsBox.innerHTML = '';
+
+    if (matches.length === 0) {
+      resultsBox.innerHTML = `<div class="mocktest-search-empty">No mock test found for "<strong>${raw.replace(/</g, '&lt;')}</strong>". Try searching e.g. <em>RRB Clerk</em>, <em>IBPS PO</em>, <em>SBI Clerk</em>, <em>RRB NTPC</em>, <em>SSC CGL</em>, or <em>Assam Police</em>.</div>`;
+      return;
     }
 
-    function initMocktestSearch() {
-      const searchInput = document.getElementById('mocktest-search-input');
-      const clearBtn = document.getElementById('mocktest-search-clear');
-      const resultsBox = document.getElementById('mocktest-search-results');
-      const subSearchInput = document.getElementById('sub-search-input');
-
-      // Build searchable catalog covering departments, exams, and sub-categories
-      const searchCatalog = [
-        { exam: 'banking', sub: 'rrb_clerk', icon: '🌾', title: 'RRB Clerk (IBPS RRB) Free Mock Test', subtitle: 'Banking • Office Assistant Practice Tests', keywords: 'rrb clerk ibps rrb office assistant gramin bank banking' },
-        { exam: 'banking', sub: 'rrb_po', icon: '🏦', title: 'RRB PO (IBPS RRB) Free Mock Test', subtitle: 'Banking • Officer Scale I, II & III', keywords: 'rrb po ibps rrb officer scale banking' },
-        { exam: 'banking', sub: 'ibps_po', icon: '🏛️', title: 'IBPS PO Free Mock Test', subtitle: 'Banking • Probationary Officers', keywords: 'ibps po banking probationary officer' },
-        { exam: 'banking', sub: 'ibps_clerk', icon: '📝', title: 'IBPS Clerk Free Mock Test', subtitle: 'Banking • Clerical Cadre (CSA)', keywords: 'ibps clerk banking csa' },
-        { exam: 'banking', sub: 'ibps_so', icon: '👔', title: 'IBPS SO Free Mock Test', subtitle: 'Banking • Specialist Officers', keywords: 'ibps so specialist officer banking' },
-        { exam: 'banking', sub: 'sbi_po', icon: '💳', title: 'SBI PO Free Mock Test', subtitle: 'Banking • State Bank of India PO', keywords: 'sbi po state bank banking' },
-        { exam: 'banking', sub: 'sbi_clerk', icon: '📋', title: 'SBI Clerk Free Mock Test', subtitle: 'Banking • Junior Associates', keywords: 'sbi clerk junior associate banking' },
-        { exam: 'banking', sub: 'rbi_grade_b', icon: '🪙', title: 'RBI Grade A / B Free Mock Test', subtitle: 'Banking • Reserve Bank Officers', keywords: 'rbi grade a grade b officer banking' },
-        { exam: 'banking', sub: 'rbi_assistant', icon: '💼', title: 'RBI Assistant Free Mock Test', subtitle: 'Banking • Reserve Bank Clerical', keywords: 'rbi assistant banking' },
-        { exam: 'banking', sub: 'subject_wise', icon: '📚', title: 'Banking Subject-Wise Practice Test', subtitle: 'Banking • Reasoning, Quant, English & GA', keywords: 'banking reasoning quant math english subject wise' },
-        { exam: 'banking', sub: null, icon: '🏦', title: 'All Banking Free Mock Tests', subtitle: 'Department • IBPS, RRB Clerk/PO, SBI, RBI, NABARD', keywords: 'banking bank department all' },
-        { exam: 'railways', sub: 'rrb_ntpc', icon: '🚆', title: 'RRB NTPC Free Mock Test', subtitle: 'Railways • Graduate & Undergraduate Posts', keywords: 'rrb ntpc railway non technical' },
-        { exam: 'railways', sub: 'rrb_group_d', icon: '🛠️', title: 'RRB Group D Free Mock Test', subtitle: 'Railways • Level-1 Posts', keywords: 'rrb group d railway level 1' },
-        { exam: 'railways', sub: 'rrb_alp', icon: '🚄', title: 'RRB ALP Free Mock Test', subtitle: 'Railways • Assistant Loco Pilot', keywords: 'rrb alp assistant loco pilot railway' },
-        { exam: 'railways', sub: 'rrb_technician', icon: '⚙️', title: 'RRB Technician Free Mock Test', subtitle: 'Railways • Grade I & III', keywords: 'rrb technician railway' },
-        { exam: 'railways', sub: 'rpf', icon: '🛡️', title: 'RPF Constable & SI Mock Test', subtitle: 'Railways • Railway Protection Force', keywords: 'rpf constable si railway protection force' },
-        { exam: 'railways', sub: null, icon: '🚆', title: 'All Railways (RRB) Free Mock Tests', subtitle: 'Department • NTPC, Group D, ALP, Tech, JE & RPF', keywords: 'railways railway rrb department' },
-        { exam: 'ssc_cgl', sub: null, icon: '💼', title: 'SSC CGL Free Mock Test', subtitle: 'Central Govt • Tier-I & Tier-II', keywords: 'ssc cgl graduate level central govt' },
-        { exam: 'ssc_chsl', sub: null, icon: '📄', title: 'SSC CHSL Free Mock Test', subtitle: 'Central Govt • 10+2 Level', keywords: 'ssc chsl 10+2 ldc deo central govt' },
-        { exam: 'ssc_mts', sub: null, icon: '🛠️', title: 'SSC MTS & Havaldar Free Mock Test', subtitle: 'Central Govt • Matric Level', keywords: 'ssc mts havaldar central govt' },
-        { exam: 'ssc_cpo', sub: null, icon: '🛡️', title: 'SSC CPO Free Mock Test', subtitle: 'Central Govt • Sub-Inspector', keywords: 'ssc cpo si delhi police capf' },
-        { exam: 'ssc_gd', sub: null, icon: '🎖️', title: 'SSC GD Constable Free Mock Test', subtitle: 'Central Govt • CAPFs & Assam Rifles', keywords: 'ssc gd constable capf assam rifles' },
-        { exam: 'upsc', sub: 'upsc_gs', icon: '🏛️', title: 'UPSC CSE Prelims GS Paper-I Mock Test', subtitle: 'UPSC • General Studies', keywords: 'upsc cse ias ips civil services prelims gs' },
-        { exam: 'upsc', sub: 'upsc_csat', icon: '🧠', title: 'UPSC CSE Prelims CSAT Mock Test', subtitle: 'UPSC • Paper-II Aptitude', keywords: 'upsc csat paper 2 aptitude' },
-        { exam: 'upsc', sub: 'upsc_cds', icon: '🎖️', title: 'UPSC CDS Free Mock Test', subtitle: 'UPSC • Combined Defence Services', keywords: 'upsc cds combined defence services ima ota' },
-        { exam: 'upsc', sub: 'upsc_nda', icon: '🛡️', title: 'UPSC NDA Free Mock Test', subtitle: 'UPSC • National Defence Academy', keywords: 'upsc nda national defence academy' },
-        { exam: 'upsc', sub: 'upsc_capf', icon: '⚔️', title: 'UPSC CAPF (AC) Free Mock Test', subtitle: 'UPSC • Assistant Commandant', keywords: 'upsc capf ac assistant commandant' },
-        { exam: 'upsc', sub: 'upsc_epfo', icon: '📋', title: 'UPSC EPFO Free Mock Test', subtitle: 'UPSC • EO / AO & APFC', keywords: 'upsc epfo eo ao apfc' },
-        { exam: 'upsc', sub: 'upsc_ies', icon: '⚙️', title: 'UPSC ESE / IES Free Mock Test', subtitle: 'UPSC • Engineering Services', keywords: 'upsc ese ies engineering services' },
-        { exam: 'upsc', sub: 'upsc_cms', icon: '🩺', title: 'UPSC CMS Free Mock Test', subtitle: 'UPSC • Combined Medical Services', keywords: 'upsc cms medical services' },
-        { exam: 'upsc', sub: null, icon: '🏛️', title: 'All UPSC Free Mock Tests', subtitle: 'UPSC • CSE, CDS, NDA, CAPF, EPFO, ESE & CMS', keywords: 'upsc ias ips cds nda capf epfo ese ies cms civil services' },
-        { exam: 'agniveer', sub: 'agniveer_army', icon: '🪖', title: 'Agniveer Army Free Mock Test', subtitle: 'Defence • GD, Clerk, Technical & Tradesman', keywords: 'agniveer army gd clerk technical tradesman defence' },
-        { exam: 'agniveer', sub: 'agniveer_navy', icon: '⚓', title: 'Agniveer Navy (SSR / MR) Mock Test', subtitle: 'Defence • Indian Navy', keywords: 'agniveer navy ssr mr defence' },
-        { exam: 'agniveer', sub: 'agniveer_airforce', icon: '✈️', title: 'Agniveer Air Force Mock Test', subtitle: 'Defence • Agniveer Vayu X & Y', keywords: 'agniveer air force vayu defence' },
-        { exam: 'agniveer', sub: null, icon: '🛡️', title: 'All Defence / Agniveer Free Mock Tests', subtitle: 'Defence • Army, Navy, Air Force & NDA/CDS', keywords: 'agniveer army navy air force nda cds defence' },
-        { exam: 'adre', sub: null, icon: '📋', title: 'ADRE Grade 3 & 4 Free Mock Test', subtitle: 'Assam State • Direct Recruitment', keywords: 'adre grade 3 grade 4 assam direct recruitment slrc' },
-        { exam: 'apsc_cce', sub: null, icon: '🎯', title: 'APSC CCE Free Mock Test', subtitle: 'Assam State • Combined Competitive Exam', keywords: 'apsc cce assam public service commission' },
-        { exam: 'assam_tet', sub: 'tet_lp', icon: '🎒', title: 'Assam TET (Lower Primary) Mock Test', subtitle: 'Teaching • LP Paper-I', keywords: 'assam tet lp lower primary teaching' },
-        { exam: 'assam_tet', sub: 'tet_up', icon: '🎓', title: 'Assam TET (Upper Primary) Mock Test', subtitle: 'Teaching • UP Paper-II', keywords: 'assam tet up upper primary teaching' },
-        { exam: 'assam_tet', sub: 'ctet', icon: '🏫', title: 'CTET Free Mock Test', subtitle: 'Teaching • Central Teacher Eligibility Test', keywords: 'ctet teaching teacher eligibility' },
-        { exam: 'assam_tet', sub: null, icon: '🎓', title: 'All Teaching / Assam TET Mock Tests', subtitle: 'Teaching • LP/UP TET, GT/PGT & CTET', keywords: 'assam tet teacher lp up gt pgt ctet teaching' },
-        { exam: 'assam_police', sub: null, icon: '👮', title: 'Assam Police Free Mock Test', subtitle: 'Assam State • Constable AB/UB & SI SLPRB', keywords: 'assam police constable si slprb forest guard' },
-        { exam: 'weekly_quiz', sub: null, icon: '📚', title: 'Weekly Subject Quizzes', subtitle: 'GK, Maths, Reasoning, Hindi & English', keywords: 'weekly quiz gk math reasoning hindi english' }
-      ];
-
-      function navigateToSearchItem(exam, sub) {
-        if (!exam) return;
-        if (sub) {
-          selectedCategory = exam;
-          selectedSubCategory = sub;
-          selectCategory(exam, null);
-          selectSubCategory(sub);
-        } else {
-          selectCategory(exam, null);
-        }
-      }
-
-      function renderStartSearch(queryText) {
-        if (!resultsBox) return;
-        const raw = (queryText || '').trim();
-        if (clearBtn) clearBtn.classList.toggle('hidden', raw.length === 0);
-
-        if (raw.length < 2) {
-          resultsBox.classList.add('hidden');
-          resultsBox.innerHTML = '';
-          return;
-        }
-
-        const stopWords = new Set(['free', 'mock', 'test', 'tests', 'exam', 'exams', 'online', 'practice', 'series', 'for', 'in']);
-        const rawTokens = raw.toLowerCase().split(/\s+/).filter(Boolean);
-        const meaningfulTokens = rawTokens.filter(t => !stopWords.has(t));
-        const tokens = meaningfulTokens.length > 0 ? meaningfulTokens : rawTokens;
-
-        const matches = searchCatalog.filter(item => {
-          const hay = `${item.title} ${item.subtitle} ${item.keywords}`.toLowerCase();
-          return tokens.every(tok => hay.includes(tok));
-        });
-
-        resultsBox.classList.remove('hidden');
-        resultsBox.innerHTML = '';
-
-        if (matches.length === 0) {
-          resultsBox.innerHTML = `<div class="mocktest-search-empty">No mock test found for "<strong>${raw.replace(/</g, '&lt;')}</strong>". Try searching e.g. <em>RRB Clerk</em>, <em>IBPS PO</em>, <em>SBI Clerk</em>, <em>RRB NTPC</em>, <em>SSC CGL</em>, or <em>Assam Police</em>.</div>`;
-          return;
-        }
-
-        matches.slice(0, 8).forEach(item => {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.className = 'mocktest-search-item';
-          btn.setAttribute('role', 'option');
-          btn.innerHTML = `
+    matches.slice(0, 8).forEach(item => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'mocktest-search-item';
+      btn.setAttribute('role', 'option');
+      btn.innerHTML = `
             <span class="mocktest-search-item-icon">${item.icon}</span>
             <span class="mocktest-search-item-info">
               <span class="mocktest-search-item-title">${item.title}</span>
               <span class="mocktest-search-item-sub">${item.subtitle}</span>
             </span>
           `;
-          btn.onclick = () => navigateToSearchItem(item.exam, item.sub);
-          resultsBox.appendChild(btn);
-        });
-      }
+      btn.onclick = () => navigateToSearchItem(item.exam, item.sub);
+      resultsBox.appendChild(btn);
+    });
+  }
 
-      if (searchInput) {
-        searchInput.addEventListener('input', (e) => renderStartSearch(e.target.value));
-        const urlQ = new URLSearchParams(window.location.search).get('q');
-        if (urlQ && urlQ.trim().length >= 2) {
-          searchInput.value = urlQ.trim();
-          renderStartSearch(urlQ.trim());
-        }
-      }
-
-      if (clearBtn && searchInput) {
-        clearBtn.addEventListener('click', () => {
-          searchInput.value = '';
-          renderStartSearch('');
-          searchInput.focus();
-        });
-      }
-
-      if (subSearchInput) {
-        subSearchInput.addEventListener('input', (e) => {
-          if (selectedCategory) {
-            renderSubCategoryGrid(selectedCategory, e.target.value);
-          }
-        });
-      }
-
-      // Smooth SPA navigation for crawlable popular department links
-      document.querySelectorAll('.seo-dept-link').forEach(link => {
-        link.addEventListener('click', (e) => {
-          const exam = link.dataset.exam;
-          const sub = link.dataset.sub || null;
-          if (exam) {
-            e.preventDefault();
-            navigateToSearchItem(exam, sub);
-          }
-        });
-      });
+  if (searchInput) {
+    searchInput.addEventListener('input', (e) => renderStartSearch(e.target.value));
+    const urlQ = new URLSearchParams(window.location.search).get('q');
+    if (urlQ && urlQ.trim().length >= 2) {
+      searchInput.value = urlQ.trim();
+      renderStartSearch(urlQ.trim());
     }
+  }
 
-    function initRecentTestsUI() {
-      const clearBtn = document.getElementById('recent-clear-btn');
-      if (clearBtn) {
-        clearBtn.addEventListener('click', () => {
-          try {
-            localStorage.removeItem(RECENT_TESTS_KEY);
-          } catch (e) {}
-          renderRecentTests();
-        });
+  if (clearBtn && searchInput) {
+    clearBtn.addEventListener('click', () => {
+      searchInput.value = '';
+      renderStartSearch('');
+      searchInput.focus();
+    });
+  }
+
+  if (subSearchInput) {
+    subSearchInput.addEventListener('input', (e) => {
+      if (selectedCategory) {
+        renderSubCategoryGrid(selectedCategory, e.target.value);
       }
-      renderRecentTests();
-    }
+    });
+  }
 
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', () => {
-        initRecentTestsUI();
-        initFromURL(false);
-        initMocktestSearch();
-        loadCategoryCounts();
-      });
-    } else {
-      initRecentTestsUI();
-      initFromURL(false);
-      initMocktestSearch();
-      loadCategoryCounts();
-    }
-
-    // ── My Results Screen ────────────────────────────────
-    const myResultsScreen   = document.getElementById('my-results-screen');
-    const myResultsLoading  = document.getElementById('my-results-loading');
-    const myResultsEmpty    = document.getElementById('my-results-empty');
-    const myResultsList     = document.getElementById('my-results-list');
-    const myResultsBackBtn  = document.getElementById('my-results-back-btn');
-    const dropdownResult    = document.getElementById('dropdown-result');
-
-    const studyModeScreen = document.getElementById('study-mode-screen');
-
-    function hideAllScreens() {
-      exitCbtWorkstationMode();
-      [startScreen, subScreen, testSelectionScreen, instructionsScreen, quizScreen, resultScreen, myResultsScreen, studyModeScreen]
-        .forEach(s => { if (s) s.classList.add('hidden'); });
-    }
-
-    async function showMyResults() {
-      // Close the profile dropdown
-      if (profileDropdown) profileDropdown.classList.remove('open');
-
-      if (!currentUser) {
-        showLoginModal(null);
-        return;
+  // Smooth SPA navigation for crawlable popular department links
+  document.querySelectorAll('.seo-dept-link').forEach(link => {
+    link.addEventListener('click', (e) => {
+      const exam = link.dataset.exam;
+      const sub = link.dataset.sub || null;
+      if (exam) {
+        e.preventDefault();
+        navigateToSearchItem(exam, sub);
       }
+    });
+  });
+}
 
-      hideAllScreens();
-      myResultsScreen.classList.remove('hidden');
-      myResultsLoading.classList.remove('hidden');
-      myResultsEmpty.classList.add('hidden');
-      myResultsList.innerHTML = '';
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-
+function initRecentTestsUI() {
+  const clearBtn = document.getElementById('recent-clear-btn');
+  if (clearBtn) {
+    clearBtn.addEventListener('click', () => {
       try {
-        const scoresQuery = query(
-          collection(db, 'user_scores'),
-          where('userId', '==', currentUser.uid)
-        );
-        const snapshot = await getDocs(scoresQuery);
+        localStorage.removeItem(RECENT_TESTS_KEY);
+      } catch (e) { }
+      renderRecentTests();
+    });
+  }
+  renderRecentTests();
+}
 
-        if (snapshot.empty) {
-          myResultsLoading.classList.add('hidden');
-          myResultsEmpty.classList.remove('hidden');
-          return;
-        }
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', () => {
+    initRecentTestsUI();
+    initFromURL(false);
+    initMocktestSearch();
+    loadCategoryCounts();
+  });
+} else {
+  initRecentTestsUI();
+  initFromURL(false);
+  initMocktestSearch();
+  loadCategoryCounts();
+}
 
-        // Build array and sort by submittedAt descending
-        let results = [];
-        snapshot.forEach(docSnap => {
-          const data = docSnap.data();
-          results.push({ id: docSnap.id, ...data });
-        });
+// ── My Results Screen ────────────────────────────────
+const myResultsScreen = document.getElementById('my-results-screen');
+const myResultsLoading = document.getElementById('my-results-loading');
+const myResultsEmpty = document.getElementById('my-results-empty');
+const myResultsList = document.getElementById('my-results-list');
+const myResultsBackBtn = document.getElementById('my-results-back-btn');
+const dropdownResult = document.getElementById('dropdown-result');
 
-        results.sort((a, b) => {
-          const dateA = a.submittedAt?.toDate ? a.submittedAt.toDate() : new Date(0);
-          const dateB = b.submittedAt?.toDate ? b.submittedAt.toDate() : new Date(0);
-          return dateB - dateA;
-        });
+const studyModeScreen = document.getElementById('study-mode-screen');
 
-        myResultsLoading.classList.add('hidden');
-        renderMyResults(results);
-      } catch (error) {
-        console.error('Error fetching results:', error);
-        myResultsLoading.classList.add('hidden');
-        myResultsList.innerHTML = `
+function hideAllScreens() {
+  exitCbtWorkstationMode();
+  [startScreen, subScreen, testSelectionScreen, instructionsScreen, quizScreen, resultScreen, myResultsScreen, studyModeScreen]
+    .forEach(s => { if (s) s.classList.add('hidden'); });
+}
+
+async function showMyResults() {
+  // Close the profile dropdown
+  if (profileDropdown) profileDropdown.classList.remove('open');
+
+  if (!currentUser) {
+    showLoginModal(null);
+    return;
+  }
+
+  hideAllScreens();
+  myResultsScreen.classList.remove('hidden');
+  myResultsLoading.classList.remove('hidden');
+  myResultsEmpty.classList.add('hidden');
+  myResultsList.innerHTML = '';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  try {
+    const scoresQuery = query(
+      collection(db, 'user_scores'),
+      where('userId', '==', currentUser.uid)
+    );
+    const snapshot = await getDocs(scoresQuery);
+
+    if (snapshot.empty) {
+      myResultsLoading.classList.add('hidden');
+      myResultsEmpty.classList.remove('hidden');
+      return;
+    }
+
+    // Build array and sort by submittedAt descending
+    let results = [];
+    snapshot.forEach(docSnap => {
+      const data = docSnap.data();
+      results.push({ id: docSnap.id, ...data });
+    });
+
+    results.sort((a, b) => {
+      const dateA = a.submittedAt?.toDate ? a.submittedAt.toDate() : new Date(0);
+      const dateB = b.submittedAt?.toDate ? b.submittedAt.toDate() : new Date(0);
+      return dateB - dateA;
+    });
+
+    myResultsLoading.classList.add('hidden');
+    renderMyResults(results);
+  } catch (error) {
+    console.error('Error fetching results:', error);
+    myResultsLoading.classList.add('hidden');
+    myResultsList.innerHTML = `
           <div class="my-results-empty">
             <div class="empty-icon">⚠️</div>
             <h3>Something went wrong</h3>
             <p>Could not load your results. Please check your connection and try again.</p>
           </div>`;
-      }
-    };
+  }
+};
 
-    function renderMyResults(results) {
-      myResultsList.innerHTML = '';
+function renderMyResults(results) {
+  myResultsList.innerHTML = '';
 
-      results.forEach(r => {
-        const examName = categoryNames[r.exam] || (r.exam || '').toUpperCase();
-        const subName = (r.subCategory || '').replace(/_/g, ' ');
-        const testId = r.testId || '';
-        const totalQ = r.totalQuestions || 0;
-        const attempted = r.attempted || 0;
-        const correct = r.correct || 0;
-        const wrong = r.wrong || 0;
-        const score = typeof r.score === 'number' ? r.score : 0;
-        const fallbackScheme = getMarkingScheme(r.exam, r.subCategory);
-        const totalMarks = r.totalMarks || (totalQ * fallbackScheme.positive);
-        const percentage = r.percentage != null
-          ? (typeof r.percentage === 'number' ? r.percentage : parseFloat(r.percentage))
-          : (totalMarks > 0 ? (score / totalMarks) * 100 : 0);
-        const pctDisplay = Math.max(0, Math.min(100, percentage)).toFixed(1);
+  results.forEach(r => {
+    const examName = categoryNames[r.exam] || (r.exam || '').toUpperCase();
+    const subName = (r.subCategory || '').replace(/_/g, ' ');
+    const testId = r.testId || '';
+    const totalQ = r.totalQuestions || 0;
+    const attempted = r.attempted || 0;
+    const correct = r.correct || 0;
+    const wrong = r.wrong || 0;
+    const score = typeof r.score === 'number' ? r.score : 0;
+    const fallbackScheme = getMarkingScheme(r.exam, r.subCategory);
+    const totalMarks = r.totalMarks || (totalQ * fallbackScheme.positive);
+    const percentage = r.percentage != null
+      ? (typeof r.percentage === 'number' ? r.percentage : parseFloat(r.percentage))
+      : (totalMarks > 0 ? (score / totalMarks) * 100 : 0);
+    const pctDisplay = Math.max(0, Math.min(100, percentage)).toFixed(1);
 
-        // Format date
-        let dateStr = '—';
-        if (r.submittedAt?.toDate) {
-          const d = r.submittedAt.toDate();
-          dateStr = d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
-            + ' · ' + d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
-        }
+    // Format date
+    let dateStr = '—';
+    if (r.submittedAt?.toDate) {
+      const d = r.submittedAt.toDate();
+      dateStr = d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
+        + ' · ' + d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+    }
 
-        const card = document.createElement('div');
-        card.className = 'result-history-card';
-        card.innerHTML = `
+    const card = document.createElement('div');
+    card.className = 'result-history-card';
+    card.innerHTML = `
           <div class="result-card-header">
             <div>
               <div class="result-card-exam">${examName}</div>
@@ -5277,102 +5277,102 @@ ${explanationInfo.html}</div>
             </div>
           </div>`;
 
-        // Wire up Review button
-        const reviewBtn = card.querySelector('.review-test-btn');
-        if (reviewBtn) {
-          reviewBtn.addEventListener('click', function() {
-            const exam = this.dataset.exam;
-            const sub = this.dataset.sub;
-            const test = this.dataset.test;
-            if (exam && sub && test) {
-              sessionStorage.setItem('is_reattempting', 'false');
-              hideAllScreens();
-              fetchQuestions(exam, sub, test, selectedMockTestLanguage);
-            }
-          });
+    // Wire up Review button
+    const reviewBtn = card.querySelector('.review-test-btn');
+    if (reviewBtn) {
+      reviewBtn.addEventListener('click', function () {
+        const exam = this.dataset.exam;
+        const sub = this.dataset.sub;
+        const test = this.dataset.test;
+        if (exam && sub && test) {
+          sessionStorage.setItem('is_reattempting', 'false');
+          hideAllScreens();
+          fetchQuestions(exam, sub, test, selectedMockTestLanguage);
         }
-
-        // Wire up Retake button
-        const retakeBtn = card.querySelector('.retake-test-btn');
-        if (retakeBtn) {
-          retakeBtn.addEventListener('click', function() {
-            const exam = this.dataset.exam;
-            const sub = this.dataset.sub;
-            const test = this.dataset.test;
-            if (exam && sub && test) {
-              sessionStorage.setItem('is_reattempting', 'true');
-              hideAllScreens();
-              fetchQuestions(exam, sub, test, selectedMockTestLanguage, { skipInstructions: true });
-            }
-          });
-        }
-
-        myResultsList.appendChild(card);
       });
     }
 
-    function hideMyResults() {
-      if (myResultsScreen) myResultsScreen.classList.add('hidden');
-      if (startScreen) startScreen.classList.remove('hidden');
-      closeCategoryGroup();
-      renderRecentTests();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    }
-
-    // ── My Results Event Listeners ────────────────────────
-    if (dropdownResult) dropdownResult.addEventListener('click', showMyResults);
-    if (myResultsBackBtn) myResultsBackBtn.addEventListener('click', hideMyResults);
-
-    // ── Theme Toggle Event Listener ──────────────────────
-    const themeToggleBtn = document.getElementById('theme-toggle');
-    if (themeToggleBtn) {
-      themeToggleBtn.addEventListener('click', () => {
-        document.documentElement.classList.toggle('light-theme');
-        const isLight = document.documentElement.classList.contains('light-theme');
-        localStorage.setItem('mocktest_theme', isLight ? 'light' : 'dark');
+    // Wire up Retake button
+    const retakeBtn = card.querySelector('.retake-test-btn');
+    if (retakeBtn) {
+      retakeBtn.addEventListener('click', function () {
+        const exam = this.dataset.exam;
+        const sub = this.dataset.sub;
+        const test = this.dataset.test;
+        if (exam && sub && test) {
+          sessionStorage.setItem('is_reattempting', 'true');
+          hideAllScreens();
+          fetchQuestions(exam, sub, test, selectedMockTestLanguage, { skipInstructions: true });
+        }
       });
     }
 
-    // ── Toast Notification System ──────────────────────
-    window.showToast = function(message, type = 'info') {
-      let container = document.getElementById('toast-container');
-      if (!container) {
-        container = document.createElement('div');
-        container.id = 'toast-container';
-        container.className = 'custom-toast-container';
-        document.body.appendChild(container);
-      }
+    myResultsList.appendChild(card);
+  });
+}
 
-      const toast = document.createElement('div');
-      toast.className = 'custom-toast toast-' + type;
-      
-      let icon = 'ℹ️';
-      if (type === 'error') icon = '❌';
-      else if (type === 'warning') icon = '⚠️';
-      else if (type === 'success') icon = '✅';
+function hideMyResults() {
+  if (myResultsScreen) myResultsScreen.classList.add('hidden');
+  if (startScreen) startScreen.classList.remove('hidden');
+  closeCategoryGroup();
+  renderRecentTests();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
 
-      toast.innerHTML = `<span class="toast-icon">${icon}</span><span class="toast-msg">${message}</span>`;
-      
-      container.appendChild(toast);
+// ── My Results Event Listeners ────────────────────────
+if (dropdownResult) dropdownResult.addEventListener('click', showMyResults);
+if (myResultsBackBtn) myResultsBackBtn.addEventListener('click', hideMyResults);
 
-      setTimeout(() => {
-        toast.classList.add('fade-out');
-        toast.addEventListener('animationend', () => {
-          if (toast.parentNode) toast.parentNode.removeChild(toast);
-        });
-      }, 4000);
-    };
+// ── Theme Toggle Event Listener ──────────────────────
+const themeToggleBtn = document.getElementById('theme-toggle');
+if (themeToggleBtn) {
+  themeToggleBtn.addEventListener('click', () => {
+    document.documentElement.classList.toggle('light-theme');
+    const isLight = document.documentElement.classList.contains('light-theme');
+    localStorage.setItem('mocktest_theme', isLight ? 'light' : 'dark');
+  });
+}
 
-    // ── Custom Confirm Modal ────────────────────────────
-    window.showCustomConfirm = function(message, onConfirm) {
-      const overlay = document.createElement('div');
-      overlay.className = 'login-modal-overlay';
-      overlay.style.zIndex = '999999';
-      
-      const modal = document.createElement('div');
-      modal.className = 'login-modal';
-      
-      modal.innerHTML = `
+// ── Toast Notification System ──────────────────────
+window.showToast = function (message, type = 'info') {
+  let container = document.getElementById('toast-container');
+  if (!container) {
+    container = document.createElement('div');
+    container.id = 'toast-container';
+    container.className = 'custom-toast-container';
+    document.body.appendChild(container);
+  }
+
+  const toast = document.createElement('div');
+  toast.className = 'custom-toast toast-' + type;
+
+  let icon = 'ℹ️';
+  if (type === 'error') icon = '❌';
+  else if (type === 'warning') icon = '⚠️';
+  else if (type === 'success') icon = '✅';
+
+  toast.innerHTML = `<span class="toast-icon">${icon}</span><span class="toast-msg">${message}</span>`;
+
+  container.appendChild(toast);
+
+  setTimeout(() => {
+    toast.classList.add('fade-out');
+    toast.addEventListener('animationend', () => {
+      if (toast.parentNode) toast.parentNode.removeChild(toast);
+    });
+  }, 4000);
+};
+
+// ── Custom Confirm Modal ────────────────────────────
+window.showCustomConfirm = function (message, onConfirm) {
+  const overlay = document.createElement('div');
+  overlay.className = 'login-modal-overlay';
+  overlay.style.zIndex = '999999';
+
+  const modal = document.createElement('div');
+  modal.className = 'login-modal';
+
+  modal.innerHTML = `
         <div class="modal-icon" style="font-size: 2.5rem; margin-bottom: 12px;">⚠️</div>
         <h3>Are you sure?</h3>
         <p>${message}</p>
@@ -5381,16 +5381,16 @@ ${explanationInfo.html}</div>
           <button class="confirm-no-btn">Cancel</button>
         </div>
       `;
-      
-      overlay.appendChild(modal);
-      document.body.appendChild(overlay);
-      
-      modal.querySelector('.confirm-yes-btn').addEventListener('click', () => {
-        document.body.removeChild(overlay);
-        if (onConfirm) onConfirm();
-      });
-      
-      modal.querySelector('.confirm-no-btn').addEventListener('click', () => {
-        document.body.removeChild(overlay);
-      });
-    };
+
+  overlay.appendChild(modal);
+  document.body.appendChild(overlay);
+
+  modal.querySelector('.confirm-yes-btn').addEventListener('click', () => {
+    document.body.removeChild(overlay);
+    if (onConfirm) onConfirm();
+  });
+
+  modal.querySelector('.confirm-no-btn').addEventListener('click', () => {
+    document.body.removeChild(overlay);
+  });
+};
