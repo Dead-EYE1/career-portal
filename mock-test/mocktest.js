@@ -480,6 +480,171 @@
     // ── Scoring & Sectional Constants ────────────────────
     const CORRECT_MARKS = 1;
     const WRONG_PENALTY = 0.25;
+
+    const EXAM_MARKING_RULES = {
+      banking: { default: { positive: 1, negative: 0.25 } },
+      railways: { default: { positive: 1, negative: 1 / 3 } },
+      ssc_cgl: { default: { positive: 2, negative: 0.5 }, tier2: { positive: 3, negative: 1 } },
+      ssc_chsl: { default: { positive: 2, negative: 0.5 }, tier2: { positive: 3, negative: 1 } },
+      ssc_cpo: { default: { positive: 1, negative: 0.25 } },
+      ssc_gd: { default: { positive: 2, negative: 0.25 } },
+      ssc_mts: {
+        default: { positive: 3, negative: 1 },
+        sections: {
+          reasoning: { positive: 3, negative: 0 },
+          quant: { positive: 3, negative: 0 }
+        }
+      },
+      upsc: {
+        default: { positive: 2, negative: 2 / 3 },
+        subCategories: {
+          upsc_gs: { positive: 2, negative: 2 / 3 },
+          upsc_capf: { positive: 2, negative: 2 / 3 },
+          upsc_csat: { positive: 2.5, negative: 2.5 / 3 },
+          upsc_epfo: { positive: 2.5, negative: 2.5 / 3 },
+          upsc_nda: { positive: 2.5, negative: 2.5 / 3 },
+          upsc_cds: { positive: 1, negative: 1 / 3 }
+        }
+      },
+      apsc_cce: {
+        default: { positive: 2, negative: 0.5 },
+        subCategories: {
+          apsc_gs: { positive: 2, negative: 0.5 },
+          apsc_csat: { positive: 2.5, negative: 0.625 }
+        }
+      },
+      assam_police: {
+        default: { positive: 0.5, negative: 0 },
+        si: { positive: 1, negative: 0.5 }
+      },
+      adre: { default: { positive: 1, negative: 0.25 } },
+      assam_tet: { default: { positive: 1, negative: 0 } },
+      agniveer: {
+        default: { positive: 2, negative: 0.5 },
+        armyTechClerk: { positive: 4, negative: 1 },
+        subCategories: {
+          agniveer_army: { positive: 2, negative: 0.5 },
+          agniveer_navy: { positive: 1, negative: 0.25 },
+          agniveer_airforce: { positive: 1, negative: 0.25 },
+          cds_nda: { positive: 2.5, negative: 2.5 / 3 }
+        }
+      },
+      weekly_quiz: { default: { positive: 1, negative: 0.25 } },
+      others: { default: { positive: 1, negative: 0.25 } }
+    };
+
+    function formatMarkNum(val) {
+      const n = Number(val);
+      if (!Number.isFinite(n)) return '0';
+      if (Math.abs(n - Math.round(n)) < 1e-6) return String(Math.round(n));
+      if (Math.abs(n * 8 - Math.round(n * 8)) < 1e-6) return String(parseFloat(n.toFixed(3)));
+      return String(parseFloat(n.toFixed(2)));
+    }
+
+    function getMarkingScheme(category, subCategory = '', sectionKey = '', testMeta = null, questionObj = null) {
+      const cat = String(category || '').toLowerCase().trim();
+      const sub = String(subCategory || '').toLowerCase().trim();
+      const sec = String(sectionKey || '').toLowerCase().trim();
+      const titleHint = `${sub} ${(testMeta && (testMeta.testName || testMeta.title)) || selectedTestTitle || ''} ${selectedTestId || ''}`.toLowerCase();
+
+      const rules = EXAM_MARKING_RULES[cat];
+      let scheme = rules && rules.default
+        ? { positive: rules.default.positive, negative: rules.default.negative }
+        : { positive: CORRECT_MARKS, negative: WRONG_PENALTY };
+
+      if (rules && rules.subCategories && sub && rules.subCategories[sub]) {
+        scheme = { ...rules.subCategories[sub] };
+      }
+
+      if ((cat === 'ssc_cgl' || cat === 'ssc_chsl') && rules.tier2 && /\b(tier[\s_-]*2|tier[\s_-]*ii|mains)\b/i.test(titleHint)) {
+        scheme = { ...rules.tier2 };
+      } else if (cat === 'assam_police' && rules.si && /\b(si|sub[\s_-]*inspector)\b/i.test(titleHint)) {
+        scheme = { ...rules.si };
+      } else if (cat === 'agniveer' && rules.armyTechClerk && (!sub || sub === 'agniveer_army') && /\b(clerk|tech|technical|store[\s_-]*keeper|skt)\b/i.test(titleHint)) {
+        scheme = { ...rules.armyTechClerk };
+      }
+
+      if (rules && rules.sections && sec && rules.sections[sec]) {
+        scheme = { ...rules.sections[sec] };
+      }
+
+      if (testMeta && typeof testMeta === 'object') {
+        const topPos = testMeta.positiveMarks ?? testMeta.correctMarks;
+        const topNeg = testMeta.negativeMarks ?? testMeta.wrongPenalty;
+        if (topPos != null && Number.isFinite(Number(topPos))) scheme.positive = Number(topPos);
+        if (topNeg != null && Number.isFinite(Number(topNeg))) scheme.negative = Math.abs(Number(topNeg));
+
+        const secOverride = testMeta.sectionMarking && sec ? testMeta.sectionMarking[sec] : null;
+        if (secOverride && typeof secOverride === 'object') {
+          const sPos = secOverride.positiveMarks ?? secOverride.correctMarks ?? secOverride.marks;
+          const sNeg = secOverride.negativeMarks ?? secOverride.wrongPenalty;
+          if (sPos != null && Number.isFinite(Number(sPos))) scheme.positive = Number(sPos);
+          if (sNeg != null && Number.isFinite(Number(sNeg))) scheme.negative = Math.abs(Number(sNeg));
+        }
+      }
+
+      if (questionObj && typeof questionObj === 'object') {
+        if (questionObj.positiveMarks != null && Number.isFinite(Number(questionObj.positiveMarks))) {
+          scheme.positive = Number(questionObj.positiveMarks);
+        }
+        if (questionObj.negativeMarks != null && Number.isFinite(Number(questionObj.negativeMarks))) {
+          scheme.negative = Math.abs(Number(questionObj.negativeMarks));
+        }
+      }
+
+      return {
+        positive: Math.max(0, Number(scheme.positive) || 0),
+        negative: Math.max(0, Number(scheme.negative) || 0)
+      };
+    }
+
+    function getExamMarkingSummary(category, subCategory = '', sectionOrder = [], testMeta = null) {
+      const secs = (Array.isArray(sectionOrder) && sectionOrder.length > 0) ? sectionOrder : [''];
+      const variants = [];
+      const seen = new Set();
+
+      secs.forEach(sec => {
+        const s = getMarkingScheme(category, subCategory, sec, testMeta);
+        const key = `${formatMarkNum(s.positive)}|${formatMarkNum(s.negative)}`;
+        if (!seen.has(key)) {
+          seen.add(key);
+          variants.push(s);
+        }
+      });
+
+      if (variants.length === 1) {
+        const s = variants[0];
+        const posStr = formatMarkNum(s.positive);
+        const negStr = formatMarkNum(s.negative);
+        const fracHint = Math.abs(s.negative - 1 / 3) < 0.01 ? ' (1/3)' : (Math.abs(s.negative - 2 / 3) < 0.01 ? ' (2/3)' : '');
+        const negLabel = s.negative > 0 ? `−${negStr}${fracHint}` : 'No negative';
+        return {
+          positive: s.positive,
+          negative: s.negative,
+          isVariable: false,
+          correctChip: `+${posStr} Correct`,
+          wrongChip: s.negative > 0 ? `−${negStr}${fracHint} Wrong` : 'No Negative',
+          combinedText: `+${posStr} / ${negLabel}`,
+          ruleHtml: `<strong>+${posStr}</strong> per correct answer, <strong>${s.negative > 0 ? '−' + negStr + fracHint : '0'}</strong> negative penalty per wrong answer.`
+        };
+      }
+
+      // Section-varying exam (e.g., SSC MTS Session I vs Session II)
+      const posSet = [...new Set(variants.map(v => `+${formatMarkNum(v.positive)}`))];
+      const posCombined = posSet.join(' / ');
+      const negCombined = variants.map(v => (v.negative > 0 ? `−${formatMarkNum(v.negative)}` : '0')).join(' / ');
+      return {
+        positive: variants[0].positive,
+        negative: variants[variants.length - 1].negative,
+        isVariable: true,
+        correctChip: `${posCombined} Correct`,
+        wrongChip: String(category).toLowerCase() === 'ssc_mts' ? '0 (S1) / −1 (S2)' : `${negCombined} Wrong`,
+        combinedText: String(category).toLowerCase() === 'ssc_mts' ? '+3 | 0 (S1) / −1 (S2)' : `${posCombined} / ${negCombined}`,
+        ruleHtml: String(category).toLowerCase() === 'ssc_mts'
+          ? '<strong>+3</strong> per correct answer; <strong>No negative (0)</strong> in Reasoning &amp; Maths (Session I) and <strong>−1</strong> in GA &amp; English (Session II).'
+          : `Section-specific marking applies: <strong>${posCombined}</strong> correct / <strong>${negCombined}</strong> negative.`
+      };
+    }
     
     // Define the sequence of sections and timing (e.g., 15 minutes per section)
     let SECTION_ORDER = ['reasoning', 'gk', 'quant', 'english'];
@@ -512,6 +677,7 @@
     let selectedSubCategory = '';
     let selectedTestId = '';         // Tracks the active test ID
     let selectedTestTitle = '';      // Tracks the active test display title
+    let selectedTestMeta = null;     // Optional Firestore test metadata overrides
     let loadedSectionOrder = [];     // Master loaded sections prior to language filter
     let completedSections = new Set(); // Tracks completed timed sections in sectional mode
     let questionLiveTimerInterval = null; // 1s live timer for current question badge
@@ -792,6 +958,12 @@
         options,
         optionImages,
         answer: data.correct,
+        positiveMarks: (data.positiveMarks != null && Number.isFinite(Number(data.positiveMarks)))
+          ? Number(data.positiveMarks)
+          : ((data.marks != null && Number.isFinite(Number(data.marks))) ? Number(data.marks) : null),
+        negativeMarks: (data.negativeMarks != null && Number.isFinite(Number(data.negativeMarks)))
+          ? Math.abs(Number(data.negativeMarks))
+          : ((data.wrongPenalty != null && Number.isFinite(Number(data.wrongPenalty))) ? Math.abs(Number(data.wrongPenalty)) : null),
         explanation: {
           en: data.explanation_en || '',
           hi: data.explanation_hi || data.explanation || '',
@@ -817,7 +989,10 @@
       pushUrlState(category, subCategory, testId);
 
       selectedTestId = testId || '';
+      if (options.testMeta) selectedTestMeta = options.testMeta;
+      else if (!options.keepTestMeta) selectedTestMeta = null;
       if (options.testName) selectedTestTitle = options.testName;
+      else if (options.testMeta && options.testMeta.testName) selectedTestTitle = options.testMeta.testName;
       else if (!selectedTestTitle) selectedTestTitle = '';
       if (!options.keepTimingMode) {
         timingMode = (category === 'assam_police' && (subCategory === 'full_mock' || subCategory === 'previous_year')) ? 'overall' : 'sectional';
@@ -964,8 +1139,8 @@
               const right = savedData.correct || 0;
               const wrong = savedData.wrong || 0;
               const finalS = savedData.score || 0;
-              const marksPerQ = category === 'assam_police' ? 0.5 : CORRECT_MARKS;
-              const totalM = savedData.totalMarks || (totalQ * marksPerQ);
+              const fallbackScheme = getMarkingScheme(category, subCategory, '', selectedTestMeta);
+              const totalM = savedData.totalMarks || (totalQ * fallbackScheme.positive);
               
               document.getElementById('res-total').textContent = totalQ;
               document.getElementById('res-attempted').textContent = att;
@@ -1174,8 +1349,7 @@
     function renderInstructionsBreakdown() {
       const catLabel = categoryNames[selectedCategory] || selectedCategory.toUpperCase();
       const subLabel = (selectedSubCategory || '').replace(/_/g, ' ').toUpperCase();
-      const marksPerQ = selectedCategory === 'assam_police' ? 0.5 : CORRECT_MARKS;
-      const negMarks = selectedCategory === 'assam_police' ? 0 : WRONG_PENALTY;
+      const markingSummary = getExamMarkingSummary(selectedCategory, selectedSubCategory, SECTION_ORDER, selectedTestMeta);
 
       const badgeEl = document.getElementById('inst-exam-badge');
       const titleEl = document.getElementById('inst-exam-title');
@@ -1186,20 +1360,29 @@
 
       let totalQuestions = 0;
       let totalMinutes = 0;
+      let totalMarksAccum = 0;
       const tbody = document.getElementById('inst-sections-tbody');
       if (tbody) tbody.innerHTML = '';
 
       SECTION_ORDER.forEach(secKey => {
-        const count = (allQuestionsBySection[secKey] || []).length;
-        const secMarks = parseFloat((count * marksPerQ).toFixed(2));
+        const secList = allQuestionsBySection[secKey] || [];
+        const count = secList.length;
+        const secMarks = parseFloat(secList.reduce((sum, q) => {
+          return sum + getMarkingScheme(selectedCategory, selectedSubCategory, secKey, selectedTestMeta, q).positive;
+        }, 0).toFixed(2));
         const secMins = Math.round(getSectionDurationSeconds(selectedCategory, secKey) / 60);
         totalQuestions += count;
         totalMinutes += secMins;
+        totalMarksAccum += secMarks;
 
         if (tbody) {
+          const secScheme = getMarkingScheme(selectedCategory, selectedSubCategory, secKey, selectedTestMeta);
+          const secNegNote = markingSummary.isVariable
+            ? ` <small style="opacity:0.75;">(+${formatMarkNum(secScheme.positive)} / ${secScheme.negative > 0 ? '−' + formatMarkNum(secScheme.negative) : '0'})</small>`
+            : '';
           const tr = document.createElement('tr');
           tr.innerHTML = `
-            <td>${cbtEscapeHtml(SECTION_NAMES[secKey] || secKey)}</td>
+            <td>${cbtEscapeHtml(SECTION_NAMES[secKey] || secKey)}${secNegNote}</td>
             <td>${count}</td>
             <td>${secMarks}</td>
             <td>${timingMode === 'overall' ? 'Flexible (Overall)' : `${secMins} mins`}</td>
@@ -1212,12 +1395,12 @@
         totalMinutes = (selectedCategory === 'assam_police') ? 120 : 60;
       }
 
-      const totalMarks = parseFloat((totalQuestions * marksPerQ).toFixed(2));
+      const totalMarks = parseFloat(totalMarksAccum.toFixed(2));
       const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
       setTxt('inst-total-q', totalQuestions);
       setTxt('inst-total-marks', totalMarks);
       setTxt('inst-total-time', `${totalMinutes} mins`);
-      setTxt('inst-marking-scheme', `+${marksPerQ} / ${negMarks > 0 ? '−' + negMarks : 'No negative'}`);
+      setTxt('inst-marking-scheme', markingSummary.combinedText);
 
       const secRuleEl = document.getElementById('inst-section-rule');
       if (secRuleEl) {
@@ -1475,14 +1658,13 @@
       const bodyEl = document.getElementById('question-paper-body');
       if (!modal || !bodyEl) return;
 
-      const marksPerQ = selectedCategory === 'assam_police' ? 0.5 : CORRECT_MARKS;
-      const negMarks = selectedCategory === 'assam_police' ? 0 : WRONG_PENALTY;
+      const markingSummary = getExamMarkingSummary(selectedCategory, selectedSubCategory, SECTION_ORDER, selectedTestMeta);
       if (titleEl) titleEl.textContent = 'Exam Instructions';
       bodyEl.innerHTML = `
         <div class="inst-rules-box" style="margin-bottom:0;">
           <ol class="inst-rules-list">
             <li>Countdown timer in the top bar tracks remaining time. Sections/exam auto-submit at 00:00.</li>
-            <li>Marking scheme: <strong>+${marksPerQ}</strong> per correct answer, <strong>${negMarks > 0 ? '−' + negMarks : '0'}</strong> negative penalty per wrong answer.</li>
+            <li>Marking scheme: ${markingSummary.ruleHtml}</li>
             <li>Questions saved as <strong>Answered &amp; Marked for Review</strong> are included in evaluation.</li>
             <li>Click any question number in the right palette or Question Paper modal to jump directly.</li>
           </ol>
@@ -1691,8 +1873,9 @@
 
       const marksPill = document.getElementById('q-marks-pill');
       if (marksPill) {
-        const pos = selectedCategory === 'assam_police' ? '+0.5' : `+${CORRECT_MARKS}`;
-        const neg = selectedCategory === 'assam_police' ? '−0' : `−${WRONG_PENALTY}`;
+        const qScheme = getMarkingScheme(selectedCategory, selectedSubCategory, currentSectionKey, selectedTestMeta, q);
+        const pos = `+${formatMarkNum(qScheme.positive)}`;
+        const neg = qScheme.negative > 0 ? `−${formatMarkNum(qScheme.negative)}` : '−0';
         marksPill.textContent = `${pos} | ${neg}`;
       }
 
@@ -2004,32 +2187,35 @@
       let attemptedCount = 0;
       score = 0;
       let totalQuestionsAcrossQuiz = 0;
+      let totalPossible = 0;
       const sectionBreakdown = {};
-
-      let marksToAdd = CORRECT_MARKS;
-      let marksToDeduct = WRONG_PENALTY;
-      if (selectedCategory === 'assam_police') {
-        marksToAdd = 0.5;
-        marksToDeduct = 0;
-      }
 
       SECTION_ORDER.forEach(secKey => {
         const sectState = quizState[secKey] || [];
+        const secQuestions = allQuestionsBySection[secKey] || [];
         totalQuestionsAcrossQuiz += sectState.length;
         let secCorrect = 0, secWrong = 0, secAttempted = 0;
+        let secScore = 0, secMaxMarks = 0;
         
-        sectState.forEach(state => {
+        sectState.forEach((state, idx) => {
+          const qObj = secQuestions[idx] || null;
+          const scheme = getMarkingScheme(selectedCategory, selectedSubCategory, secKey, selectedTestMeta, qObj);
+          secMaxMarks += scheme.positive;
+          totalPossible += scheme.positive;
+
           if (state.status === 'answered') {
             attemptedCount++;
             secAttempted++;
             if (state.isCorrect) {
               correctCount++;
               secCorrect++;
-              score += marksToAdd;
+              score += scheme.positive;
+              secScore += scheme.positive;
             } else {
               wrongCount++;
               secWrong++;
-              score -= marksToDeduct;
+              score -= scheme.negative;
+              secScore -= scheme.negative;
             }
           }
         });
@@ -2039,12 +2225,14 @@
           attempted: secAttempted,
           correct: secCorrect,
           wrong: secWrong,
-          score: parseFloat((secCorrect * marksToAdd - secWrong * marksToDeduct).toFixed(2))
+          totalMarks: parseFloat(secMaxMarks.toFixed(2)),
+          score: parseFloat(secScore.toFixed(2))
         };
       });
 
       const unanswered = totalQuestionsAcrossQuiz - attemptedCount;
-      const totalPossible = totalQuestionsAcrossQuiz * marksToAdd;
+      if (Math.abs(score) < 1e-6) score = 0;
+      totalPossible = parseFloat(totalPossible.toFixed(2));
 
       document.getElementById('res-total').textContent = totalQuestionsAcrossQuiz;
       document.getElementById('res-attempted').textContent = attemptedCount;
@@ -2068,6 +2256,7 @@
 
       // Build the result data object
       const percentage = totalPossible > 0 ? Math.max(0, parseFloat(((score / totalPossible) * 100).toFixed(2))) : 0;
+      const markingSummary = getExamMarkingSummary(selectedCategory, selectedSubCategory, SECTION_ORDER, selectedTestMeta);
       const resultData = {
         exam: selectedCategory,
         subCategory: selectedSubCategory,
@@ -2078,6 +2267,7 @@
         wrong: wrongCount,
         score: parseFloat(score.toFixed(2)),
         totalMarks: totalPossible,
+        markingScheme: markingSummary.combinedText,
         percentage: percentage,
         sectionBreakdown: sectionBreakdown,
         timeSpentPerQuestion: timeSpentPerQuestion,
@@ -2626,9 +2816,14 @@ ${explanationInfo.html}</div>
           </div>
         `;
       } else if (infoChips && !isStudyMode) {
-        const isAssamPolice = (category === 'assam_police');
-        const correctChipText = isAssamPolice ? '+0.5 Correct' : `+${CORRECT_MARKS} Correct`;
-        const wrongChipText = isAssamPolice ? 'No Negative' : `\u2212${WRONG_PENALTY} Wrong`;
+        const previewSecs = category === 'ssc_mts' ? ['reasoning', 'gk'] : [];
+        const markingSummary = getExamMarkingSummary(category, '', previewSecs);
+        let correctChipText = markingSummary.correctChip;
+        let wrongChipText = markingSummary.wrongChip;
+        if (category === 'assam_police') {
+          correctChipText = '+0.5 Correct (SI: +1)';
+          wrongChipText = 'No Negative (SI: −0.5)';
+        }
         // Restore default mock test info chips
         infoChips.innerHTML = `
           <span class="chip accent">
@@ -3175,12 +3370,13 @@ ${explanationInfo.html}</div>
 
                 // ── Mock Test Mode (CBT Instructions -> Workstation) ──
                 selectedTestTitle = testData.testName || '';
+                selectedTestMeta = testData;
                 if (category === 'assam_police' && (actualSub === 'full_mock' || actualSub === 'previous_year')) {
                   timingMode = 'overall';
-                  fetchQuestions(category, actualSub, testData.testId, testLang, { testName: testData.testName, keepTimingMode: true });
+                  fetchQuestions(category, actualSub, testData.testId, testLang, { testName: testData.testName, testMeta: testData, keepTimingMode: true });
                 } else {
                   timingMode = 'sectional'; // 15 minutes per section default
-                  fetchQuestions(category, actualSub, testData.testId, testLang, { testName: testData.testName, keepTimingMode: true });
+                  fetchQuestions(category, actualSub, testData.testId, testLang, { testName: testData.testName, testMeta: testData, keepTimingMode: true });
                 }
               };
               listContainer.appendChild(btn);
@@ -4342,7 +4538,8 @@ ${explanationInfo.html}</div>
         const correct = r.correct || 0;
         const wrong = r.wrong || 0;
         const score = typeof r.score === 'number' ? r.score : 0;
-        const totalMarks = r.totalMarks || (totalQ * CORRECT_MARKS);
+        const fallbackScheme = getMarkingScheme(r.exam, r.subCategory);
+        const totalMarks = r.totalMarks || (totalQ * fallbackScheme.positive);
         const percentage = r.percentage != null
           ? (typeof r.percentage === 'number' ? r.percentage : parseFloat(r.percentage))
           : (totalMarks > 0 ? (score / totalMarks) * 100 : 0);
