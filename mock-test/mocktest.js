@@ -948,6 +948,13 @@
         id: docSnap.id,
         section: rawSec,
         imageUrl: resolveMediaUrl(data.imageUrl),
+        passage: {
+          en: data.passage_en || data.directions_en || data.direction_en || (typeof data.passage === 'string' ? data.passage : '') || '',
+          hi: data.passage_hi || data.directions_hi || data.direction_hi || (typeof data.direction === 'string' ? data.direction : '') || '',
+          as: data.passage_as || '',
+          bn: data.passage_bn || '',
+          brx: data.passage_brx || ''
+        },
         question: {
           en: data.questionText_en || (typeof data.question === 'string' ? data.question : '') || '',
           hi: data.questionText_hi || data.questionText || '',
@@ -1282,8 +1289,89 @@
       }[ch]));
     }
 
+    let cbtFontScale = 1;
+
+    function adjustQuestionFontSize(scale) {
+      const next = Number(scale);
+      if (!Number.isFinite(next)) return;
+      cbtFontScale = Math.max(0.85, Math.min(1.25, next));
+      if (quizScreen) {
+        quizScreen.style.setProperty('--cbt-q-font-scale', String(cbtFontScale));
+      }
+      document.querySelectorAll('.cbt-font-btn').forEach(btn => {
+        const s = Number(btn.dataset.scale);
+        btn.classList.toggle('active', Math.abs(s - cbtFontScale) < 0.02);
+      });
+    }
+
+    function splitBankingPassageAndQuestion(rawText) {
+      const text = String(rawText || '').trim();
+      if (!text) return { passage: '', question: '' };
+
+      // Explicit multi-paragraph puzzle/DI/RC directions vs final question paragraph
+      const paragraphs = text.split(/\n\s*\n+/).map(p => p.trim()).filter(Boolean);
+      const startsLikeDirections = /^(directions?|study the following|read the following|in each of the following|answer the questions|निम्नलिखित|निर्देश)/i.test(text);
+
+      if (paragraphs.length >= 2) {
+        const lastPara = paragraphs[paragraphs.length - 1];
+        const firstBlock = paragraphs.slice(0, -1).join('\n\n');
+        const isSyllogism = /^(statements?|कथन)\b/i.test(text) && /\b(conclusions?|निष्कर्ष)\b/i.test(text);
+        if (!isSyllogism && (startsLikeDirections || (firstBlock.length >= 160 && /[?:।_]\s*$/.test(lastPara)))) {
+          return { passage: firstBlock, question: lastPara };
+        }
+      }
+
+      // Single-newline block starting with "Study the following..." or "Directions..." ending with a separate question line
+      if (startsLikeDirections && text.length >= 240) {
+        const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+        if (lines.length >= 3) {
+          const lastLine = lines[lines.length - 1];
+          const prefixBlock = lines.slice(0, -1).join('\n');
+          if (prefixBlock.length >= 160 && /[?।]\s*$/.test(lastLine)) {
+            return { passage: prefixBlock, question: lastLine };
+          }
+        }
+      }
+
+      return { passage: '', question: text };
+    }
+
+    function syncClearButtonState() {
+      const clearBtn = document.getElementById('clear-btn');
+      if (!clearBtn) return;
+      if (selectedCategory === 'banking') {
+        clearBtn.style.display = 'inline-flex';
+        clearBtn.disabled = !answered;
+      } else {
+        clearBtn.disabled = false;
+        clearBtn.style.display = answered ? 'inline-flex' : 'none';
+      }
+    }
+
+    function handleSidebarSubmitSection() {
+      const currentSectionKey = SECTION_ORDER[activeSectionIndex];
+      if (currentSectionKey) recordTimeSpent(currentSectionKey, currentIndex);
+
+      if (activeSectionIndex < SECTION_ORDER.length - 1) {
+        if (timingMode === 'overall') {
+          moveToNextSection();
+        } else {
+          openSectionTransitionModal();
+        }
+      } else {
+        openSubmitSummaryModal();
+      }
+    }
+
     function enterCbtWorkstationMode() {
       document.body.classList.add('cbt-exam-active');
+      const isBanking = (selectedCategory === 'banking');
+      if (quizScreen) quizScreen.classList.toggle('cbt-banking-ui', isBanking);
+
+      const chooseLabel = document.getElementById('cbt-choose-label');
+      if (chooseLabel) chooseLabel.classList.toggle('hidden', !isBanking);
+
+      adjustQuestionFontSize(cbtFontScale || 1);
 
       const catLabel = categoryNames[selectedCategory] || selectedCategory.toUpperCase();
       const subLabel = (selectedSubCategory || '').replace(/_/g, ' ').toUpperCase();
@@ -1310,6 +1398,7 @@
 
     function exitCbtWorkstationMode() {
       document.body.classList.remove('cbt-exam-active', 'cbt-inst-active');
+      if (quizScreen) quizScreen.classList.remove('cbt-banking-ui');
       if (questionLiveTimerInterval) {
         clearInterval(questionLiveTimerInterval);
         questionLiveTimerInterval = null;
@@ -1847,9 +1936,17 @@
       }
 
       // Update Header with Active Section Banner Info
+      const isBanking = (selectedCategory === 'banking');
       const titleSpan = document.getElementById('sidebar-subject-title');
       if (titleSpan) {
-        titleSpan.textContent = `Subject: ${SECTION_NAMES[currentSectionKey]}`;
+        titleSpan.textContent = isBanking
+          ? (SECTION_NAMES[currentSectionKey] || currentSectionKey)
+          : `Subject: ${SECTION_NAMES[currentSectionKey]}`;
+      }
+
+      const submitSecBtn = document.getElementById('sidebar-submit-section-btn');
+      if (submitSecBtn) {
+        submitSecBtn.classList.toggle('hidden', !(isBanking && activeSectionIndex < SECTION_ORDER.length - 1));
       }
 
       renderSectionTabs();
@@ -1918,23 +2015,73 @@
       selectedOption = state.selectedIdx;
 
       const q = questions[currentIndex];
-      progressText.textContent = `Question ${currentIndex + 1} of ${questions.length}`;
+      const isBanking = (selectedCategory === 'banking');
+      progressText.textContent = isBanking
+        ? `Question No. ${currentIndex + 1} of ${questions.length}`
+        : `Question ${currentIndex + 1} of ${questions.length}`;
       progressFill.style.width = `${((currentIndex) / questions.length) * 100}%`;
 
-      let applyLang = selectedMockTestLanguage;
+      let applyLang = selectedMockTestLanguage === 'en_hi' ? 'en' : selectedMockTestLanguage;
       if (q.section === 'hindi') applyLang = 'hi';
       if (q.section === 'english') applyLang = 'en';
 
       // Fallback chain: selected lang → English → Hindi → others (prevents blank questions)
-      const questionLangText = typeof q.question === 'object'
+      const rawQuestionLangText = typeof q.question === 'object'
         ? (q.question[applyLang] || q.question['en'] || q.question['hi'] || q.question['as'] || q.question['bn'] || q.question['brx'] || '')
         : (q.question || '');
-      questionText.textContent = `Q${currentIndex + 1}. ${questionLangText}`;
 
-      // Show/hide question image
+      const explicitPassage = (q.passage && typeof q.passage === 'object')
+        ? (q.passage[applyLang] || q.passage['en'] || q.passage['hi'] || '')
+        : '';
+
+      let passageStr = explicitPassage ? String(explicitPassage).trim() : '';
+      let mainQStr = rawQuestionLangText;
+
+      if (!passageStr && isBanking) {
+        const splitRes = splitBankingPassageAndQuestion(rawQuestionLangText);
+        passageStr = splitRes.passage;
+        mainQStr = splitRes.question;
+      }
+
+      const splitBody = document.getElementById('cbt-split-body');
+      const passagePane = document.getElementById('question-passage-pane');
+      const passageTextEl = document.getElementById('question-passage-text');
+      const passageImgEl = document.getElementById('question-passage-image');
+      const qImgUrl = q.imageUrl ? String(q.imageUrl).trim() : '';
+      const hasSplit = Boolean(passageStr || (isBanking && qImgUrl && mainQStr.length > 0 && /chart|table|graph|diagram|data|study|given|निम्नलिखित|तालिका|ग्राफ/i.test(mainQStr)));
+
+      if (splitBody) splitBody.classList.toggle('has-passage-split', hasSplit);
+      if (passagePane) passagePane.classList.toggle('hidden', !hasSplit);
+      if (passageTextEl) passageTextEl.textContent = passageStr;
+      if (passageImgEl) {
+        if (hasSplit && qImgUrl) {
+          passageImgEl.src = qImgUrl;
+          passageImgEl.classList.add('visible');
+        } else {
+          passageImgEl.classList.remove('visible');
+          passageImgEl.src = '';
+        }
+      }
+
+      questionText.textContent = isBanking ? mainQStr : `Q${currentIndex + 1}. ${mainQStr}`;
+
+      const bilingualEl = document.getElementById('question-bilingual-text');
+      const showBilingual = (selectedMockTestLanguage === 'en_hi' && q.section !== 'english' && q.section !== 'hindi' && q.question && q.question['hi'] && q.question['hi'].trim() !== '');
+      if (bilingualEl) {
+        if (showBilingual) {
+          const hiSplit = !explicitPassage && isBanking ? splitBankingPassageAndQuestion(q.question['hi']) : { passage: '', question: q.question['hi'] };
+          bilingualEl.textContent = hiSplit.question || q.question['hi'];
+          bilingualEl.classList.remove('hidden');
+        } else {
+          bilingualEl.textContent = '';
+          bilingualEl.classList.add('hidden');
+        }
+      }
+
+      // Show/hide question image (when not moved into left passage pane)
       if (questionImage) {
-        if (q.imageUrl && String(q.imageUrl).trim() !== '') {
-          questionImage.src = String(q.imageUrl).trim();
+        if (qImgUrl && !(hasSplit && passageImgEl)) {
+          questionImage.src = qImgUrl;
           questionImage.classList.add('visible');
         } else {
           questionImage.classList.remove('visible');
@@ -1946,8 +2093,6 @@
       optionsList.classList.toggle('has-five-options', q.options.length === 5);
       const keys = OPTION_LABELS;
       const optionKeys = OPTION_KEYS;
-      const correctKey = String(q.answer || '').toLowerCase();
-      const correctIndex = optionKeys.indexOf(correctKey);
 
       q.options.forEach((opt, i) => {
         const btn = document.createElement('button');
@@ -1958,13 +2103,10 @@
           btn.classList.add('has-image');
           btn.innerHTML = `<span class="key">${keys[i]}</span><img class="option-image" src="${optImgUrl}" loading="lazy" decoding="async" alt="Option ${keys[i]}" />`;
         } else {
-          let applyLang = selectedMockTestLanguage;
-          if (q.section === 'hindi') applyLang = 'hi';
-          if (q.section === 'english') applyLang = 'en';
-          
-          // Fallback chain: selected lang → English → Hindi → others
-          const optionLangText = typeof opt === 'object' ? (opt[applyLang] || opt['en'] || opt['hi'] || opt['as'] || opt['bn'] || opt['brx'] || '') : (opt || '');
-          btn.innerHTML = `<span class="key">${keys[i]}</span><span>${optionLangText}</span>`;
+          const optPrimary = typeof opt === 'object' ? (opt[applyLang] || opt['en'] || opt['hi'] || opt['as'] || opt['bn'] || opt['brx'] || '') : (opt || '');
+          const optHi = (selectedMockTestLanguage === 'en_hi' && q.section !== 'english' && q.section !== 'hindi' && typeof opt === 'object' && opt['hi']) ? opt['hi'].trim() : '';
+          const optCombined = (optHi && optHi !== optPrimary.trim()) ? `${optPrimary} / ${optHi}` : optPrimary;
+          btn.innerHTML = `<span class="key">${keys[i]}</span><span class="opt-text">${cbtEscapeHtml(optCombined)}</span>`;
         }
         
         if (answered && i === selectedOption) {
@@ -1976,13 +2118,16 @@
 
       const prevBtn = document.getElementById('prev-question-btn');
       if (prevBtn) {
-        prevBtn.style.display = (currentIndex > 0) ? 'flex' : 'none';
+        if (isBanking) {
+          prevBtn.style.display = 'inline-flex';
+          prevBtn.disabled = (currentIndex === 0);
+        } else {
+          prevBtn.disabled = false;
+          prevBtn.style.display = (currentIndex > 0) ? 'flex' : 'none';
+        }
       }
       
-      const clearBtn = document.getElementById('clear-btn');
-      if (clearBtn) {
-        clearBtn.style.display = answered ? 'block' : 'none';
-      }
+      syncClearButtonState();
 
       updateNextButtonText();
 
@@ -2007,6 +2152,12 @@
     function updateNextButtonText() {
       const isLastQuestion = (currentIndex === questions.length - 1);
       const isLastSection = (activeSectionIndex === SECTION_ORDER.length - 1);
+
+      if (selectedCategory === 'banking') {
+        if (!isLastQuestion) nextBtn.textContent = 'Save & Next';
+        else nextBtn.textContent = isLastSection ? 'Submit Test' : 'Save & Next';
+        return;
+      }
 
       if (answered) {
         if (!isLastQuestion) nextBtn.textContent = 'Save & Next →';
@@ -2046,10 +2197,7 @@
       // Save progress dynamically
       sessionStorage.setItem('current_answers', JSON.stringify(quizState));
 
-      const clearBtn = document.getElementById('clear-btn');
-      if (clearBtn) {
-        clearBtn.style.display = 'block';
-      }
+      syncClearButtonState();
 
       renderPalette();
       updateNextButtonText();
@@ -2480,6 +2628,11 @@
         if (bnOpt) bnOpt.style.display = (showRegional && availableLangs.has('bn')) ? '' : 'none';
         if (brxOpt) brxOpt.style.display = (showBodo && availableLangs.has('brx')) ? '' : 'none';
         if (hiOpt) hiOpt.style.display = (!hideHindi && availableLangs.has('hi')) ? '' : 'none';
+
+        if (t.id === 'live-lang-toggle') {
+          const biOpt = document.getElementById('live-bilingual-option');
+          if (biOpt) biOpt.style.display = (!hideHindi && availableLangs.has('hi')) ? '' : 'none';
+        }
 
         const toggle = document.getElementById(t.id);
         if (toggle) {
@@ -3611,8 +3764,7 @@ ${explanationInfo.html}</div>
         const allBtns = optionsList.querySelectorAll('.option-btn');
         allBtns.forEach(b => b.classList.remove('selected'));
         
-        const clearBtn = document.getElementById('clear-btn');
-        if (clearBtn) clearBtn.style.display = 'none';
+        syncClearButtonState();
         
         renderPalette();
         updateNextButtonText();
@@ -3635,8 +3787,8 @@ ${explanationInfo.html}</div>
         return;
       }
       
-      // Prevent switching to Hindi for Assam Police
-      if (lang === 'hi' && selectedCategory === 'assam_police') {
+      // Prevent switching to Hindi / Bilingual for Assam Police
+      if ((lang === 'hi' || lang === 'en_hi') && selectedCategory === 'assam_police') {
         syncLanguageSelects();
         return;
       }
@@ -3648,6 +3800,7 @@ ${explanationInfo.html}</div>
       if (!quizScreen.classList.contains('hidden')) {
         loadQuestion();
       } else if (!resultScreen.classList.contains('hidden')) {
+        if (selectedMockTestLanguage === 'en_hi') selectedMockTestLanguage = 'en';
         renderSolutionsReview();
       }
     }
@@ -4175,6 +4328,8 @@ ${explanationInfo.html}</div>
     window.toggleLanguage = toggleLanguage;
     window.toggleResultPalette = toggleResultPalette;
     window.cancelInstructionsScreen = cancelInstructionsScreen;
+    window.adjustQuestionFontSize = adjustQuestionFontSize;
+    window.handleSidebarSubmitSection = handleSidebarSubmitSection;
     window.setInstructionStep = setInstructionStep;
     window.nextInstructionStep = nextInstructionStep;
     window.prevInstructionStep = prevInstructionStep;

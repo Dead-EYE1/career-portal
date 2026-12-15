@@ -282,3 +282,33 @@ html.light-theme .theme-icon-moon {
 .light-theme .inst-symbol-table {
   background: #ffffff;
 }
+
+.light-theme .cbt-utility-strip {
+  background: #f8fafc;
+}
+
+.light-theme #quiz-screen.cbt-banking-ui,
+.light-theme #quiz-screen.cbt-banking-ui .quiz-main-content,
+.light-theme #quiz-screen.cbt-banking-ui .cbt-passage-pane,
+.light-theme #quiz-screen.cbt-banking-ui .cbt-question-scroll {
+  background: #ffffff;
+}
+
+.light-theme #quiz-screen.cbt-banking-ui .option-btn {
+  background: #ffffff;
+  border-color: #cbd5e1;
+}
+
+.light-theme #quiz-screen.cbt-banking-ui .option-btn.selected {
+  background: #eff6ff;
+  border-color: #2563eb;
+}
+
+.light-theme #quiz-screen.cbt-banking-ui .quiz-sidebar {
+  background: #f8fafc;
+}
+
+.light-theme #quiz-screen.cbt-banking-ui .cbt-sidebar-section-btn {
+  background: #ffffff;
+  border-color: #cbd5e1;
+}

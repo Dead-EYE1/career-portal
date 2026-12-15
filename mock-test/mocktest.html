@@ -76,8 +76,8 @@
   <noscript>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
   </noscript>
-  <link rel="stylesheet" href="/mock-test/mocktest.css?v=71" />
-  <link rel="stylesheet" href="/mock-test/theme-light.css?v=71" />
+  <link rel="stylesheet" href="/mock-test/mocktest.css?v=72" />
+  <link rel="stylesheet" href="/mock-test/theme-light.css?v=72" />
   <script>
     (function () {
       const savedTheme = localStorage.getItem('mocktest_theme');
@@ -893,13 +893,6 @@
         <button type="button" class="cbt-tool-btn" onclick="openInstructionsModal()" title="View exam instructions">
           ℹ️ <span class="hide-xs">Instructions</span>
         </button>
-        <select id="live-lang-toggle" onchange="toggleLanguage(this.value)" title="Toggle test language">
-          <option value="en">English</option>
-          <option value="hi" id="live-hindi-option">हिन्दी</option>
-          <option value="as" id="live-assamese-option">অসমীয়া</option>
-          <option value="bn" id="live-bengali-option">বাংলা</option>
-          <option value="brx" id="live-bodo-option">बड़ो</option>
-        </select>
         <div class="timer-badge" id="timer-badge">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
             stroke-linejoin="round">
@@ -916,6 +909,30 @@
 
     <!-- Always-Visible Section Tabs Bar -->
     <div id="section-tabs-container" class="section-tabs-container"></div>
+
+    <!-- Utility Strip: Question Type + Text Size + View Language -->
+    <div class="cbt-utility-strip" id="cbt-utility-strip">
+      <span class="cbt-qtype-label">Question Type: Multiple Choice Question</span>
+      <div class="cbt-utility-right">
+        <div class="cbt-font-controls" id="cbt-font-controls" aria-label="Text Size">
+          <span class="cbt-util-caption hide-xs">Text Size:</span>
+          <button type="button" class="cbt-font-btn" data-scale="0.9" onclick="adjustQuestionFontSize(0.9)" title="Decrease text size">A-</button>
+          <button type="button" class="cbt-font-btn active" data-scale="1" onclick="adjustQuestionFontSize(1)" title="Default text size">A</button>
+          <button type="button" class="cbt-font-btn" data-scale="1.15" onclick="adjustQuestionFontSize(1.15)" title="Increase text size">A+</button>
+        </div>
+        <div class="cbt-viewin-wrap">
+          <label class="cbt-util-caption" for="live-lang-toggle">View in:</label>
+          <select id="live-lang-toggle" onchange="toggleLanguage(this.value)" title="Toggle test language">
+            <option value="en">English</option>
+            <option value="en_hi" id="live-bilingual-option">English + हिन्दी</option>
+            <option value="hi" id="live-hindi-option">हिन्दी</option>
+            <option value="as" id="live-assamese-option">অসমীয়া</option>
+            <option value="bn" id="live-bengali-option">বাংলা</option>
+            <option value="brx" id="live-bodo-option">बड़ो</option>
+          </select>
+        </div>
+      </div>
+    </div>
 
     <div class="quiz-layout">
       <!-- Left Column: Quiz Main Content -->
@@ -950,21 +967,34 @@
           <div class="progress-fill" id="progress-fill"></div>
         </div>
 
-        <!-- Question Scrollable Area -->
-        <div class="cbt-question-scroll">
-          <p class="question-text" id="question-text"></p>
+        <!-- Question Split Workspace (Passage Left / Question & Options Right) -->
+        <div class="cbt-split-body" id="cbt-split-body">
+          <div class="cbt-passage-pane hidden" id="question-passage-pane">
+            <p class="cbt-passage-text" id="question-passage-text"></p>
+            <img id="question-passage-image" class="question-image" src="" loading="lazy" decoding="async"
+              alt="Passage illustration" />
+          </div>
 
-          <!-- Question Image (hidden by default) -->
-          <img id="question-image" class="question-image" src="" loading="lazy" decoding="async"
-            alt="Question illustration" />
+          <div class="cbt-question-scroll" id="question-main-pane">
+            <p class="question-text" id="question-text"></p>
+            <p class="question-bilingual-text hidden" id="question-bilingual-text"></p>
 
-          <!-- Options -->
-          <div class="options-list" id="options-list"></div>
+            <!-- Question Image (hidden by default) -->
+            <img id="question-image" class="question-image" src="" loading="lazy" decoding="async"
+              alt="Question illustration" />
+
+            <!-- Options -->
+            <div class="options-list" id="options-list"></div>
+          </div>
         </div>
 
         <!-- Sticky Exam Action Bar -->
         <div class="quiz-action-buttons cbt-action-footer">
           <div class="cbt-action-left">
+            <button class="review-btn" id="review-btn">Mark for Review &amp; Next</button>
+            <button type="button" class="clear-btn" id="clear-btn" onclick="clearResponse()">Clear Response</button>
+          </div>
+          <div class="cbt-action-right">
             <button class="prev-btn quiz-nav-btn" id="prev-question-btn" title="Go to previous question"
               onclick="handlePrevClick()">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
@@ -972,11 +1002,8 @@
                 <line x1="19" y1="12" x2="5" y2="12"></line>
                 <polyline points="12 19 5 12 12 5"></polyline>
               </svg>
+              <span class="cbt-prev-label">Back</span>
             </button>
-            <button type="button" class="clear-btn" id="clear-btn" onclick="clearResponse()">Clear Response</button>
-            <button class="review-btn" id="review-btn">Mark for Review &amp; Next</button>
-          </div>
-          <div class="cbt-action-right">
             <button class="next-btn save-next-btn" id="next-btn">Save &amp; Next →</button>
             <button type="button" class="cbt-submit-btn" id="quiz-submit-btn" onclick="openSubmitSummaryModal()">Submit Test</button>
           </div>
@@ -1001,10 +1028,6 @@
           </button>
         </div>
 
-        <h3 class="sidebar-title">
-          <span id="sidebar-subject-title">SUBJECT: REASONING</span>
-        </h3>
-
         <div class="palette-legend cbt-palette-legend">
           <div class="legend-item">
             <span class="legend-dot green" id="cnt-answered">0</span>
@@ -1028,11 +1051,18 @@
           </div>
         </div>
 
+        <h3 class="sidebar-title">
+          <span id="sidebar-subject-title">SUBJECT: REASONING</span>
+        </h3>
+
+        <div class="cbt-choose-label hidden" id="cbt-choose-label">Choose a Question</div>
+
         <div class="palette-grid" id="palette-grid">
           <!-- Dynamically populated numbered buttons -->
         </div>
 
         <div class="cbt-sidebar-footer">
+          <button type="button" class="cbt-sidebar-section-btn hidden" id="sidebar-submit-section-btn" onclick="handleSidebarSubmitSection()">Submit Section</button>
           <button type="button" class="cbt-sidebar-paper-btn" onclick="openQuestionPaperModal()">📄 Question Paper</button>
           <button type="button" class="cbt-sidebar-submit-btn" onclick="openSubmitSummaryModal()">Submit Test</button>
         </div>
@@ -1353,7 +1383,7 @@
   <!-- ══════════════════════════════════════════════ -->
   <!--  JAVASCRIPT (Firebase Firestore Integration)   -->
   <!-- ══════════════════════════════════════════════ -->
-  <script type="module" src="/mock-test/mocktest.js?v=71"></script>
+  <script type="module" src="/mock-test/mocktest.js?v=72"></script>
 </body>
 
 </html>
