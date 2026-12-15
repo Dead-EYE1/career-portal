@@ -4599,35 +4599,9 @@ body.cbt-inst-active .footer {
   min-width: 0;
 }
 
-.cbt-question-meta-bar {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 10px;
-  margin-bottom: 6px;
-  flex-wrap: wrap;
-}
-
-.cbt-q-badges {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.cbt-q-timer {
-  padding: 5px 11px;
-  border-radius: 999px;
-  font-size: 0.78rem;
-  font-weight: 700;
-  border: 1px solid var(--border);
-  background: var(--bg-badge);
-  color: var(--text-primary);
-  font-variant-numeric: tabular-nums;
-}
-
 .cbt-question-scroll {
   flex: 1;
-  padding: 8px 0 18px;
+  padding: 0 0 18px;
 }
 
 .cbt-action-footer {
@@ -4923,10 +4897,10 @@ body.cbt-inst-active .footer {
     max-width: 96px;
     flex-shrink: 1;
   }
-  #quiz-screen.cbt-workstation .cbt-q-badges .palette-toggle-btn {
-    width: 30px;
-    height: 30px;
-    border-radius: 8px;
+  #quiz-screen.cbt-workstation .cbt-bar-right .palette-toggle-btn {
+    width: 28px;
+    height: 28px;
+    border-radius: 7px;
     flex-shrink: 0;
   }
   #quiz-screen.cbt-workstation .section-tabs-container {

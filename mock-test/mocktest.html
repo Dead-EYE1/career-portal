@@ -76,8 +76,8 @@
   <noscript>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
   </noscript>
-  <link rel="stylesheet" href="/mock-test/mocktest.css?v=85" />
-  <link rel="stylesheet" href="/mock-test/theme-light.css?v=85" />
+  <link rel="stylesheet" href="/mock-test/mocktest.css?v=86" />
+  <link rel="stylesheet" href="/mock-test/theme-light.css?v=86" />
   <script>
     (function () {
       const savedTheme = localStorage.getItem('mocktest_theme');
@@ -940,6 +940,16 @@
           title="Toggle Fullscreen">
           ⛶
         </button>
+        <button type="button" class="palette-toggle-btn"
+          onclick="document.querySelector('.quiz-sidebar').classList.toggle('show-mobile')" title="Toggle Palette">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+            stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7"></rect>
+            <rect x="14" y="3" width="7" height="7"></rect>
+            <rect x="14" y="14" width="7" height="7"></rect>
+            <rect x="3" y="14" width="7" height="7"></rect>
+          </svg>
+        </button>
       </div>
     </div>
 
@@ -976,23 +986,6 @@
     <div class="quiz-layout">
       <!-- Left Column: Quiz Main Content -->
       <div class="quiz-main-content">
-        <!-- Question Meta Strip -->
-        <div class="cbt-question-meta-bar">
-          <div class="cbt-q-badges">
-            <span class="cbt-q-timer" id="q-live-timer" title="Time spent on this question">⏱ 00:00</span>
-            <button type="button" class="palette-toggle-btn"
-              onclick="document.querySelector('.quiz-sidebar').classList.toggle('show-mobile')" title="Toggle Palette">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                stroke-linejoin="round">
-                <rect x="3" y="3" width="7" height="7"></rect>
-                <rect x="14" y="3" width="7" height="7"></rect>
-                <rect x="14" y="14" width="7" height="7"></rect>
-                <rect x="3" y="14" width="7" height="7"></rect>
-              </svg>
-            </button>
-          </div>
-        </div>
-
         <!-- Question Split Workspace (Passage Left / Question & Options Right) -->
         <div class="cbt-split-body" id="cbt-split-body">
           <div class="cbt-passage-pane hidden" id="question-passage-pane">
@@ -1424,7 +1417,7 @@
   <!-- ══════════════════════════════════════════════ -->
   <!--  JAVASCRIPT (Firebase Firestore Integration)   -->
   <!-- ══════════════════════════════════════════════ -->
-  <script type="module" src="/mock-test/mocktest.js?v=85"></script>
+  <script type="module" src="/mock-test/mocktest.js?v=86"></script>
 </body>
 
 </html>
