@@ -82,7 +82,15 @@
     },
     {
       "source": "/post/(.*)",
-      "destination": "/job?id=$1"
+      "destination": "/?id=$1"
+    },
+    {
+      "source": "/job",
+      "destination": "/"
+    },
+    {
+      "source": "/job.html",
+      "destination": "/"
     },
     {
       "source": "/style.css",

@@ -268,8 +268,13 @@ function wrapTablesInResponsiveDiv(html) {
 }
 
 // ---- SHARE ON WHATSAPP LOGIC ----
+function findJobByUid(uid) {
+  return allData.find(j => j.uid === uid || j.id === uid) ||
+    (window.__activeJobDetail && (window.__activeJobDetail.uid === uid || window.__activeJobDetail.id === uid) ? window.__activeJobDetail : null);
+}
+
 window.shareOnWhatsApp = function (uid) {
-  const job = allData.find(j => j.uid === uid);
+  const job = findJobByUid(uid);
   if (!job) return;
 
   const title = job.title || '';
@@ -297,7 +302,7 @@ window.shareOnWhatsApp = function (uid) {
 };
 
 window.shareGeneral = function (uid) {
-  const job = allData.find(j => j.uid === uid);
+  const job = findJobByUid(uid);
   if (!job) return;
   const title = job.title || 'NJ Hub';
   const url = `https://www.newjobupdates.in/post/${uid}`;
@@ -328,7 +333,10 @@ window.copyJobLink = function (uid, btnElement) {
 
 const isLocalStatic = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' || window.location.protocol === 'file:';
 const getMocktestHref = () => isLocalStatic ? '/mock-test/mocktest.html' : '/mocktest';
-const getJobHref = (uid) => isLocalStatic ? `/job.html?id=${uid}` : `/post/${uid}`;
+const getJobHref = (uid) => {
+  if (window.location.protocol === 'file:') return `index.html?id=${uid}`;
+  return isLocalStatic ? `/?id=${uid}` : `/post/${uid}`;
+};
 
 function generatePostHTML(data) {
   if (!data || data.length === 0) {
@@ -587,9 +595,9 @@ function initNavLinks() {
       const menu = document.getElementById("nav-menu");
       if (menu) menu.classList.remove("open");
 
-      // Handle smooth scrolling and tab activation for hash links
+      // Handle smooth scrolling and tab activation for hash links on the home view
       const href = link.getAttribute('href') || '';
-      if (href.includes('#')) {
+      if (href.includes('#') && !document.documentElement.classList.contains('job-detail-mode')) {
         const hash = href.substring(href.indexOf('#'));
         const targetElement = document.querySelector(hash);
         if (targetElement) {
@@ -993,7 +1001,9 @@ async function initApp() {
           freshJobs.length > 0 ? freshJobs : cachedJobs,
           freshAdmitList.length > 0 ? freshAdmitList : cachedResultAdmit
         );
-        generateJobSchema(jobsDataForSchema);
+        if (!document.documentElement.classList.contains('job-detail-mode')) {
+          generateJobSchema(jobsDataForSchema);
+        }
         setTimeout(initAnimations, 100);
       }
     });
@@ -1033,10 +1043,12 @@ async function initApp() {
   // Delay animations slightly
   setTimeout(initAnimations, 100);
 
-  // Generate SEO schema for loaded jobs
-  generateJobSchema(jobsDataForSchema);
+  // Generate SEO schema for loaded jobs (home view only; detail view injects its own JobPosting schema)
+  if (!document.documentElement.classList.contains('job-detail-mode')) {
+    generateJobSchema(jobsDataForSchema);
+  }
 
-  // NOTE: SPA routing for /job/ path removed — Vercel redirects /job/* → /post/* → job.html
+  // NOTE: job detail view is handled inside index.html via ?id= or Vercel rewrite /post/* → /?id=*
   // The .header.scrolled style is defined in style.css
 
   console.log("✅ NJ Hub Portal Loaded Successfully");

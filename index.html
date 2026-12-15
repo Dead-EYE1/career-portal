@@ -9,7 +9,7 @@
     content="NJ Hub (New Job Updates — www.newjobupdates.in) provides daily Assam &amp; Central Government job notifications, admit cards, exam results, and free NJU mock tests for SSC, UPSC, APSC, ADRE, Assam Police &amp; Railways." />
   <meta name="keywords"
     content="NJ Hub, NJ Hub Assam, New Job Updates, newjobupdates.in, NJU Test, NJ Test, Assam govt jobs, central govt jobs, free mock test, ssc mock test, upsc mock test, assam police mock test, adre mock test, admit card, exam result" />
-  <script type="application/ld+json">
+  <script type="application/ld+json" id="default-ld-json">
   {
     "@context": "https://schema.org",
     "@graph": [
@@ -80,17 +80,17 @@
     ]
   }
   </script>
-  <link rel="canonical" href="https://www.newjobupdates.in/" />
-  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+  <link rel="canonical" id="canonical-link" href="https://www.newjobupdates.in/" />
+  <meta name="robots" id="robots-meta" content="index, follow, max-image-preview:large, max-snippet:-1" />
   <meta name="theme-color" content="#0b0f19" />
 
   <!-- Open Graph / Facebook / WhatsApp -->
   <meta property="og:locale" content="en_IN" />
-  <meta property="og:type" content="website" />
-  <meta property="og:title" content="NJ Hub — Govt Jobs, Admit Cards, Results &amp; NJU Free Mock Tests" />
-  <meta property="og:description"
+  <meta property="og:type" id="og-type" content="website" />
+  <meta property="og:title" id="og-title" content="NJ Hub — Govt Jobs, Admit Cards, Results &amp; NJU Free Mock Tests" />
+  <meta property="og:description" id="og-description"
     content="NJ Hub (New Job Updates) provides daily Assam &amp; Central Government job notifications, admit cards, exam results, and free NJU mock tests." />
-  <meta property="og:url" content="https://www.newjobupdates.in/" />
+  <meta property="og:url" id="og-url" content="https://www.newjobupdates.in/" />
   <meta property="og:site_name" content="NJ Hub" />
   <meta property="og:image" content="https://www.newjobupdates.in/assets/og-image.png" />
   <meta property="og:image:type" content="image/png" />
@@ -100,8 +100,8 @@
 
   <!-- Twitter / X -->
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="NJ Hub — Govt Jobs, Admit Cards, Results &amp; NJU Free Mock Tests" />
-  <meta name="twitter:description"
+  <meta name="twitter:title" id="twitter-title" content="NJ Hub — Govt Jobs, Admit Cards, Results &amp; NJU Free Mock Tests" />
+  <meta name="twitter:description" id="twitter-description"
     content="NJ Hub (New Job Updates) provides daily Assam &amp; Central Government job notifications, admit cards, exam results, and free NJU mock tests." />
   <meta name="twitter:image" content="https://www.newjobupdates.in/assets/og-image.png" />
 
@@ -126,8 +126,19 @@
       if (savedTheme === 'light') {
         document.documentElement.classList.add('light-theme');
       }
+      const urlParams = new URLSearchParams(window.location.search);
+      if (urlParams.get('id') || window.location.pathname.startsWith('/post/')) {
+        document.documentElement.classList.add('job-detail-mode');
+      }
     })();
   </script>
+  <style>
+    .job-detail-view { display: none; }
+    html.job-detail-mode #home-view { display: none; }
+    html.job-detail-mode .job-detail-view { display: block; }
+    html.job-detail-mode #search-widget,
+    html.job-detail-mode #ad-widget { display: none; }
+  </style>
 </head>
 
 <body>
@@ -307,9 +318,18 @@
 
 
   <main class="main-layout container" id="main-content">
+    <script>
+      if (document.documentElement.classList.contains('job-detail-mode')) {
+        var mc = document.getElementById('main-content');
+        if (mc) mc.classList.add('sidebar-left', 'page-spaced');
+        var nh = document.getElementById('nav-home');
+        if (nh) nh.classList.remove('active');
+      }
+    </script>
 
     <section class="content-area" id="content-area">
 
+      <div id="home-view">
       <section class="seo-hero-intro" aria-label="NJ Hub Portal Overview">
         <h1 class="seo-hero-title">NJ Hub — Assam &amp; Central Govt Jobs, Results &amp; Free Mock Tests</h1>
         <p class="seo-hero-desc">
@@ -487,6 +507,13 @@
           </article>
         </div>
       </section>
+      </div>
+
+      <div id="job-detail-view" class="job-detail-view">
+        <div id="job-detail-container">
+          <p class="empty-state">Loading job details...</p>
+        </div>
+      </div>
 
     </section>
 
@@ -654,7 +681,377 @@
     </div>
   </div>
 
-  <script type="module" src="/job.js?v=58"></script>
+  <script type="module" src="/job.js?v=59"></script>
+  <script type="module">
+    import { fetchJobById } from '/firebase.js?v=58';
+
+    async function initJobDetail() {
+      if (!document.documentElement.classList.contains('job-detail-mode')) return;
+
+      const mobNavHome = document.getElementById('mob-nav-home');
+      if (mobNavHome) mobNavHome.classList.remove('active');
+
+      const yearSpan = document.getElementById('copyright-year');
+      if (yearSpan) yearSpan.textContent = new Date().getFullYear();
+
+      const robotsMeta = document.getElementById('robots-meta');
+      const detailContainer = document.getElementById('job-detail-container');
+      if (!detailContainer) return;
+
+      const urlParams = new URLSearchParams(window.location.search);
+      let uid = urlParams.get('id');
+
+      if (!uid && window.location.pathname.startsWith('/post/')) {
+        uid = window.location.pathname.replace('/post/', '').replace(/\/+$/, '');
+      }
+
+      if (!uid) {
+        if (robotsMeta) robotsMeta.setAttribute('content', 'noindex, nofollow');
+        detailContainer.innerHTML = '<p class="empty-state">Job not found. Invalid URL.</p>';
+        return;
+      }
+
+      try {
+        const job = await fetchJobById(uid);
+
+        if (!job) {
+          if (robotsMeta) robotsMeta.setAttribute('content', 'noindex, nofollow');
+          detailContainer.innerHTML = '<p class="empty-state">Job not found. It may have been removed.</p>';
+          return;
+        }
+
+        const canonicalUid = uid.startsWith('job-') ? uid : `job-${job.id || uid}`;
+        const canonicalUrl = `https://www.newjobupdates.in/post/${canonicalUid}`;
+        const pageTitle = `${job.title} | NJ Hub`;
+        const pageDesc = `${job.title} — Apply now on NJ Hub. View eligibility, last date, salary & vacancy details at www.newjobupdates.in.`;
+
+        const orgName = job.organization || job.company || '';
+        const lastDateVal = job.last_date || job.lastDate || '';
+        const applyLinkVal = job.apply_link || job.applyLink || '';
+        const postDateVal = job.date || job.postDate || '';
+        const rawLastDate = job.raw_last_date || lastDateVal;
+
+        window.__activeJobDetail = {
+          ...job,
+          uid: canonicalUid,
+          organization: orgName,
+          last_date: lastDateVal,
+          apply_link: applyLinkVal
+        };
+
+        document.title = pageTitle;
+        if (robotsMeta) robotsMeta.setAttribute('content', 'index, follow, max-image-preview:large');
+
+        const canonicalEl = document.getElementById('canonical-link');
+        if (canonicalEl) canonicalEl.setAttribute('href', canonicalUrl);
+
+        const descMeta = document.querySelector('meta[name="description"]');
+        if (descMeta) descMeta.setAttribute('content', pageDesc);
+
+        const ogType = document.getElementById('og-type');
+        if (ogType) ogType.setAttribute('content', 'article');
+        const ogTitle = document.getElementById('og-title');
+        if (ogTitle) ogTitle.setAttribute('content', pageTitle);
+        const ogDesc = document.getElementById('og-description');
+        if (ogDesc) ogDesc.setAttribute('content', pageDesc);
+        const ogUrl = document.getElementById('og-url');
+        if (ogUrl) ogUrl.setAttribute('content', canonicalUrl);
+        const twTitle = document.getElementById('twitter-title');
+        if (twTitle) twTitle.setAttribute('content', pageTitle);
+        const twDesc = document.getElementById('twitter-description');
+        if (twDesc) twDesc.setAttribute('content', pageDesc);
+
+        const defaultLd = document.getElementById('default-ld-json');
+        if (defaultLd) defaultLd.remove();
+        const existingJobSchema = document.getElementById('job-schema-script');
+        if (existingJobSchema) existingJobSchema.remove();
+
+        const parsedPosted = postDateVal || new Date().toISOString().split('T')[0];
+        const parsedValid = lastDateVal || new Date(Date.now() + 30 * 86400000).toISOString().split('T')[0];
+        const jobSchema = {
+          "@context": "https://schema.org",
+          "@graph": [
+            {
+              "@type": "BreadcrumbList",
+              "itemListElement": [
+                { "@type": "ListItem", "position": 1, "name": "NJ Hub", "item": "https://www.newjobupdates.in/" },
+                { "@type": "ListItem", "position": 2, "name": job.title, "item": canonicalUrl }
+              ]
+            },
+            {
+              "@type": "JobPosting",
+              "title": job.title,
+              "url": canonicalUrl,
+              "description": pageDesc,
+              "datePosted": parsedPosted,
+              "validThrough": parsedValid,
+              "employmentType": job.employmentType || "FULL_TIME",
+              "hiringOrganization": {
+                "@type": "Organization",
+                "name": orgName || job.tag || "NJ Hub",
+                "sameAs": "https://www.newjobupdates.in/"
+              },
+              "jobLocation": {
+                "@type": "Place",
+                "address": {
+                  "@type": "PostalAddress",
+                  "addressRegion": job.location || "Assam",
+                  "addressCountry": "IN"
+                }
+              }
+            }
+          ]
+        };
+        const ldScript = document.createElement('script');
+        ldScript.id = 'job-detail-schema-script';
+        ldScript.type = 'application/ld+json';
+        ldScript.text = JSON.stringify(jobSchema);
+        document.head.appendChild(ldScript);
+
+        const isPastDeadline = rawLastDate ? window.isExpired(rawLastDate) : false;
+        const safeDetails = window.wrapTablesInResponsiveDiv(job.other_details);
+        const safeMainDetails = window.wrapTablesInResponsiveDiv(job.details);
+        const badgeClass = isPastDeadline ? "badge-expired" : window.getBadgeClass(job.badge);
+        const badgeText = isPastDeadline ? "CLOSED" : (orgName || job.section || window.getBadgeText(job.badge));
+
+        function buildExamDetailsSection(edInput) {
+          if (!edInput) return '';
+
+          let ed = edInput;
+          if (typeof ed === 'string') {
+            try { ed = JSON.parse(ed); } catch (e) { return ''; }
+          }
+          if (!ed || typeof ed !== 'object' || Object.keys(ed).length === 0) return '';
+
+          const hasMarking = ed.total_marks || ed.duration || ed.correct_marks || ed.negative_marking !== undefined;
+          const hasPattern = ed.pattern && ed.pattern.length > 0;
+          const hasSyllabus = ed.syllabus && ed.syllabus.length > 0;
+
+          let markingHtml = '';
+          if (hasMarking) {
+            const negVal = ed.negative_marking;
+            const hasNeg = negVal !== undefined && negVal !== 'No' && negVal !== 0 && negVal !== '0';
+            const negDisplay = !isNaN(Number(negVal)) ? `-${Math.abs(Number(negVal))} Marks` : negVal;
+            markingHtml = `
+              <p class="exam-sub-heading">📊 Marking Scheme</p>
+              <div class="responsive-table-wrapper">
+                <table class="job-details-table">
+                  ${ed.mode ? `<tr><th>Exam Mode</th><td>${ed.mode}</td></tr>` : ''}
+                  ${ed.total_questions ? `<tr><th>Total Questions</th><td>${ed.total_questions}</td></tr>` : ''}
+                  ${ed.total_marks ? `<tr><th>Total Marks</th><td>${ed.total_marks}</td></tr>` : ''}
+                  ${ed.duration ? `<tr><th>Duration</th><td>${ed.duration}</td></tr>` : ''}
+                  ${ed.correct_marks ? `<tr><th>Correct Answer</th><td>+${ed.correct_marks} Marks</td></tr>` : ''}
+                  ${hasNeg ? `<tr><th>Negative Marking</th><td>${negDisplay}</td></tr>` : `<tr><th>Negative Marking</th><td>NIL</td></tr>`}
+                </table>
+              </div>
+            `;
+          }
+
+          let patternHtml = '';
+          if (ed.phases && ed.phases.length > 0) {
+            patternHtml = ed.phases.map((phase, idx) => {
+              const rows = (phase.pattern || []).map(p =>
+                `<tr><td>${p.section || '—'}</td><td>${p.questions || '—'}</td><td>${p.marks || '—'}</td><td>${p.time || '—'}</td></tr>`
+              ).join('');
+              return `
+                <p class="exam-sub-heading" ${idx > 0 ? 'style="margin-top: 24px;"' : ''}>📋 ${phase.title || 'Exam Pattern'}</p>
+                <div class="responsive-table-wrapper">
+                  <table class="exam-pattern-table">
+                    <thead><tr><th>Section / Subject</th><th>Questions</th><th>Marks</th><th>Time</th></tr></thead>
+                    <tbody>${rows}</tbody>
+                  </table>
+                </div>
+              `;
+            }).join('');
+          } else if (hasPattern) {
+            const rows = ed.pattern.map(p =>
+              `<tr><td>${p.section || '—'}</td><td>${p.questions || '—'}</td><td>${p.marks || '—'}</td><td>${p.time || '—'}</td></tr>`
+            ).join('');
+            patternHtml = `
+              <p class="exam-sub-heading">📋 Exam Pattern</p>
+              <div class="responsive-table-wrapper">
+                <table class="exam-pattern-table">
+                  <thead><tr><th>Section / Subject</th><th>Questions</th><th>Marks</th><th>Time</th></tr></thead>
+                  <tbody>${rows}</tbody>
+                </table>
+              </div>
+            `;
+          }
+
+          let syllabusHtml = '';
+          if (ed.detailed_syllabus && ed.detailed_syllabus.length > 0) {
+            const listItems = ed.detailed_syllabus.map(s => {
+              let topicsArray = [];
+              if (Array.isArray(s.topics)) {
+                topicsArray = s.topics;
+              } else if (typeof s.topics === 'string') {
+                topicsArray = s.topics.split(',').map(t => t.trim()).filter(Boolean);
+              }
+
+              let topicsContent = s.topics;
+              if (topicsArray.length > 0) {
+                topicsContent = `<div class="exam-topic-pill-container">` +
+                  topicsArray.map(t => `<span class="exam-topic-pill">${t}</span>`).join('') +
+                  `</div>`;
+              }
+
+              return `<li><strong>${s.subject}</strong> ${topicsContent}</li>`;
+            }).join('');
+
+            syllabusHtml = `
+              <p class="exam-sub-heading">📚 Detailed Syllabus</p>
+              <ul class="exam-detailed-syllabus">${listItems}</ul>
+            `;
+          } else if (hasSyllabus) {
+            const pills = ed.syllabus.map(s => `<span class="exam-subject-pill">${s}</span>`).join('');
+            syllabusHtml = `
+              <p class="exam-sub-heading">📚 Syllabus / Topics</p>
+              <div class="exam-syllabus-list">${pills}</div>
+            `;
+          }
+
+          const noteHtml = ed.note
+            ? `<div class="exam-note-box"><strong>📌 Note:</strong> ${ed.note}</div>`
+            : '';
+
+          return `
+            <div class="job-section">
+              <h3 class="job-section-title">F. Exam Details</h3>
+              ${markingHtml}
+              ${patternHtml}
+              ${syllabusHtml}
+              ${noteHtml}
+            </div>
+          `;
+        }
+
+        const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' || window.location.protocol === 'file:';
+        const mocktestHref = isLocal ? '/mock-test/mocktest.html' : '/mocktest';
+        const shareUid = job.uid || canonicalUid;
+
+        const html = `
+          <div class="job-detail-page-header">
+            <span class="post-badge ${badgeClass} job-detail-header-badge">${badgeText}</span>
+            <h1 class="post-title job-detail-title">${job.title}</h1>
+            <div class="post-meta job-detail-meta">
+              <span>📅 ${job.apply_date || postDateVal || 'TBA'}</span>
+              ${job.posts ? `<span>👤 ${job.posts}</span>` : ""}
+              <span class="post-meta-tag">🏷️ ${job.tag || 'Update'}</span>
+            </div>
+          </div>
+
+          ${isPastDeadline ? `<div class="expired-banner">⚠️ This application window closed on <strong>${lastDateVal || 'the deadline'}</strong>. <a href="/">Click here to view latest live jobs</a>.</div>` : ''}
+
+          <div class="structured-job-content">
+
+            <div class="job-section">
+              <h3 class="job-section-title">A. Key Highlights & Overview</h3>
+              <table class="job-details-table">
+                ${orgName ? `<tr><th>Organization</th><td>${orgName}</td></tr>` : ''}
+                <tr><th>Post Names / Designation</th><td>${job.title}</td></tr>
+                ${job.posts ? `<tr><th>Total Vacancies</th><td>${job.posts}</td></tr>` : ''}
+                ${job.salary ? `<tr><th>Pay Scale / Salary</th><td>${job.salary}</td></tr>` : ''}
+                ${job.location ? `<tr><th>Job Location</th><td>${job.location}</td></tr>` : ''}
+              </table>
+            </div>
+
+            ${(job.education || job.age_limit || job.domicile || job.other_details) ? `
+            <div class="job-section">
+              <h3 class="job-section-title">B. Eligibility Criteria</h3>
+              ${(job.education || job.age_limit || job.domicile) ? `
+              <table class="job-details-table">
+                ${job.education ? `<tr><th>Educational Qualification</th><td>${job.education}</td></tr>` : ''}
+                ${job.age_limit ? `<tr><th>Age Limit</th><td>${job.age_limit}</td></tr>` : ''}
+                ${job.domicile ? `<tr><th>Domicile / Residence</th><td>${job.domicile}</td></tr>` : ''}
+              </table>
+              ` : ''}
+              ${job.other_details ? `<div class="job-other-details">${safeDetails}</div>` : ''}
+            </div>
+            ` : ''}
+
+            <div class="job-section">
+              <h3 class="job-section-title">C. Important Dates</h3>
+              <table class="job-details-table">
+                ${postDateVal ? `<tr><th>Notification Date</th><td>${postDateVal}</td></tr>` : ''}
+                ${job.apply_date ? `<tr><th>Online Application Start</th><td>${job.apply_date}</td></tr>` : ''}
+                ${lastDateVal ? `<tr><th>Online Application End</th><td><strong class="highlight-text">${lastDateVal}</strong></td></tr>` : ''}
+                ${job.admit_card_date ? `<tr><th>Admit Card Release Date</th><td>${job.admit_card_date}</td></tr>` : ''}
+                ${job.exam_date ? `<tr><th>Exam / Selection Date</th><td>${job.exam_date}</td></tr>` : ''}
+              </table>
+            </div>
+
+            ${(job.application_fee || job.fee_details || job.payment_mode) ? `
+            <div class="job-section">
+              <h3 class="job-section-title">D. Application Fee & Payment</h3>
+              ${(job.fee_details || job.payment_mode || job.application_fee) ? `
+              <table class="job-details-table">
+                ${(job.fee_details || job.application_fee) ? `<tr><th>Fee Breakdown</th><td>${job.fee_details || job.application_fee}</td></tr>` : ''}
+                ${job.payment_mode ? `<tr><th>Mode of Payment</th><td>${job.payment_mode}</td></tr>` : ''}
+              </table>
+              ` : ''}
+            </div>
+            ` : ''}
+
+            ${(job.selection_process || safeMainDetails) ? `
+            <div class="job-section">
+              <h3 class="job-section-title">E. Selection Process</h3>
+              ${job.selection_process ? `
+              <table class="job-details-table">
+                <tr><th>Phases Involved</th><td>${job.selection_process}</td></tr>
+              </table>
+              ` : ''}
+              ${safeMainDetails ? `<div class="extended-details-content">${safeMainDetails}</div>` : ''}
+            </div>
+            ` : ''}
+
+            ${buildExamDetailsSection(job.exam_details)}
+
+            <div class="job-section action-section">
+              <h3 class="job-section-title">${job.exam_details ? 'G' : 'F'}. Important Links</h3>
+              <div class="job-links-grid">
+                  ${applyLinkVal ? `<a href="${applyLinkVal}" class="apply-btn" target="_blank" rel="noopener noreferrer">Apply Online Direct Link</a>` : '<a href="#" class="apply-btn disabled" onclick="event.preventDefault();">Link Not Available</a>'}
+              </div>
+
+              <div class="share-buttons-row job-share-actions">
+                <button type="button" class="action-share-btn whatsapp" onclick="shareOnWhatsApp('${shareUid}')" title="Share on WhatsApp">
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.888-.788-1.487-1.761-1.663-2.06-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51a12.8 12.8 0 0 0-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>
+                  Share on WhatsApp
+                </button>
+                <button type="button" class="action-share-btn copy" onclick="copyJobLink('${shareUid}', this)" title="Copy Link">
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                  Copy Link
+                </button>
+              </div>
+            </div>
+
+            <div class="mocktest-cta-section">
+              <div class="mocktest-cta-glow"></div>
+              <a href="${mocktestHref}" class="mocktest-cta-btn" id="mocktest-cta-btn">
+                <span class="mocktest-cta-icon">📝</span>
+                <span class="mocktest-cta-text">
+                  <span class="mocktest-cta-main">Click Here to Take NJU Mock Test</span>
+                  <span class="mocktest-cta-sub">Prepare for ${job.tag || 'your exam'} — Practice on NJU Test now!</span>
+                </span>
+                <span class="mocktest-cta-arrow">→</span>
+              </a>
+            </div>
+
+          </div>
+        `;
+
+        detailContainer.innerHTML = html;
+      } catch (e) {
+        if (robotsMeta) robotsMeta.setAttribute('content', 'noindex, nofollow');
+        detailContainer.innerHTML = '<p class="no-results">Error loading job details. Please try again.</p>';
+      }
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initJobDetail);
+    } else {
+      initJobDetail();
+    }
+  </script>
 </body>
 
 </html>
