@@ -1949,10 +1949,11 @@
           : `Subject: ${SECTION_NAMES[currentSectionKey]}`;
       }
 
-      const submitSecBtn = document.getElementById('sidebar-submit-section-btn');
-      if (submitSecBtn) {
-        submitSecBtn.classList.toggle('hidden', !(isBanking && activeSectionIndex < SECTION_ORDER.length - 1));
-      }
+      const showSubSec = (isBanking && activeSectionIndex < SECTION_ORDER.length - 1);
+      ['sidebar-submit-section-btn', 'mobile-submit-section-btn'].forEach(btnId => {
+        const btn = document.getElementById(btnId);
+        if (btn) btn.classList.toggle('hidden', !showSubSec);
+      });
 
       renderSectionTabs();
       loadQuestion();
