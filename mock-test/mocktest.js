@@ -1371,6 +1371,9 @@
       const chooseLabel = document.getElementById('cbt-choose-label');
       if (chooseLabel) chooseLabel.classList.toggle('hidden', !isBanking);
 
+      const submitDock = document.getElementById('cbt-submit-dock');
+      if (submitDock) submitDock.classList.toggle('hidden', !isBanking);
+
       adjustQuestionFontSize(cbtFontScale || 1);
 
       const catLabel = categoryNames[selectedCategory] || selectedCategory.toUpperCase();
@@ -1399,6 +1402,8 @@
     function exitCbtWorkstationMode() {
       document.body.classList.remove('cbt-exam-active', 'cbt-inst-active');
       if (quizScreen) quizScreen.classList.remove('cbt-banking-ui');
+      const submitDock = document.getElementById('cbt-submit-dock');
+      if (submitDock) submitDock.classList.add('hidden');
       if (questionLiveTimerInterval) {
         clearInterval(questionLiveTimerInterval);
         questionLiveTimerInterval = null;

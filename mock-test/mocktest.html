@@ -76,8 +76,8 @@
   <noscript>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
   </noscript>
-  <link rel="stylesheet" href="/mock-test/mocktest.css?v=72" />
-  <link rel="stylesheet" href="/mock-test/theme-light.css?v=72" />
+  <link rel="stylesheet" href="/mock-test/mocktest.css?v=73" />
+  <link rel="stylesheet" href="/mock-test/theme-light.css?v=73" />
   <script>
     (function () {
       const savedTheme = localStorage.getItem('mocktest_theme');
@@ -1010,61 +1010,67 @@
         </div>
       </div>
 
-      <!-- Right Column: CBT Palette Sidebar -->
-      <div class="quiz-sidebar">
-        <div class="cbt-candidate-strip">
-          <img id="cbt-candidate-avatar" class="cbt-candidate-avatar" src="" alt="Candidate" />
-          <div class="cbt-candidate-meta">
-            <span class="cbt-candidate-name" id="cbt-candidate-name">Candidate</span>
-            <span class="cbt-candidate-sub">Active CBT Session</span>
+      <!-- Right Column: CBT Palette Sidebar + Submit Dock -->
+      <div class="cbt-right-column">
+        <div class="quiz-sidebar">
+          <div class="cbt-candidate-strip">
+            <img id="cbt-candidate-avatar" class="cbt-candidate-avatar" src="" alt="Candidate" />
+            <div class="cbt-candidate-meta">
+              <span class="cbt-candidate-name" id="cbt-candidate-name">Candidate</span>
+              <span class="cbt-candidate-sub">Active CBT Session</span>
+            </div>
+            <button class="palette-close-btn"
+              onclick="document.querySelector('.quiz-sidebar').classList.remove('show-mobile')" title="Close Palette">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
+                stroke-linejoin="round" class="palette-close-icon">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
           </div>
-          <button class="palette-close-btn"
-            onclick="document.querySelector('.quiz-sidebar').classList.remove('show-mobile')" title="Close Palette">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
-              stroke-linejoin="round" class="palette-close-icon">
-              <line x1="18" y1="6" x2="6" y2="18"></line>
-              <line x1="6" y1="6" x2="18" y2="18"></line>
-            </svg>
-          </button>
+
+          <div class="palette-legend cbt-palette-legend">
+            <div class="legend-item">
+              <span class="legend-dot green" id="cnt-answered">0</span>
+              <span>Answered</span>
+            </div>
+            <div class="legend-item">
+              <span class="legend-dot red" id="cnt-skipped">0</span>
+              <span>Not Answered</span>
+            </div>
+            <div class="legend-item">
+              <span class="legend-dot gray" id="cnt-not-visited">0</span>
+              <span>Not Visited</span>
+            </div>
+            <div class="legend-item">
+              <span class="legend-dot yellow" id="cnt-review">0</span>
+              <span>Marked</span>
+            </div>
+            <div class="legend-item">
+              <span class="legend-dot yellow-green" id="cnt-review-answered">0</span>
+              <span>Ans &amp; Marked</span>
+            </div>
+          </div>
+
+          <h3 class="sidebar-title">
+            <span id="sidebar-subject-title">SUBJECT: REASONING</span>
+          </h3>
+
+          <div class="cbt-choose-label hidden" id="cbt-choose-label">Choose a Question</div>
+
+          <div class="palette-grid" id="palette-grid">
+            <!-- Dynamically populated numbered buttons -->
+          </div>
+
+          <div class="cbt-sidebar-footer">
+            <button type="button" class="cbt-sidebar-paper-btn" onclick="openQuestionPaperModal()">📄 Question Paper</button>
+            <button type="button" class="cbt-sidebar-submit-btn" onclick="openSubmitSummaryModal()">Submit Test</button>
+          </div>
         </div>
 
-        <div class="palette-legend cbt-palette-legend">
-          <div class="legend-item">
-            <span class="legend-dot green" id="cnt-answered">0</span>
-            <span>Answered</span>
-          </div>
-          <div class="legend-item">
-            <span class="legend-dot red" id="cnt-skipped">0</span>
-            <span>Not Answered</span>
-          </div>
-          <div class="legend-item">
-            <span class="legend-dot gray" id="cnt-not-visited">0</span>
-            <span>Not Visited</span>
-          </div>
-          <div class="legend-item">
-            <span class="legend-dot yellow" id="cnt-review">0</span>
-            <span>Marked</span>
-          </div>
-          <div class="legend-item">
-            <span class="legend-dot yellow-green" id="cnt-review-answered">0</span>
-            <span>Ans &amp; Marked</span>
-          </div>
-        </div>
-
-        <h3 class="sidebar-title">
-          <span id="sidebar-subject-title">SUBJECT: REASONING</span>
-        </h3>
-
-        <div class="cbt-choose-label hidden" id="cbt-choose-label">Choose a Question</div>
-
-        <div class="palette-grid" id="palette-grid">
-          <!-- Dynamically populated numbered buttons -->
-        </div>
-
-        <div class="cbt-sidebar-footer">
+        <div class="cbt-submit-dock hidden" id="cbt-submit-dock">
           <button type="button" class="cbt-sidebar-section-btn hidden" id="sidebar-submit-section-btn" onclick="handleSidebarSubmitSection()">Submit Section</button>
-          <button type="button" class="cbt-sidebar-paper-btn" onclick="openQuestionPaperModal()">📄 Question Paper</button>
-          <button type="button" class="cbt-sidebar-submit-btn" onclick="openSubmitSummaryModal()">Submit Test</button>
+          <button type="button" class="cbt-sidebar-submit-btn" id="banking-submit-test-btn" onclick="openSubmitSummaryModal()">Submit Test</button>
         </div>
       </div>
     </div>
@@ -1383,7 +1389,7 @@
   <!-- ══════════════════════════════════════════════ -->
   <!--  JAVASCRIPT (Firebase Firestore Integration)   -->
   <!-- ══════════════════════════════════════════════ -->
-  <script type="module" src="/mock-test/mocktest.js?v=72"></script>
+  <script type="module" src="/mock-test/mocktest.js?v=73"></script>
 </body>
 
 </html>

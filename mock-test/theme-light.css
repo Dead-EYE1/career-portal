@@ -312,3 +312,7 @@ html.light-theme .theme-icon-moon {
   background: #ffffff;
   border-color: #cbd5e1;
 }
+
+.light-theme #quiz-screen.cbt-banking-ui .cbt-submit-dock {
+  background: #f8fafc;
+}
