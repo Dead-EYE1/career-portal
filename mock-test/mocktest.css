@@ -5279,36 +5279,99 @@ body.cbt-inst-active .footer {
   }
 }
 
-/* ── Banking Exam IBPS / RRB Theme Structure ──────────────────── */
-#quiz-screen.cbt-banking-ui .cbt-exam-bar {
-  background: #163d73;
+/* ── Unified Modern CBT Structure + Exam Family Theme Skins ───── */
+#quiz-screen.cbt-modern-ui {
+  --cbt-bar-bg: #163d73;
+  --cbt-tabs-bg: #1d559f;
+  --cbt-tabs-border: #163d73;
+  --cbt-tab-active-text: #1d559f;
+  --cbt-primary-btn: #2563eb;
+  --cbt-sidebar-banner: #1d559f;
+}
+
+#quiz-screen.cbt-modern-ui.cbt-theme-banking {
+  --cbt-bar-bg: #163d73;
+  --cbt-tabs-bg: #1d559f;
+  --cbt-tabs-border: #163d73;
+  --cbt-tab-active-text: #1d559f;
+  --cbt-primary-btn: #2563eb;
+  --cbt-sidebar-banner: #1d559f;
+}
+
+#quiz-screen.cbt-modern-ui.cbt-theme-ssc {
+  --cbt-bar-bg: #172554;
+  --cbt-tabs-bg: #1e3a8a;
+  --cbt-tabs-border: #172554;
+  --cbt-tab-active-text: #1e3a8a;
+  --cbt-primary-btn: #2563eb;
+  --cbt-sidebar-banner: #1e3a8a;
+}
+
+#quiz-screen.cbt-modern-ui.cbt-theme-railways {
+  --cbt-bar-bg: #0c3559;
+  --cbt-tabs-bg: #0f4c81;
+  --cbt-tabs-border: #0c3559;
+  --cbt-tab-active-text: #0f4c81;
+  --cbt-primary-btn: #0284c7;
+  --cbt-sidebar-banner: #0f4c81;
+}
+
+#quiz-screen.cbt-modern-ui.cbt-theme-upsc {
+  --cbt-bar-bg: #0f3622;
+  --cbt-tabs-bg: #14532d;
+  --cbt-tabs-border: #0f3622;
+  --cbt-tab-active-text: #14532d;
+  --cbt-primary-btn: #15803d;
+  --cbt-sidebar-banner: #14532d;
+}
+
+#quiz-screen.cbt-modern-ui.cbt-theme-state {
+  --cbt-bar-bg: #172e6e;
+  --cbt-tabs-bg: #1e40af;
+  --cbt-tabs-border: #172e6e;
+  --cbt-tab-active-text: #1e40af;
+  --cbt-primary-btn: #0d9488;
+  --cbt-sidebar-banner: #1e40af;
+}
+
+#quiz-screen.cbt-modern-ui.cbt-theme-defence {
+  --cbt-bar-bg: #0f172a;
+  --cbt-tabs-bg: #1e293b;
+  --cbt-tabs-border: #0f172a;
+  --cbt-tab-active-text: #1e293b;
+  --cbt-primary-btn: #0284c7;
+  --cbt-sidebar-banner: #1e293b;
+}
+
+#quiz-screen.cbt-modern-ui .cbt-exam-bar {
+  background: var(--cbt-bar-bg);
   border-bottom-color: rgba(255, 255, 255, 0.14);
 }
 
-#quiz-screen.cbt-banking-ui .cbt-exam-name,
-#quiz-screen.cbt-banking-ui .cbt-exit-btn {
+#quiz-screen.cbt-modern-ui .cbt-exam-name,
+#quiz-screen.cbt-modern-ui .cbt-exit-btn {
   color: #ffffff;
 }
 
-#quiz-screen.cbt-banking-ui .cbt-exam-sub {
+#quiz-screen.cbt-modern-ui .cbt-exam-sub {
   color: rgba(255, 255, 255, 0.78);
 }
 
-#quiz-screen.cbt-banking-ui .cbt-tool-btn,
-#quiz-screen.cbt-banking-ui .cbt-exit-btn {
+#quiz-screen.cbt-modern-ui .cbt-tool-btn,
+#quiz-screen.cbt-modern-ui .cbt-exit-btn {
   background: rgba(255, 255, 255, 0.12);
   border-color: rgba(255, 255, 255, 0.22);
   color: #ffffff;
 }
 
-#quiz-screen.cbt-banking-ui .section-tabs-container {
-  background: #1d559f !important;
-  border-bottom: 2px solid #163d73;
+#quiz-screen.cbt-modern-ui .section-tabs-container {
+  background: var(--cbt-tabs-bg) !important;
+  border-bottom: 2px solid var(--cbt-tabs-border);
   padding: 6px 20px 0;
   gap: 6px;
 }
 
-#quiz-screen.cbt-banking-ui .section-tab-btn {
+#quiz-screen.cbt-modern-ui .section-tab-btn {
   border-radius: 6px 6px 0 0;
   border: none;
   background: rgba(255, 255, 255, 0.12);
@@ -5318,87 +5381,87 @@ body.cbt-inst-active .footer {
   font-size: 0.82rem;
 }
 
-#quiz-screen.cbt-banking-ui .section-tab-btn.active {
+#quiz-screen.cbt-modern-ui .section-tab-btn.active {
   background: #ffffff;
-  color: #1d559f;
+  color: var(--cbt-tab-active-text);
 }
 
-#quiz-screen.cbt-banking-ui .section-tab-btn.is-locked {
+#quiz-screen.cbt-modern-ui .section-tab-btn.is-locked {
   opacity: 0.78;
 }
 
 @media (min-width: 1024px) {
-  #quiz-screen.cbt-workstation.cbt-banking-ui {
+  #quiz-screen.cbt-workstation.cbt-modern-ui {
     height: 100vh;
     max-height: 100vh;
     overflow: hidden;
   }
 
-  #quiz-screen.cbt-workstation.cbt-banking-ui .quiz-layout {
+  #quiz-screen.cbt-workstation.cbt-modern-ui .quiz-layout {
     flex: 1;
     min-height: 0;
   }
 
-  #quiz-screen.cbt-workstation.cbt-banking-ui .quiz-main-content {
+  #quiz-screen.cbt-workstation.cbt-modern-ui .quiz-main-content {
     height: 100%;
     min-height: 0;
     overflow: hidden;
     padding: 14px 28px 0;
   }
 
-  #quiz-screen.cbt-workstation.cbt-banking-ui .cbt-split-body {
+  #quiz-screen.cbt-workstation.cbt-modern-ui .cbt-split-body {
     flex: 1;
     min-height: 0;
     overflow-y: auto;
   }
 
-  #quiz-screen.cbt-workstation.cbt-banking-ui .cbt-split-body.has-passage-split {
+  #quiz-screen.cbt-workstation.cbt-modern-ui .cbt-split-body.has-passage-split {
     overflow: hidden;
   }
 
-  #quiz-screen.cbt-workstation.cbt-banking-ui .cbt-split-body.has-passage-split .cbt-passage-pane,
-  #quiz-screen.cbt-workstation.cbt-banking-ui .cbt-split-body.has-passage-split .cbt-question-scroll {
+  #quiz-screen.cbt-workstation.cbt-modern-ui .cbt-split-body.has-passage-split .cbt-passage-pane,
+  #quiz-screen.cbt-workstation.cbt-modern-ui .cbt-split-body.has-passage-split .cbt-question-scroll {
     max-height: none;
     height: 100%;
   }
 
-  #quiz-screen.cbt-workstation.cbt-banking-ui .cbt-action-footer {
+  #quiz-screen.cbt-workstation.cbt-modern-ui .cbt-action-footer {
     margin-top: auto;
     flex-shrink: 0;
     padding: 12px 0 14px;
     position: static;
   }
 
-  #quiz-screen.cbt-workstation.cbt-banking-ui .cbt-right-column {
+  #quiz-screen.cbt-workstation.cbt-modern-ui .cbt-right-column {
     position: static;
     top: auto;
     height: 100%;
     min-height: 0;
   }
 
-  #quiz-screen.cbt-workstation.cbt-banking-ui .cbt-submit-dock {
+  #quiz-screen.cbt-workstation.cbt-modern-ui .cbt-submit-dock {
     margin-top: auto;
     padding: 12px 16px 14px;
   }
 
-  #quiz-screen.cbt-banking-ui .cbt-action-footer .cbt-submit-btn,
-  #quiz-screen.cbt-banking-ui .cbt-sidebar-footer {
+  #quiz-screen.cbt-modern-ui .cbt-action-footer .cbt-submit-btn,
+  #quiz-screen.cbt-modern-ui .cbt-sidebar-footer {
     display: none;
   }
 }
 
-#quiz-screen.cbt-banking-ui .cbt-prev-label {
+#quiz-screen.cbt-modern-ui .cbt-prev-label {
   display: inline;
 }
 
-#quiz-screen.cbt-banking-ui .cbt-action-right {
+#quiz-screen.cbt-modern-ui .cbt-action-right {
   display: flex;
   align-items: center;
   gap: 8px;
   flex-wrap: nowrap;
 }
 
-#quiz-screen.cbt-banking-ui .quiz-nav-btn {
+#quiz-screen.cbt-modern-ui .quiz-nav-btn {
   width: auto;
   padding: 9px 16px;
   border-radius: 6px;
@@ -5424,13 +5487,13 @@ body.cbt-inst-active .footer {
   display: none !important;
 }
 
-#quiz-screen.cbt-banking-ui .quiz-nav-btn:disabled,
-#quiz-screen.cbt-banking-ui .clear-btn:disabled {
+#quiz-screen.cbt-modern-ui .quiz-nav-btn:disabled,
+#quiz-screen.cbt-modern-ui .clear-btn:disabled {
   opacity: 0.45;
   cursor: not-allowed;
 }
 
-#quiz-screen.cbt-banking-ui .clear-btn {
+#quiz-screen.cbt-modern-ui .clear-btn {
   background: transparent;
   color: var(--text-primary);
   border: 1px solid var(--border);
@@ -5439,7 +5502,7 @@ body.cbt-inst-active .footer {
   flex-grow: 0;
 }
 
-#quiz-screen.cbt-banking-ui .review-btn {
+#quiz-screen.cbt-modern-ui .review-btn {
   background: #7c3aed;
   border-color: #7c3aed;
   color: #ffffff;
@@ -5448,18 +5511,18 @@ body.cbt-inst-active .footer {
   flex-grow: 0;
 }
 
-#quiz-screen.cbt-banking-ui .save-next-btn {
-  background: #2563eb;
+#quiz-screen.cbt-modern-ui .save-next-btn {
+  background: var(--cbt-primary-btn);
   border-radius: 6px;
   padding: 9px 22px;
   flex-grow: 0;
 }
 
-#quiz-screen.cbt-banking-ui .option-btn {
+#quiz-screen.cbt-modern-ui .option-btn {
   border-radius: 6px;
 }
 
-#quiz-screen.cbt-banking-ui .option-btn .key {
+#quiz-screen.cbt-modern-ui .option-btn .key {
   width: 18px;
   height: 18px;
   min-width: 18px;
@@ -5470,14 +5533,14 @@ body.cbt-inst-active .footer {
   color: transparent;
 }
 
-#quiz-screen.cbt-banking-ui .option-btn.selected .key {
-  border-color: #2563eb;
-  background: #2563eb;
+#quiz-screen.cbt-modern-ui .option-btn.selected .key {
+  border-color: var(--cbt-primary-btn);
+  background: var(--cbt-primary-btn);
   box-shadow: inset 0 0 0 3px #ffffff;
 }
 
-#quiz-screen.cbt-banking-ui .sidebar-title {
-  background: #1d559f;
+#quiz-screen.cbt-modern-ui .sidebar-title {
+  background: var(--cbt-sidebar-banner);
   color: #ffffff;
   padding: 9px 16px;
   margin: 2px -18px 10px;
@@ -5488,32 +5551,32 @@ body.cbt-inst-active .footer {
   border-bottom: none;
 }
 
-#quiz-screen.cbt-banking-ui .cbt-palette-legend {
+#quiz-screen.cbt-modern-ui .cbt-palette-legend {
   margin: 0 0 12px;
   background: transparent;
   border: none;
   padding: 4px 0 8px;
 }
 
-#quiz-screen.cbt-banking-ui .palette-btn.review,
-#quiz-screen.cbt-banking-ui .palette-btn.review-answered,
-#quiz-screen.cbt-banking-ui .legend-dot.yellow,
-#quiz-screen.cbt-banking-ui .legend-dot.yellow-green {
+#quiz-screen.cbt-modern-ui .palette-btn.review,
+#quiz-screen.cbt-modern-ui .palette-btn.review-answered,
+#quiz-screen.cbt-modern-ui .legend-dot.yellow,
+#quiz-screen.cbt-modern-ui .legend-dot.yellow-green {
   background: #7c3aed;
   border-color: #7c3aed;
 }
 
-#quiz-screen.cbt-banking-ui .cbt-sidebar-submit-btn {
-  background: #2563eb;
+#quiz-screen.cbt-modern-ui .cbt-sidebar-submit-btn {
+  background: var(--cbt-primary-btn);
   border-radius: 6px;
 }
 
-#quiz-screen.cbt-banking-ui .cbt-sidebar-paper-btn {
+#quiz-screen.cbt-modern-ui .cbt-sidebar-paper-btn {
   display: none;
 }
 
 @media (max-width: 1023px) {
-  #quiz-screen.cbt-banking-ui .cbt-submit-dock {
+  #quiz-screen.cbt-modern-ui .cbt-submit-dock {
     display: none !important;
   }
 }
@@ -5538,41 +5601,41 @@ body.cbt-inst-active .footer {
     font-size: 0.7rem;
     padding: 2px 6px;
   }
-  #quiz-screen.cbt-banking-ui .section-tabs-container {
+  #quiz-screen.cbt-modern-ui .section-tabs-container {
     padding: 6px 10px 0;
   }
-  #quiz-screen.cbt-banking-ui .section-tab-btn {
+  #quiz-screen.cbt-modern-ui .section-tab-btn {
     padding: 6px 10px;
     font-size: 0.74rem;
   }
-  #quiz-screen.cbt-banking-ui .sidebar-title {
+  #quiz-screen.cbt-modern-ui .sidebar-title {
     margin: 2px -16px 10px;
   }
-  #quiz-screen.cbt-banking-ui .cbt-action-left,
-  #quiz-screen.cbt-banking-ui .cbt-action-right {
+  #quiz-screen.cbt-modern-ui .cbt-action-left,
+  #quiz-screen.cbt-modern-ui .cbt-action-right {
     flex-wrap: nowrap;
     gap: 6px;
   }
-  #quiz-screen.cbt-banking-ui .review-btn,
-  #quiz-screen.cbt-banking-ui .clear-btn {
+  #quiz-screen.cbt-modern-ui .review-btn,
+  #quiz-screen.cbt-modern-ui .clear-btn {
     padding: 8px 10px;
     font-size: 0.74rem;
     flex: 1;
     white-space: nowrap;
   }
-  #quiz-screen.cbt-banking-ui .quiz-nav-btn {
+  #quiz-screen.cbt-modern-ui .quiz-nav-btn {
     padding: 8px 10px;
     font-size: 0.74rem;
     flex: 0 0 auto;
     white-space: nowrap;
   }
-  #quiz-screen.cbt-banking-ui .save-next-btn {
+  #quiz-screen.cbt-modern-ui .save-next-btn {
     padding: 8px 10px;
     font-size: 0.76rem;
     flex: 1;
     white-space: nowrap;
   }
-  #quiz-screen.cbt-banking-ui .cbt-action-footer .cbt-submit-btn {
+  #quiz-screen.cbt-modern-ui .cbt-action-footer .cbt-submit-btn {
     padding: 8px 11px;
     font-size: 0.75rem;
     flex: 0 0 auto;

@@ -287,32 +287,40 @@ html.light-theme .theme-icon-moon {
   background: #f8fafc;
 }
 
-.light-theme #quiz-screen.cbt-banking-ui,
-.light-theme #quiz-screen.cbt-banking-ui .quiz-main-content,
-.light-theme #quiz-screen.cbt-banking-ui .cbt-passage-pane,
-.light-theme #quiz-screen.cbt-banking-ui .cbt-question-scroll {
+.light-theme #quiz-screen.cbt-modern-ui,
+.light-theme #quiz-screen.cbt-modern-ui .quiz-main-content,
+.light-theme #quiz-screen.cbt-modern-ui .cbt-passage-pane,
+.light-theme #quiz-screen.cbt-modern-ui .cbt-question-scroll {
   background: #ffffff;
 }
 
-.light-theme #quiz-screen.cbt-banking-ui .option-btn {
+.light-theme #quiz-screen.cbt-modern-ui .option-btn {
   background: #ffffff;
   border-color: #cbd5e1;
 }
 
-.light-theme #quiz-screen.cbt-banking-ui .option-btn.selected {
+.light-theme #quiz-screen.cbt-modern-ui .option-btn.selected {
   background: #eff6ff;
-  border-color: #2563eb;
+  border-color: var(--cbt-primary-btn, #2563eb);
 }
 
-.light-theme #quiz-screen.cbt-banking-ui .quiz-sidebar {
+.light-theme #quiz-screen.cbt-modern-ui.cbt-theme-upsc .option-btn.selected {
+  background: #f0fdf4;
+}
+
+.light-theme #quiz-screen.cbt-modern-ui.cbt-theme-state .option-btn.selected {
+  background: #f0fdfa;
+}
+
+.light-theme #quiz-screen.cbt-modern-ui .quiz-sidebar {
   background: #f8fafc;
 }
 
-.light-theme #quiz-screen.cbt-banking-ui .cbt-sidebar-section-btn {
+.light-theme #quiz-screen.cbt-modern-ui .cbt-sidebar-section-btn {
   background: #ffffff;
   border-color: #cbd5e1;
 }
 
-.light-theme #quiz-screen.cbt-banking-ui .cbt-submit-dock {
+.light-theme #quiz-screen.cbt-modern-ui .cbt-submit-dock {
   background: #f8fafc;
 }

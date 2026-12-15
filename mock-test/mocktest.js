@@ -645,6 +645,259 @@
           : `Section-specific marking applies: <strong>${posCombined}</strong> correct / <strong>${negCombined}</strong> negative.`
       };
     }
+
+    const CBT_THEME_CLASSES = [
+      'cbt-theme-banking',
+      'cbt-theme-ssc',
+      'cbt-theme-railways',
+      'cbt-theme-upsc',
+      'cbt-theme-state',
+      'cbt-theme-defence'
+    ];
+
+    const EXAM_STRUCTURE_RULES = {
+      banking: {
+        themeClass: 'cbt-theme-banking',
+        timingMode: 'sectional',
+        overallDurationSeconds: 60 * 60,
+        allowModeSwitch: false,
+        chipTimeLabel: '25m Reas / 20m Math'
+      },
+      ssc_cgl: {
+        themeClass: 'cbt-theme-ssc',
+        timingMode: 'overall',
+        overallDurationSeconds: 60 * 60,
+        tier2DurationSeconds: 120 * 60,
+        allowModeSwitch: true,
+        chipTimeLabel: '60m Combined'
+      },
+      ssc_chsl: {
+        themeClass: 'cbt-theme-ssc',
+        timingMode: 'overall',
+        overallDurationSeconds: 60 * 60,
+        tier2DurationSeconds: 120 * 60,
+        allowModeSwitch: true,
+        chipTimeLabel: '60m Combined'
+      },
+      ssc_cpo: {
+        themeClass: 'cbt-theme-ssc',
+        timingMode: 'overall',
+        overallDurationSeconds: 120 * 60,
+        allowModeSwitch: true,
+        chipTimeLabel: '120m Combined'
+      },
+      ssc_gd: {
+        themeClass: 'cbt-theme-ssc',
+        timingMode: 'overall',
+        overallDurationSeconds: 60 * 60,
+        allowModeSwitch: true,
+        chipTimeLabel: '60m Combined'
+      },
+      ssc_mts: {
+        themeClass: 'cbt-theme-ssc',
+        timingMode: 'session',
+        overallDurationSeconds: 90 * 60,
+        sessions: [
+          { name: 'Session I', sections: ['reasoning', 'quant'], seconds: 45 * 60 },
+          { name: 'Session II', sections: ['gk', 'english', 'hindi'], seconds: 45 * 60 }
+        ],
+        allowModeSwitch: false,
+        chipTimeLabel: '45m + 45m Sessions'
+      },
+      railways: {
+        themeClass: 'cbt-theme-railways',
+        timingMode: 'overall',
+        overallDurationSeconds: 90 * 60,
+        alpDurationSeconds: 60 * 60,
+        allowModeSwitch: true,
+        chipTimeLabel: '90m Combined'
+      },
+      upsc: {
+        themeClass: 'cbt-theme-upsc',
+        timingMode: 'overall',
+        overallDurationSeconds: 120 * 60,
+        allowModeSwitch: false,
+        multiStatementFormat: true,
+        chipTimeLabel: '120m Combined'
+      },
+      apsc_cce: {
+        themeClass: 'cbt-theme-upsc',
+        timingMode: 'overall',
+        overallDurationSeconds: 120 * 60,
+        allowModeSwitch: false,
+        multiStatementFormat: true,
+        chipTimeLabel: '120m Combined'
+      },
+      adre: {
+        themeClass: 'cbt-theme-state',
+        timingMode: 'overall',
+        overallDurationSeconds: 120 * 60,
+        graduateDurationSeconds: 150 * 60,
+        allowModeSwitch: true,
+        multiStatementFormat: true,
+        chipTimeLabel: '120m Combined'
+      },
+      assam_police: {
+        themeClass: 'cbt-theme-state',
+        timingMode: 'overall',
+        overallDurationSeconds: 120 * 60,
+        allowModeSwitch: true,
+        chipTimeLabel: '120m Combined'
+      },
+      assam_tet: {
+        themeClass: 'cbt-theme-state',
+        timingMode: 'overall',
+        overallDurationSeconds: 150 * 60,
+        allowModeSwitch: true,
+        chipTimeLabel: '150m Combined'
+      },
+      agniveer: {
+        themeClass: 'cbt-theme-defence',
+        timingMode: 'overall',
+        overallDurationSeconds: 60 * 60,
+        navyMrDurationSeconds: 30 * 60,
+        allowModeSwitch: true,
+        chipTimeLabel: '60m Combined'
+      },
+      weekly_quiz: {
+        themeClass: 'cbt-theme-banking',
+        timingMode: 'overall',
+        overallDurationSeconds: 10 * 60,
+        allowModeSwitch: false,
+        chipTimeLabel: '10 Minutes'
+      },
+      others: {
+        themeClass: 'cbt-theme-banking',
+        timingMode: 'overall',
+        overallDurationSeconds: 60 * 60,
+        allowModeSwitch: true,
+        chipTimeLabel: '60m Combined'
+      }
+    };
+
+    function getExamStructureConfig(category, subCategory = '', testMeta = null) {
+      const cat = String(category || '').toLowerCase().trim();
+      const sub = String(subCategory || '').toLowerCase().trim();
+      const titleHint = `${sub} ${(testMeta && (testMeta.testName || testMeta.title)) || selectedTestTitle || ''} ${selectedTestId || ''}`.toLowerCase();
+
+      const rule = EXAM_STRUCTURE_RULES[cat] || EXAM_STRUCTURE_RULES.others;
+      let mode = rule.timingMode;
+      let overallSecs = rule.overallDurationSeconds;
+      const sessions = Array.isArray(rule.sessions) ? rule.sessions.map(s => ({ ...s, sections: [...s.sections] })) : null;
+      let allowSwitch = Boolean(rule.allowModeSwitch);
+
+      if ((cat === 'ssc_cgl' || cat === 'ssc_chsl') && rule.tier2DurationSeconds && /\b(tier[\s_-]*2|tier[\s_-]*ii|mains)\b/i.test(titleHint)) {
+        overallSecs = rule.tier2DurationSeconds;
+      } else if (cat === 'railways' && rule.alpDurationSeconds && (sub === 'rrb_alp' || /\balp\b/i.test(titleHint))) {
+        overallSecs = rule.alpDurationSeconds;
+      } else if (cat === 'adre' && rule.graduateDurationSeconds && /\b(grad|bachelor|150)\b/i.test(titleHint)) {
+        overallSecs = rule.graduateDurationSeconds;
+      } else if (cat === 'agniveer' && rule.navyMrDurationSeconds && (sub === 'agniveer_navy' || /\bnavy\b/i.test(titleHint)) && /\bmr\b/i.test(titleHint)) {
+        overallSecs = rule.navyMrDurationSeconds;
+      }
+
+      if (sub === 'subject_wise') {
+        mode = 'overall';
+        overallSecs = 20 * 60;
+        allowSwitch = false;
+      } else if (sub === 'speed_booster' || sub === 'speed_boost') {
+        mode = 'overall';
+        overallSecs = 15 * 60;
+        allowSwitch = false;
+      }
+
+      if (testMeta && typeof testMeta === 'object') {
+        const metaDur = testMeta.overallMinutes ?? testMeta.durationMinutes;
+        if (metaDur != null && Number.isFinite(Number(metaDur)) && Number(metaDur) > 0) {
+          overallSecs = Math.round(Number(metaDur) * 60);
+        }
+        if (testMeta.timingMode === 'overall' || testMeta.timingMode === 'sectional' || testMeta.timingMode === 'session') {
+          mode = testMeta.timingMode;
+        }
+      }
+
+      return {
+        themeClass: rule.themeClass || 'cbt-theme-banking',
+        timingMode: mode,
+        overallDurationSeconds: overallSecs,
+        sessions,
+        allowModeSwitch: allowSwitch,
+        multiStatementFormat: Boolean(rule.multiStatementFormat),
+        chipTimeLabel: rule.chipTimeLabel || `${Math.round(overallSecs / 60)}m Combined`
+      };
+    }
+
+    function formatMultiStatementQuestion(rawText) {
+      let text = String(rawText || '');
+      if (!text) return text;
+      // Add clean breaks for UPSC / APSC / ADRE multi-statement items when packed onto one line
+      text = text
+        .replace(/\s+(Statement[-\s]*(?:II|III|2|3)\b)/gi, '\n$1')
+        .replace(/\s+(Reason\s*\(R\)|कथन\s*II|कारण\s*\(R\))/gi, '\n$1')
+        .replace(/([^\n])\s+(\b(?:[1-4])\.\s+)/g, '$1\n$2')
+        .replace(/\s+(Which of the statements?|How many of the|Select the correct answer|Choose the correct code)/gi, '\n\n$1');
+      return text;
+    }
+
+    function getActiveExamSessions() {
+      const cfg = getExamStructureConfig(selectedCategory, selectedSubCategory, selectedTestMeta);
+      if (!cfg.sessions || !SECTION_ORDER.length) return [];
+      const active = [];
+      cfg.sessions.forEach(s => {
+        const matched = SECTION_ORDER.filter(sec => s.sections.includes(sec));
+        if (matched.length > 0) {
+          active.push({ name: s.name, seconds: s.seconds, sections: matched });
+        }
+      });
+      const assigned = new Set(active.flatMap(s => s.sections));
+      const leftover = SECTION_ORDER.filter(sec => !assigned.has(sec));
+      if (leftover.length > 0) {
+        if (active.length > 0) active[active.length - 1].sections.push(...leftover);
+        else active.push({ name: 'Session I', seconds: cfg.overallDurationSeconds, sections: leftover });
+      }
+      return active;
+    }
+
+    function getSessionIndexForSection(secKey) {
+      const sessions = getActiveExamSessions();
+      for (let i = 0; i < sessions.length; i++) {
+        if (sessions[i].sections.includes(secKey)) return i;
+      }
+      return 0;
+    }
+
+    function hasNextSessionGroup() {
+      const sessions = getActiveExamSessions();
+      const currentSecKey = SECTION_ORDER[activeSectionIndex];
+      const curSessIdx = getSessionIndexForSection(currentSecKey);
+      return curSessIdx >= 0 && curSessIdx < sessions.length - 1;
+    }
+
+    function moveToNextSessionGroup() {
+      const sessions = getActiveExamSessions();
+      const currentSecKey = SECTION_ORDER[activeSectionIndex];
+      const curSessIdx = getSessionIndexForSection(currentSecKey);
+      if (curSessIdx < sessions.length - 1) {
+        sessions[curSessIdx].sections.forEach(s => completedSections.add(s));
+        const nextSessFirstSec = sessions[curSessIdx + 1].sections[0];
+        const nextIdx = SECTION_ORDER.indexOf(nextSessFirstSec);
+        if (timerInterval) {
+          clearInterval(timerInterval);
+          timerInterval = null;
+        }
+        if (nextIdx > -1) {
+          activeSectionIndex = nextIdx;
+          currentIndex = 0;
+          startSectionQuiz();
+          return;
+        }
+      }
+      if (timerInterval) {
+        clearInterval(timerInterval);
+        timerInterval = null;
+      }
+      showResult();
+    }
     
     // Define the sequence of sections and timing (e.g., 15 minutes per section)
     let SECTION_ORDER = ['reasoning', 'gk', 'quant', 'english'];
@@ -1002,7 +1255,8 @@
       else if (options.testMeta && options.testMeta.testName) selectedTestTitle = options.testMeta.testName;
       else if (!selectedTestTitle) selectedTestTitle = '';
       if (!options.keepTimingMode) {
-        timingMode = (category === 'assam_police' && (subCategory === 'full_mock' || subCategory === 'previous_year')) ? 'overall' : 'sectional';
+        const structCfg = getExamStructureConfig(category, subCategory, selectedTestMeta);
+        timingMode = structCfg.timingMode;
       }
       recordRecentVisit({ exam: category, sub: subCategory });
       showGlobalLoader('Preparing questions...', fetchQuestions, category, subCategory, testId, testLang, options);
@@ -1339,18 +1593,22 @@
     function syncClearButtonState() {
       const clearBtn = document.getElementById('clear-btn');
       if (!clearBtn) return;
-      if (selectedCategory === 'banking') {
-        clearBtn.style.display = 'inline-flex';
-        clearBtn.disabled = !answered;
-      } else {
-        clearBtn.disabled = false;
-        clearBtn.style.display = answered ? 'inline-flex' : 'none';
-      }
+      clearBtn.style.display = 'inline-flex';
+      clearBtn.disabled = !answered;
     }
 
     function handleSidebarSubmitSection() {
       const currentSectionKey = SECTION_ORDER[activeSectionIndex];
       if (currentSectionKey) recordTimeSpent(currentSectionKey, currentIndex);
+
+      if (timingMode === 'session') {
+        if (hasNextSessionGroup()) {
+          openSectionTransitionModal();
+        } else {
+          openSubmitSummaryModal();
+        }
+        return;
+      }
 
       if (activeSectionIndex < SECTION_ORDER.length - 1) {
         if (timingMode === 'overall') {
@@ -1365,14 +1623,18 @@
 
     function enterCbtWorkstationMode() {
       document.body.classList.add('cbt-exam-active');
-      const isBanking = (selectedCategory === 'banking');
-      if (quizScreen) quizScreen.classList.toggle('cbt-banking-ui', isBanking);
+      const structCfg = getExamStructureConfig(selectedCategory, selectedSubCategory, selectedTestMeta);
+      if (quizScreen) {
+        quizScreen.classList.add('cbt-modern-ui');
+        CBT_THEME_CLASSES.forEach(cls => quizScreen.classList.remove(cls));
+        quizScreen.classList.add(structCfg.themeClass);
+      }
 
       const chooseLabel = document.getElementById('cbt-choose-label');
-      if (chooseLabel) chooseLabel.classList.toggle('hidden', !isBanking);
+      if (chooseLabel) chooseLabel.classList.remove('hidden');
 
       const submitDock = document.getElementById('cbt-submit-dock');
-      if (submitDock) submitDock.classList.toggle('hidden', !isBanking);
+      if (submitDock) submitDock.classList.remove('hidden');
 
       adjustQuestionFontSize(cbtFontScale || 1);
 
@@ -1401,7 +1663,9 @@
 
     function exitCbtWorkstationMode() {
       document.body.classList.remove('cbt-exam-active', 'cbt-inst-active');
-      if (quizScreen) quizScreen.classList.remove('cbt-banking-ui');
+      if (quizScreen) {
+        quizScreen.classList.remove('cbt-modern-ui', ...CBT_THEME_CLASSES);
+      }
       const submitDock = document.getElementById('cbt-submit-dock');
       if (submitDock) submitDock.classList.add('hidden');
       if (questionLiveTimerInterval) {
@@ -1458,6 +1722,9 @@
       const tbody = document.getElementById('inst-sections-tbody');
       if (tbody) tbody.innerHTML = '';
 
+      const structCfg = getExamStructureConfig(selectedCategory, selectedSubCategory, selectedTestMeta);
+      const activeSessions = timingMode === 'session' ? getActiveExamSessions() : [];
+
       SECTION_ORDER.forEach(secKey => {
         const secList = allQuestionsBySection[secKey] || [];
         const count = secList.length;
@@ -1474,19 +1741,28 @@
           const secNegNote = markingSummary.isVariable
             ? ` <small style="opacity:0.75;">(+${formatMarkNum(secScheme.positive)} / ${secScheme.negative > 0 ? '−' + formatMarkNum(secScheme.negative) : '0'})</small>`
             : '';
+          let durLabel = `${secMins} mins`;
+          if (timingMode === 'overall') durLabel = 'Flexible (Overall)';
+          else if (timingMode === 'session') {
+            const sIdx = getSessionIndexForSection(secKey);
+            const sessObj = activeSessions[sIdx];
+            durLabel = sessObj ? `${sessObj.name} (${Math.round(sessObj.seconds / 60)}m)` : 'Session Timed';
+          }
           const tr = document.createElement('tr');
           tr.innerHTML = `
             <td>${cbtEscapeHtml(SECTION_NAMES[secKey] || secKey)}${secNegNote}</td>
             <td>${count}</td>
             <td>${secMarks}</td>
-            <td>${timingMode === 'overall' ? 'Flexible (Overall)' : `${secMins} mins`}</td>
+            <td>${durLabel}</td>
           `;
           tbody.appendChild(tr);
         }
       });
 
       if (timingMode === 'overall') {
-        totalMinutes = (selectedCategory === 'assam_police') ? 120 : 60;
+        totalMinutes = Math.round(structCfg.overallDurationSeconds / 60);
+      } else if (timingMode === 'session' && activeSessions.length > 0) {
+        totalMinutes = activeSessions.reduce((sum, s) => sum + Math.round(s.seconds / 60), 0);
       }
 
       const totalMarks = parseFloat(totalMarksAccum.toFixed(2));
@@ -1517,18 +1793,22 @@
 
       const secRuleEl = document.getElementById('inst-section-rule');
       if (secRuleEl) {
-        secRuleEl.textContent = timingMode === 'overall'
-          ? 'You can switch freely between any subject tabs during the overall exam timer.'
-          : 'Sections are timed individually; once a timed section ends or is submitted, you cannot return to it.';
+        if (timingMode === 'overall') {
+          secRuleEl.textContent = 'You can switch freely between any subject tabs during the overall exam timer.';
+        } else if (timingMode === 'session') {
+          secRuleEl.textContent = 'This exam has 2 timed sessions: you can switch freely within Session I, and once Session I is submitted/expired you proceed to Session II and cannot return.';
+        } else {
+          secRuleEl.textContent = 'Sections are timed individually; once a timed section ends or is submitted, you cannot return to it.';
+        }
       }
 
       const timerRow = document.getElementById('inst-timer-mode-row');
       const timerSelect = document.getElementById('inst-timer-mode-select');
       if (timerRow && timerSelect) {
-        const allowModeSwitch = SECTION_ORDER.length > 1 && selectedCategory !== 'banking' && selectedCategory !== 'weekly_quiz';
+        const allowModeSwitch = SECTION_ORDER.length > 1 && structCfg.allowModeSwitch && timingMode !== 'session';
         timerRow.classList.toggle('hidden', !allowModeSwitch);
         if (allowModeSwitch) {
-          const overallTotalMins = selectedCategory === 'assam_police' ? 120 : 60;
+          const overallTotalMins = Math.round(structCfg.overallDurationSeconds / 60);
           if (timerSelect.options[0]) timerSelect.options[0].textContent = `Sectional Timer (${Math.round(TIME_PER_SECTION / 60)} min / section)`;
           if (timerSelect.options[1]) timerSelect.options[1].textContent = `Overall Timer (${overallTotalMins} min total)`;
           timerSelect.value = timingMode;
@@ -1639,6 +1919,23 @@
     }
 
     function handleSectionBoundaryAdvance() {
+      if (timingMode === 'session') {
+        const sessions = getActiveExamSessions();
+        const curSecKey = SECTION_ORDER[activeSectionIndex];
+        const curSessIdx = getSessionIndexForSection(curSecKey);
+        const curSess = sessions[curSessIdx];
+        const isLastSecInSession = curSess ? (curSecKey === curSess.sections[curSess.sections.length - 1]) : true;
+
+        if (!isLastSecInSession && activeSectionIndex < SECTION_ORDER.length - 1) {
+          moveToNextSection();
+        } else if (hasNextSessionGroup()) {
+          openSectionTransitionModal();
+        } else {
+          openSubmitSummaryModal();
+        }
+        return;
+      }
+
       if (activeSectionIndex < SECTION_ORDER.length - 1) {
         if (timingMode === 'overall') {
           moveToNextSection();
@@ -1653,12 +1950,47 @@
     function openSectionTransitionModal() {
       const modal = document.getElementById('section-transition-modal');
       if (!modal) {
-        moveToNextSection();
+        if (timingMode === 'session') moveToNextSessionGroup();
+        else moveToNextSection();
         return;
       }
 
       const currentSecKey = SECTION_ORDER[activeSectionIndex];
       const nextSecKey = SECTION_ORDER[activeSectionIndex + 1];
+      const descEl = document.getElementById('section-transition-desc');
+      const statsEl = document.getElementById('section-transition-stats');
+
+      if (timingMode === 'session') {
+        const sessions = getActiveExamSessions();
+        const curSessIdx = getSessionIndexForSection(currentSecKey);
+        const curSess = sessions[curSessIdx];
+        const nextSess = sessions[curSessIdx + 1];
+        let total = 0, ans = 0, rev = 0, unans = 0;
+        if (curSess) {
+          curSess.sections.forEach(sKey => {
+            (quizState[sKey] || []).forEach(st => {
+              total++;
+              if (st.status === 'answered') ans++;
+              else if (st.isReviewed) rev++;
+              else unans++;
+            });
+          });
+        }
+        if (descEl) {
+          descEl.textContent = `You are about to submit "${curSess ? curSess.name : 'Session I'}" and move to "${nextSess ? nextSess.name : 'Session II'}". Once submitted, you cannot return to ${curSess ? curSess.name : 'this session'}.`;
+        }
+        if (statsEl) {
+          statsEl.innerHTML = `
+            <span>Total: <strong>${total}</strong></span>
+            <span>Answered: <strong>${ans}</strong></span>
+            <span>Marked: <strong>${rev}</strong></span>
+            <span>Not Answered/Visited: <strong>${unans}</strong></span>
+          `;
+        }
+        modal.classList.remove('hidden');
+        return;
+      }
+
       const secState = quizState[currentSecKey] || [];
       let ans = 0, rev = 0, unans = 0;
       secState.forEach(st => {
@@ -1667,11 +1999,9 @@
         else unans++;
       });
 
-      const descEl = document.getElementById('section-transition-desc');
       if (descEl) {
         descEl.textContent = `You are about to leave "${SECTION_NAMES[currentSecKey] || currentSecKey}" and start "${SECTION_NAMES[nextSecKey] || nextSecKey}". Once submitted, you cannot return to the current timed section.`;
       }
-      const statsEl = document.getElementById('section-transition-stats');
       if (statsEl) {
         statsEl.innerHTML = `
           <span>Total: <strong>${secState.length}</strong></span>
@@ -1690,7 +2020,8 @@
 
     function confirmMoveToNextSection() {
       closeSectionTransitionModal();
-      moveToNextSection();
+      if (timingMode === 'session') moveToNextSessionGroup();
+      else moveToNextSection();
     }
 
     function openSubmitSummaryModal() {
@@ -1852,6 +2183,9 @@
       container.classList.remove('hidden');
       container.innerHTML = '';
 
+      const curSecKey = SECTION_ORDER[activeSectionIndex];
+      const activeSessIdx = timingMode === 'session' ? getSessionIndexForSection(curSecKey) : 0;
+
       SECTION_ORDER.forEach((secKey, index) => {
         const btn = document.createElement('button');
         btn.type = 'button';
@@ -1872,6 +2206,22 @@
             btn.textContent = `🔒 ${label}`;
             btn.disabled = true;
             btn.title = 'Locked until current timed section completes';
+          }
+        } else if (timingMode === 'session') {
+          const btnSessIdx = getSessionIndexForSection(secKey);
+          if (btnSessIdx < activeSessIdx || completedSections.has(secKey)) {
+            btn.classList.add('is-completed');
+            btn.textContent = `${label} ✓`;
+            btn.disabled = true;
+            btn.title = 'Session completed';
+          } else if (btnSessIdx > activeSessIdx) {
+            btn.classList.add('is-locked');
+            btn.textContent = `🔒 ${label}`;
+            btn.disabled = true;
+            btn.title = 'Locked until current session completes';
+          } else {
+            btn.textContent = label;
+            btn.onclick = () => switchSection(index);
           }
         } else {
           btn.textContent = label;
@@ -1920,13 +2270,18 @@
       }
 
       // Handle timer logic based on mode
+      const structCfg = getExamStructureConfig(selectedCategory, selectedSubCategory, selectedTestMeta);
       if (timingMode === 'overall') {
         if (!timerInterval) {
-          if (selectedCategory === 'assam_police') {
-            sectionTimeLeft = 120 * 60; // 120 minutes (2 hours)
-          } else {
-            sectionTimeLeft = 60 * 60; // 60 minutes default
-          }
+          sectionTimeLeft = structCfg.overallDurationSeconds;
+          timerBadge.classList.remove('danger');
+          startSectionTimer();
+        }
+      } else if (timingMode === 'session') {
+        if (!timerInterval) {
+          const sessions = getActiveExamSessions();
+          const curSess = sessions[getSessionIndexForSection(currentSectionKey)];
+          sectionTimeLeft = curSess ? curSess.seconds : structCfg.overallDurationSeconds;
           timerBadge.classList.remove('danger');
           startSectionTimer();
         }
@@ -1941,18 +2296,21 @@
       }
 
       // Update Header with Active Section Banner Info
-      const isBanking = (selectedCategory === 'banking');
       const titleSpan = document.getElementById('sidebar-subject-title');
       if (titleSpan) {
-        titleSpan.textContent = isBanking
-          ? (SECTION_NAMES[currentSectionKey] || currentSectionKey)
-          : `Subject: ${SECTION_NAMES[currentSectionKey]}`;
+        titleSpan.textContent = SECTION_NAMES[currentSectionKey] || currentSectionKey;
       }
 
-      const showSubSec = (isBanking && activeSectionIndex < SECTION_ORDER.length - 1);
+      const showSectionSubmit =
+        (timingMode === 'sectional' && activeSectionIndex < SECTION_ORDER.length - 1) ||
+        (timingMode === 'session' && hasNextSessionGroup());
+      const subBtnText = timingMode === 'session' ? 'Submit Session' : 'Submit Section';
       ['sidebar-submit-section-btn', 'mobile-submit-section-btn'].forEach(btnId => {
         const btn = document.getElementById(btnId);
-        if (btn) btn.classList.toggle('hidden', !showSubSec);
+        if (btn) {
+          btn.classList.toggle('hidden', !showSectionSubmit);
+          btn.textContent = subBtnText;
+        }
       });
 
       renderSectionTabs();
@@ -1978,6 +2336,14 @@
           if (timingMode === 'overall') {
             showToast('Time is up for the entire exam!', 'info');
             showResult();
+          } else if (timingMode === 'session') {
+            if (hasNextSessionGroup()) {
+              showToast('Time is up for Session I! Moving to Session II.', 'info');
+              moveToNextSessionGroup();
+            } else {
+              showToast('Time is up for the exam!', 'info');
+              showResult();
+            }
           } else {
             showToast(`Time is up for ${SECTION_NAMES[currentSectionKey]}! Moving to next subject.`, 'info');
             moveToNextSection();
@@ -1992,14 +2358,20 @@
       const currentSectionKey = SECTION_ORDER[activeSectionIndex];
       if (timingMode === 'overall') {
         timerDisplay.textContent = `[Overall] ${mins}:${secs}`;
+      } else if (timingMode === 'session') {
+        const sessions = getActiveExamSessions();
+        const curSess = sessions[getSessionIndexForSection(currentSectionKey)];
+        timerDisplay.textContent = `[${curSess ? curSess.name : 'Session'}] ${mins}:${secs}`;
       } else {
         timerDisplay.textContent = `[${SECTION_NAMES[currentSectionKey]}] ${mins}:${secs}`;
       }
     }
 
     function moveToNextSection() {
-      const doneSection = SECTION_ORDER[activeSectionIndex];
-      if (doneSection) completedSections.add(doneSection);
+      if (timingMode === 'sectional') {
+        const doneSection = SECTION_ORDER[activeSectionIndex];
+        if (doneSection) completedSections.add(doneSection);
+      }
 
       if (activeSectionIndex < SECTION_ORDER.length - 1) {
         activeSectionIndex++;
@@ -2021,10 +2393,8 @@
       selectedOption = state.selectedIdx;
 
       const q = questions[currentIndex];
-      const isBanking = (selectedCategory === 'banking');
-      progressText.textContent = isBanking
-        ? `Question No. ${currentIndex + 1} of ${questions.length}`
-        : `Question ${currentIndex + 1} of ${questions.length}`;
+      const structCfg = getExamStructureConfig(selectedCategory, selectedSubCategory, selectedTestMeta);
+      progressText.textContent = `Question No. ${currentIndex + 1} of ${questions.length}`;
       progressFill.style.width = `${((currentIndex) / questions.length) * 100}%`;
 
       let applyLang = selectedMockTestLanguage === 'en_hi' ? 'en' : selectedMockTestLanguage;
@@ -2043,10 +2413,14 @@
       let passageStr = explicitPassage ? String(explicitPassage).trim() : '';
       let mainQStr = rawQuestionLangText;
 
-      if (!passageStr && isBanking) {
+      if (!passageStr) {
         const splitRes = splitBankingPassageAndQuestion(rawQuestionLangText);
         passageStr = splitRes.passage;
         mainQStr = splitRes.question;
+      }
+
+      if (structCfg.multiStatementFormat) {
+        mainQStr = formatMultiStatementQuestion(mainQStr);
       }
 
       const splitBody = document.getElementById('cbt-split-body');
@@ -2054,7 +2428,7 @@
       const passageTextEl = document.getElementById('question-passage-text');
       const passageImgEl = document.getElementById('question-passage-image');
       const qImgUrl = q.imageUrl ? String(q.imageUrl).trim() : '';
-      const hasSplit = Boolean(passageStr || (isBanking && qImgUrl && mainQStr.length > 0 && /chart|table|graph|diagram|data|study|given|निम्नलिखित|तालिका|ग्राफ/i.test(mainQStr)));
+      const hasSplit = Boolean(passageStr || (qImgUrl && mainQStr.length > 0 && /chart|table|graph|diagram|data|study|given|निम्नलिखित|तालिका|ग्राफ/i.test(mainQStr)));
 
       if (splitBody) splitBody.classList.toggle('has-passage-split', hasSplit);
       if (passagePane) passagePane.classList.toggle('hidden', !hasSplit);
@@ -2069,14 +2443,16 @@
         }
       }
 
-      questionText.textContent = isBanking ? mainQStr : `Q${currentIndex + 1}. ${mainQStr}`;
+      questionText.textContent = mainQStr;
 
       const bilingualEl = document.getElementById('question-bilingual-text');
       const showBilingual = (selectedMockTestLanguage === 'en_hi' && q.section !== 'english' && q.section !== 'hindi' && q.question && q.question['hi'] && q.question['hi'].trim() !== '');
       if (bilingualEl) {
         if (showBilingual) {
-          const hiSplit = !explicitPassage && isBanking ? splitBankingPassageAndQuestion(q.question['hi']) : { passage: '', question: q.question['hi'] };
-          bilingualEl.textContent = hiSplit.question || q.question['hi'];
+          const hiSplit = !explicitPassage ? splitBankingPassageAndQuestion(q.question['hi']) : { passage: '', question: q.question['hi'] };
+          let hiOut = hiSplit.question || q.question['hi'];
+          if (structCfg.multiStatementFormat) hiOut = formatMultiStatementQuestion(hiOut);
+          bilingualEl.textContent = hiOut;
           bilingualEl.classList.remove('hidden');
         } else {
           bilingualEl.textContent = '';
@@ -2124,13 +2500,11 @@
 
       const prevBtn = document.getElementById('prev-question-btn');
       if (prevBtn) {
-        if (isBanking) {
-          prevBtn.style.display = 'inline-flex';
-          prevBtn.disabled = (currentIndex === 0);
-        } else {
-          prevBtn.disabled = false;
-          prevBtn.style.display = (currentIndex > 0) ? 'flex' : 'none';
-        }
+        const canCrossBack =
+          timingMode === 'overall' ||
+          (timingMode === 'session' && activeSectionIndex > SECTION_ORDER.indexOf((getActiveExamSessions()[getSessionIndexForSection(currentSectionKey)] || {}).sections?.[0] || currentSectionKey));
+        prevBtn.style.display = 'inline-flex';
+        prevBtn.disabled = (currentIndex === 0 && !canCrossBack);
       }
       
       syncClearButtonState();
@@ -2158,19 +2532,12 @@
     function updateNextButtonText() {
       const isLastQuestion = (currentIndex === questions.length - 1);
       const isLastSection = (activeSectionIndex === SECTION_ORDER.length - 1);
-
-      if (selectedCategory === 'banking') {
-        if (!isLastQuestion) nextBtn.textContent = 'Save & Next';
-        else nextBtn.textContent = isLastSection ? 'Submit Test' : 'Save & Next';
-        return;
-      }
-
-      if (answered) {
-        if (!isLastQuestion) nextBtn.textContent = 'Save & Next →';
-        else nextBtn.textContent = isLastSection ? 'Submit Test →' : (timingMode === 'overall' ? 'Next Section →' : 'Submit Subject & Continue →');
+      if (!isLastQuestion) {
+        nextBtn.textContent = 'Save & Next';
+      } else if (timingMode === 'session') {
+        nextBtn.textContent = (!isLastSection && hasNextSessionGroup()) ? 'Save & Next' : (hasNextSessionGroup() ? 'Submit Session' : 'Submit Test');
       } else {
-        if (!isLastQuestion) nextBtn.textContent = 'Skip Question →';
-        else nextBtn.textContent = isLastSection ? 'Submit Test →' : (timingMode === 'overall' ? 'Next Section →' : 'Skip & Continue →');
+        nextBtn.textContent = isLastSection ? 'Submit Test' : 'Save & Next';
       }
     }
 
@@ -3046,18 +3413,17 @@ ${explanationInfo.html}</div>
         `;
       }
 
-      // Update timer display dynamically
+      // Update timer display dynamically from official exam structure rules
       const timeChip = document.getElementById('time-chip');
+      const catStruct = getExamStructureConfig(category);
       if (category === 'weekly_quiz') {
         TIME_PER_SECTION = 10 * 60;
-        if (timeChip) timeChip.textContent = '10 Minutes';
       } else if (category === 'banking') {
         TIME_PER_SECTION = 20 * 60;
-        if (timeChip) timeChip.textContent = '25m Reas / 20m Math';
       } else {
         TIME_PER_SECTION = 15 * 60;
-        if (timeChip) timeChip.textContent = '15 Minutes';
       }
+      if (timeChip) timeChip.textContent = catStruct.chipTimeLabel;
       
       // Update count asynchronously without blocking the UI
       updateQuestionCount(category).catch(console.error);
@@ -3569,16 +3935,12 @@ ${explanationInfo.html}</div>
                   return;
                 }
 
-                // ── Mock Test Mode (CBT Instructions -> Workstation) ──
+                // ── Mock Test Mode (CBT Instructions -> Official Structure Workstation) ──
                 selectedTestTitle = testData.testName || '';
                 selectedTestMeta = testData;
-                if (category === 'assam_police' && (actualSub === 'full_mock' || actualSub === 'previous_year')) {
-                  timingMode = 'overall';
-                  fetchQuestions(category, actualSub, testData.testId, testLang, { testName: testData.testName, testMeta: testData, keepTimingMode: true });
-                } else {
-                  timingMode = 'sectional'; // 15 minutes per section default
-                  fetchQuestions(category, actualSub, testData.testId, testLang, { testName: testData.testName, testMeta: testData, keepTimingMode: true });
-                }
+                const structCfg = getExamStructureConfig(category, actualSub, testData);
+                timingMode = structCfg.timingMode;
+                fetchQuestions(category, actualSub, testData.testId, testLang, { testName: testData.testName, testMeta: testData, keepTimingMode: true });
               };
               listContainer.appendChild(btn);
             });
@@ -3708,12 +4070,16 @@ ${explanationInfo.html}</div>
         currentIndex--;
         loadQuestion();
         renderPalette();
-      } else if (timingMode === 'overall' && activeSectionIndex > 0) {
-        activeSectionIndex--;
-        const currentSectionKey = SECTION_ORDER[activeSectionIndex];
-        const sectionQuestions = allQuestionsBySection[currentSectionKey];
-        currentIndex = sectionQuestions.length > 0 ? sectionQuestions.length - 1 : 0;
-        startSectionQuiz();
+      } else if (activeSectionIndex > 0) {
+        const curSecKey = SECTION_ORDER[activeSectionIndex];
+        const prevSecKey = SECTION_ORDER[activeSectionIndex - 1];
+        const sameSession = timingMode === 'session' && (getSessionIndexForSection(curSecKey) === getSessionIndexForSection(prevSecKey));
+        if (timingMode === 'overall' || sameSession) {
+          activeSectionIndex--;
+          const targetSectionQuestions = allQuestionsBySection[SECTION_ORDER[activeSectionIndex]];
+          currentIndex = targetSectionQuestions.length > 0 ? targetSectionQuestions.length - 1 : 0;
+          startSectionQuiz();
+        }
       }
     }
 
