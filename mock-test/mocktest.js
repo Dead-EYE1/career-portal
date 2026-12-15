@@ -2388,6 +2388,9 @@
     function loadQuestion() {
       const currentSectionKey = SECTION_ORDER[activeSectionIndex];
       const state = quizState[currentSectionKey][currentIndex];
+      if (state.status === 'not-visited') {
+        state.status = 'skipped';
+      }
       
       answered = (state.status === 'answered');
       selectedOption = state.selectedIdx;
@@ -2658,7 +2661,8 @@
         
         if (i === currentIndex) {
           btn.classList.add('active');
-        } else if (state.isReviewed) {
+        }
+        if (state.isReviewed) {
           if (state.status === 'answered') {
             btn.classList.add('review-answered');
           } else {

@@ -76,8 +76,8 @@
   <noscript>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
   </noscript>
-  <link rel="stylesheet" href="/mock-test/mocktest.css?v=79" />
-  <link rel="stylesheet" href="/mock-test/theme-light.css?v=79" />
+  <link rel="stylesheet" href="/mock-test/mocktest.css?v=82" />
+  <link rel="stylesheet" href="/mock-test/theme-light.css?v=82" />
   <script>
     (function () {
       const savedTheme = localStorage.getItem('mocktest_theme');
@@ -144,8 +144,7 @@
             <div class="input-wrapper has-toggle">
               <input type="password" id="auth-password-input" placeholder="Password (min 6 chars)"
                 autocomplete="current-password" required minlength="6" />
-              <button type="button" id="togglePassword" class="password-toggle"
-                aria-label="Toggle password visibility">
+              <button type="button" id="togglePassword" class="password-toggle" aria-label="Toggle password visibility">
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2"
                   stroke-linecap="round" stroke-linejoin="round">
                   <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
@@ -164,7 +163,8 @@
               <span id="auth-toggle-text">New here? </span>
               <button type="button" class="link-btn" id="auth-toggle-btn" onclick="toggleAuthMode()">Sign up</button>
             </div>
-            <button class="btn-ghost-close" id="modal-close-btn" type="button">Skip — view results without saving</button>
+            <button class="btn-ghost-close" id="modal-close-btn" type="button">Skip — view results without
+              saving</button>
           </footer>
         </form>
       </div>
@@ -280,7 +280,8 @@
       <span class="pulse-dot"></span>
       <span class="badge-text">LIVE EXAM SIMULATOR</span>
     </div>
-    <p class="quiz-desc">Practice full-length &amp; sectional mock tests for SSC, ADRE, Assam Police, Banking &amp; Railways with real exam timers and instant negative marking.</p>
+    <p class="quiz-desc">Practice full-length &amp; sectional mock tests for SSC, ADRE, Assam Police, Banking &amp;
+      Railways with real exam timers and instant negative marking.</p>
 
     <!-- Mode Toggle -->
     <div class="mode-toggle-container">
@@ -305,7 +306,6 @@
           Study Mode
         </button>
       </div>
-      <p class="mode-desc" id="mode-desc">Timed test with scoring &amp; negative marking</p>
     </div>
 
 
@@ -402,7 +402,8 @@
       <!-- Expanded Multi-Exam Group Panel -->
       <div class="category-group-panel hidden" id="category-group-panel">
         <div class="category-panel-topbar">
-          <button type="button" class="back-btn" onclick="closeCategoryGroup()" aria-label="Back to all exam categories">
+          <button type="button" class="back-btn" onclick="closeCategoryGroup()"
+            aria-label="Back to all exam categories">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
               stroke-linejoin="round">
               <line x1="19" y1="12" x2="5" y2="12"></line>
@@ -512,19 +513,32 @@
     <div class="seo-mocktest-directory" aria-label="Popular Free Mock Tests by Department">
       <h2 class="seo-directory-title">Popular Department &amp; Exam Free Mock Tests</h2>
       <div class="seo-dept-links">
-        <a href="/mocktest?exam=banking&amp;sub=rrb_clerk" class="seo-dept-link" data-exam="banking" data-sub="rrb_clerk">RRB Clerk Free Mock Test</a>
-        <a href="/mocktest?exam=banking&amp;sub=rrb_po" class="seo-dept-link" data-exam="banking" data-sub="rrb_po">RRB PO Free Mock Test</a>
-        <a href="/mocktest?exam=banking&amp;sub=ibps_po" class="seo-dept-link" data-exam="banking" data-sub="ibps_po">IBPS PO Free Mock Test</a>
-        <a href="/mocktest?exam=banking&amp;sub=ibps_clerk" class="seo-dept-link" data-exam="banking" data-sub="ibps_clerk">IBPS Clerk Free Mock Test</a>
-        <a href="/mocktest?exam=banking&amp;sub=sbi_po" class="seo-dept-link" data-exam="banking" data-sub="sbi_po">SBI PO Free Mock Test</a>
-        <a href="/mocktest?exam=banking&amp;sub=sbi_clerk" class="seo-dept-link" data-exam="banking" data-sub="sbi_clerk">SBI Clerk Free Mock Test</a>
-        <a href="/mocktest?exam=banking&amp;sub=subject_wise" class="seo-dept-link" data-exam="banking" data-sub="subject_wise">Banking Subject-Wise Test</a>
-        <a href="/mocktest?exam=railways&amp;sub=full_mock" class="seo-dept-link" data-exam="railways" data-sub="full_mock">RRB NTPC &amp; Group D Mock Test</a>
-        <a href="/mocktest?exam=ssc_cgl&amp;sub=full_mock" class="seo-dept-link" data-exam="ssc_cgl" data-sub="full_mock">SSC CGL Free Mock Test</a>
-        <a href="/mocktest?exam=ssc_gd&amp;sub=full_mock" class="seo-dept-link" data-exam="ssc_gd" data-sub="full_mock">SSC GD Free Mock Test</a>
-        <a href="/mocktest?exam=adre&amp;sub=full_mock" class="seo-dept-link" data-exam="adre" data-sub="full_mock">ADRE Grade 3 &amp; 4 Mock Test</a>
-        <a href="/mocktest?exam=assam_police&amp;sub=previous_year" class="seo-dept-link" data-exam="assam_police" data-sub="previous_year">Assam Police Mock Test</a>
-        <a href="/mocktest?exam=upsc&amp;sub=full_mock" class="seo-dept-link" data-exam="upsc" data-sub="full_mock">UPSC Free Mock Test</a>
+        <a href="/mocktest?exam=banking&amp;sub=rrb_clerk" class="seo-dept-link" data-exam="banking"
+          data-sub="rrb_clerk">RRB Clerk Free Mock Test</a>
+        <a href="/mocktest?exam=banking&amp;sub=rrb_po" class="seo-dept-link" data-exam="banking" data-sub="rrb_po">RRB
+          PO Free Mock Test</a>
+        <a href="/mocktest?exam=banking&amp;sub=ibps_po" class="seo-dept-link" data-exam="banking"
+          data-sub="ibps_po">IBPS PO Free Mock Test</a>
+        <a href="/mocktest?exam=banking&amp;sub=ibps_clerk" class="seo-dept-link" data-exam="banking"
+          data-sub="ibps_clerk">IBPS Clerk Free Mock Test</a>
+        <a href="/mocktest?exam=banking&amp;sub=sbi_po" class="seo-dept-link" data-exam="banking" data-sub="sbi_po">SBI
+          PO Free Mock Test</a>
+        <a href="/mocktest?exam=banking&amp;sub=sbi_clerk" class="seo-dept-link" data-exam="banking"
+          data-sub="sbi_clerk">SBI Clerk Free Mock Test</a>
+        <a href="/mocktest?exam=banking&amp;sub=subject_wise" class="seo-dept-link" data-exam="banking"
+          data-sub="subject_wise">Banking Subject-Wise Test</a>
+        <a href="/mocktest?exam=railways&amp;sub=full_mock" class="seo-dept-link" data-exam="railways"
+          data-sub="full_mock">RRB NTPC &amp; Group D Mock Test</a>
+        <a href="/mocktest?exam=ssc_cgl&amp;sub=full_mock" class="seo-dept-link" data-exam="ssc_cgl"
+          data-sub="full_mock">SSC CGL Free Mock Test</a>
+        <a href="/mocktest?exam=ssc_gd&amp;sub=full_mock" class="seo-dept-link" data-exam="ssc_gd"
+          data-sub="full_mock">SSC GD Free Mock Test</a>
+        <a href="/mocktest?exam=adre&amp;sub=full_mock" class="seo-dept-link" data-exam="adre" data-sub="full_mock">ADRE
+          Grade 3 &amp; 4 Mock Test</a>
+        <a href="/mocktest?exam=assam_police&amp;sub=previous_year" class="seo-dept-link" data-exam="assam_police"
+          data-sub="previous_year">Assam Police Mock Test</a>
+        <a href="/mocktest?exam=upsc&amp;sub=full_mock" class="seo-dept-link" data-exam="upsc" data-sub="full_mock">UPSC
+          Free Mock Test</a>
       </div>
     </div>
 
@@ -558,7 +572,8 @@
     </div>
 
     <h2 class="quiz-title" id="sub-screen-title">Select Test Type</h2>
-    <p class="quiz-desc" id="sub-screen-desc">Choose a sub-category to begin your practice test. Instant results with detailed scoring.</p>
+    <p class="quiz-desc" id="sub-screen-desc">Choose a sub-category to begin your practice test. Instant results with
+      detailed scoring.</p>
 
     <!-- Info Chips moved to Sub-Category Screen -->
     <div class="info-chips sub-category-info-chips">
@@ -603,8 +618,8 @@
           <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
         </svg>
         <input type="search" id="sub-search-input" class="mocktest-search-input"
-          placeholder="Filter tests (e.g. RRB Clerk, SBI PO, IBPS Clerk)..."
-          aria-label="Filter sub-categories" autocomplete="off" />
+          placeholder="Filter tests (e.g. RRB Clerk, SBI PO, IBPS Clerk)..." aria-label="Filter sub-categories"
+          autocomplete="off" />
       </div>
     </div>
 
@@ -673,7 +688,8 @@
     <!-- Top CBT Instructions Header Bar -->
     <div class="cbt-exam-bar cbt-inst-bar">
       <div class="cbt-bar-left">
-        <button type="button" class="back-btn cbt-exit-btn" onclick="cancelInstructionsScreen()" aria-label="Go back to test selection">
+        <button type="button" class="back-btn cbt-exit-btn" onclick="cancelInstructionsScreen()"
+          aria-label="Go back to test selection">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
             stroke-linejoin="round">
             <line x1="19" y1="12" x2="5" y2="12"></line>
@@ -683,14 +699,17 @@
         </button>
         <div class="cbt-title-group">
           <span class="cbt-exam-name" id="inst-exam-title">Instructions</span>
-          <span class="cbt-exam-sub" id="inst-test-subtitle">Read all instructions carefully before beginning the test</span>
+          <span class="cbt-exam-sub" id="inst-test-subtitle">Read all instructions carefully before beginning the
+            test</span>
         </div>
       </div>
 
       <div class="cbt-bar-right">
         <div class="inst-stepper" role="tablist" aria-label="Instruction Steps">
-          <button type="button" class="inst-step-pill active" id="inst-tab-1" onclick="setInstructionStep(1)">1. General Instructions</button>
-          <button type="button" class="inst-step-pill" id="inst-tab-2" onclick="setInstructionStep(2)">2. Pattern &amp; Declaration</button>
+          <button type="button" class="inst-step-pill active" id="inst-tab-1" onclick="setInstructionStep(1)">1. General
+            Instructions</button>
+          <button type="button" class="inst-step-pill" id="inst-tab-2" onclick="setInstructionStep(2)">2. Pattern &amp;
+            Declaration</button>
         </div>
         <span class="exam-badge" id="inst-exam-badge">CBT EXAM</span>
       </div>
@@ -716,10 +735,14 @@
             <h3 class="inst-section-heading">General Instructions:</h3>
             <ol class="inst-official-list">
               <li>
-                <strong>Total Duration &amp; Countdown Timer:</strong> The clock will be set at the server. The countdown timer in the top-right corner displays the remaining time available for you to complete the examination. When the timer reaches zero, the examination/section will submit automatically without further action.
+                <strong>Total Duration &amp; Countdown Timer:</strong> The clock will be set at the server. The
+                countdown timer in the top-right corner displays the remaining time available for you to complete the
+                examination. When the timer reaches zero, the examination/section will submit automatically without
+                further action.
               </li>
               <li>
-                <strong>Question Palette Symbols:</strong> The Question Palette displayed on the right side of the screen shows the status of each question using one of the following symbols:
+                <strong>Question Palette Symbols:</strong> The Question Palette displayed on the right side of the
+                screen shows the status of each question using one of the following symbols:
                 <div class="inst-symbol-table">
                   <div class="inst-symbol-row">
                     <span class="legend-dot gray inst-sample-dot">1</span>
@@ -735,27 +758,36 @@
                   </div>
                   <div class="inst-symbol-row">
                     <span class="legend-dot yellow inst-sample-dot">4</span>
-                    <span>You have <strong>NOT answered</strong> the question, but have <strong>marked it for review</strong>.</span>
+                    <span>You have <strong>NOT answered</strong> the question, but have <strong>marked it for
+                        review</strong>.</span>
                   </div>
                   <div class="inst-symbol-row">
                     <span class="legend-dot yellow-green inst-sample-dot">5</span>
-                    <span>The question is <strong>Answered &amp; Marked for Review</strong> — it <strong>will be considered</strong> for final evaluation.</span>
+                    <span>The question is <strong>Answered &amp; Marked for Review</strong> — it <strong>will be
+                        considered</strong> for final evaluation.</span>
                   </div>
                 </div>
               </li>
               <li>
                 <strong>Navigating to a Question:</strong>
                 <ul class="inst-sub-list">
-                  <li>Click on any question number in the Question Palette at the right to go directly to that numbered question.</li>
-                  <li>Click on <strong>Save &amp; Next →</strong> to save your answer for the current question and proceed to the next question.</li>
-                  <li>Click on <strong>Mark for Review &amp; Next</strong> to flag the current question for review and proceed to the next question.</li>
+                  <li>Click on any question number in the Question Palette at the right to go directly to that numbered
+                    question.</li>
+                  <li>Click on <strong>Save &amp; Next →</strong> to save your answer for the current question and
+                    proceed to the next question.</li>
+                  <li>Click on <strong>Mark for Review &amp; Next</strong> to flag the current question for review and
+                    proceed to the next question.</li>
                 </ul>
               </li>
               <li>
-                <strong>Answering &amp; Changing a Response:</strong> To select your answer, click on one of the option buttons. To deselect a chosen answer, click on the <strong>Clear Response</strong> button. Always click <strong>Save &amp; Next</strong> or <strong>Mark for Review &amp; Next</strong> after choosing your option.
+                <strong>Answering &amp; Changing a Response:</strong> To select your answer, click on one of the option
+                buttons. To deselect a chosen answer, click on the <strong>Clear Response</strong> button. Always click
+                <strong>Save &amp; Next</strong> or <strong>Mark for Review &amp; Next</strong> after choosing your
+                option.
               </li>
               <li>
-                <strong>Navigating through Sections:</strong> <span id="inst-section-rule">Sections are timed individually; once a timed section ends or is submitted, you cannot return to it.</span>
+                <strong>Navigating through Sections:</strong> <span id="inst-section-rule">Sections are timed
+                  individually; once a timed section ends or is submitted, you cannot return to it.</span>
               </li>
             </ol>
           </div>
@@ -765,7 +797,8 @@
         <div class="cbt-inst-scroll hidden" id="inst-step-2">
           <div class="inst-banner-strip">
             <span class="inst-banner-heading">Other Important Instructions &amp; Paper Pattern</span>
-            <span class="inst-banner-note">Verify the section-wise questions, marking scheme, and select your default language.</span>
+            <span class="inst-banner-note">Verify the section-wise questions, marking scheme, and select your default
+              language.</span>
           </div>
 
           <div class="inst-table-wrap">
@@ -794,7 +827,8 @@
             <div class="inst-control-row">
               <div>
                 <label class="inst-control-label" for="inst-lang-select">Choose Your Default Language:</label>
-                <p class="inst-lang-note">Please note all questions will appear in your default language. You can also toggle language live during the test where translations are available.</p>
+                <p class="inst-lang-note">Please note all questions will appear in your default language. You can also
+                  toggle language live during the test where translations are available.</p>
               </div>
               <select id="inst-lang-select" class="lang-select">
                 <option value="en">English</option>
@@ -807,7 +841,9 @@
 
             <label class="inst-declaration">
               <input type="checkbox" id="inst-agree-checkbox" />
-              <span>I have read and understood the instructions. All computer hardware allotted to me are in proper working condition for this CBT simulation. I declare that I will follow exam discipline and am ready to begin the timed test now.</span>
+              <span>I have read and understood the instructions. All computer hardware allotted to me are in proper
+                working condition for this CBT simulation. I declare that I will follow exam discipline and am ready to
+                begin the timed test now.</span>
             </label>
           </div>
         </div>
@@ -820,7 +856,8 @@
 
         <div class="cbt-inst-footer hidden" id="inst-footer-step-2">
           <button type="button" class="back-select-btn" onclick="prevInstructionStep()">← Previous</button>
-          <button type="button" class="next-btn inst-begin-btn" id="inst-begin-btn" onclick="beginExamSession()" disabled>
+          <button type="button" class="next-btn inst-begin-btn" id="inst-begin-btn" onclick="beginExamSession()"
+            disabled>
             I am ready to begin →
           </button>
         </div>
@@ -899,7 +936,8 @@
           </svg>
           <span id="timer-display">15:00</span>
         </div>
-        <button type="button" class="cbt-tool-btn cbt-fs-btn" id="cbt-fullscreen-btn" onclick="toggleExamFullscreen()" title="Toggle Fullscreen">
+        <button type="button" class="cbt-tool-btn cbt-fs-btn" id="cbt-fullscreen-btn" onclick="toggleExamFullscreen()"
+          title="Toggle Fullscreen">
           ⛶
         </button>
       </div>
@@ -914,9 +952,12 @@
       <div class="cbt-utility-right">
         <div class="cbt-font-controls" id="cbt-font-controls" aria-label="Text Size">
           <span class="cbt-util-caption hide-xs">Text Size:</span>
-          <button type="button" class="cbt-font-btn" data-scale="0.9" onclick="adjustQuestionFontSize(0.9)" title="Decrease text size">A-</button>
-          <button type="button" class="cbt-font-btn active" data-scale="1" onclick="adjustQuestionFontSize(1)" title="Default text size">A</button>
-          <button type="button" class="cbt-font-btn" data-scale="1.15" onclick="adjustQuestionFontSize(1.15)" title="Increase text size">A+</button>
+          <button type="button" class="cbt-font-btn" data-scale="0.9" onclick="adjustQuestionFontSize(0.9)"
+            title="Decrease text size">A-</button>
+          <button type="button" class="cbt-font-btn active" data-scale="1" onclick="adjustQuestionFontSize(1)"
+            title="Default text size">A</button>
+          <button type="button" class="cbt-font-btn" data-scale="1.15" onclick="adjustQuestionFontSize(1.15)"
+            title="Increase text size">A+</button>
         </div>
         <div class="cbt-viewin-wrap">
           <label class="cbt-util-caption" for="live-lang-toggle">View in:</label>
@@ -1028,24 +1069,24 @@
 
           <div class="palette-legend cbt-palette-legend">
             <div class="legend-item">
-              <span class="legend-dot green" id="cnt-answered">0</span>
-              <span>Answered</span>
+              <span class="legend-dot green"></span>
+              <span><strong id="cnt-answered">0</strong> Answered</span>
             </div>
             <div class="legend-item">
-              <span class="legend-dot red" id="cnt-skipped">0</span>
-              <span>Not Answered</span>
+              <span class="legend-dot red"></span>
+              <span><strong id="cnt-skipped">0</strong> Not Answered</span>
             </div>
             <div class="legend-item">
-              <span class="legend-dot gray" id="cnt-not-visited">0</span>
-              <span>Not Visited</span>
+              <span class="legend-dot gray"></span>
+              <span><strong id="cnt-not-visited">0</strong> Not Visited</span>
             </div>
             <div class="legend-item">
-              <span class="legend-dot yellow" id="cnt-review">0</span>
-              <span>Marked</span>
+              <span class="legend-dot yellow"></span>
+              <span><strong id="cnt-review">0</strong> Marked</span>
             </div>
-            <div class="legend-item">
-              <span class="legend-dot yellow-green" id="cnt-review-answered">0</span>
-              <span>Ans &amp; Marked</span>
+            <div class="legend-item legend-item-full">
+              <span class="legend-dot yellow-green"></span>
+              <span><strong id="cnt-review-answered">0</strong> Answered &amp; Marked</span>
             </div>
           </div>
 
@@ -1060,15 +1101,19 @@
           </div>
 
           <div class="cbt-sidebar-footer">
-            <button type="button" class="cbt-sidebar-section-btn hidden" id="mobile-submit-section-btn" onclick="handleSidebarSubmitSection()">Submit Section</button>
-            <button type="button" class="cbt-sidebar-paper-btn" onclick="openQuestionPaperModal()">📄 Question Paper</button>
+            <button type="button" class="cbt-sidebar-section-btn hidden" id="mobile-submit-section-btn"
+              onclick="handleSidebarSubmitSection()">Submit Section</button>
+            <button type="button" class="cbt-sidebar-paper-btn" onclick="openQuestionPaperModal()">📄 Question
+              Paper</button>
             <button type="button" class="cbt-sidebar-submit-btn" onclick="openSubmitSummaryModal()">Submit Test</button>
           </div>
         </div>
 
         <div class="cbt-submit-dock hidden" id="cbt-submit-dock">
-          <button type="button" class="cbt-sidebar-section-btn hidden" id="sidebar-submit-section-btn" onclick="handleSidebarSubmitSection()">Submit Section</button>
-          <button type="button" class="cbt-sidebar-submit-btn" id="banking-submit-test-btn" onclick="openSubmitSummaryModal()">Submit Test</button>
+          <button type="button" class="cbt-sidebar-section-btn hidden" id="sidebar-submit-section-btn"
+            onclick="handleSidebarSubmitSection()">Submit Section</button>
+          <button type="button" class="cbt-sidebar-submit-btn" id="banking-submit-test-btn"
+            onclick="openSubmitSummaryModal()">Submit Test</button>
         </div>
       </div>
     </div>
@@ -1242,7 +1287,8 @@
               <rect x="3" y="14" width="7" height="7"></rect>
             </svg>
           </button>
-          <select id="result-lang-toggle" onchange="toggleLanguage(this.value)" aria-label="Switch solutions review language" title="Switch language">
+          <select id="result-lang-toggle" onchange="toggleLanguage(this.value)"
+            aria-label="Switch solutions review language" title="Switch language">
             <option value="en">English</option>
             <option value="hi" id="result-hindi-option">हिन्दी</option>
             <option value="as" id="result-assamese-option">অসমীয়া</option>
@@ -1331,7 +1377,8 @@
         <h3 id="submit-modal-title">Exam Submission Summary</h3>
         <button type="button" class="cbt-modal-close" onclick="closeSubmitSummaryModal()" aria-label="Close">✕</button>
       </div>
-      <p class="cbt-modal-sub" id="submit-modal-subtitle">Review your response summary before final submission. Once submitted, you cannot change answers.</p>
+      <p class="cbt-modal-sub" id="submit-modal-subtitle">Review your response summary before final submission. Once
+        submitted, you cannot change answers.</p>
       <div class="inst-table-wrap">
         <table class="inst-table cbt-summary-table">
           <thead>
@@ -1349,7 +1396,8 @@
       </div>
       <div class="cbt-modal-actions">
         <button type="button" class="back-select-btn" onclick="closeSubmitSummaryModal()">Return to Test</button>
-        <button type="button" class="next-btn" id="confirm-submit-btn" onclick="confirmFinalSubmit()">Confirm &amp; Submit</button>
+        <button type="button" class="next-btn" id="confirm-submit-btn" onclick="confirmFinalSubmit()">Confirm &amp;
+          Submit</button>
       </div>
     </div>
   </div>
@@ -1359,9 +1407,11 @@
     <div class="cbt-modal-card cbt-modal-compact">
       <div class="cbt-modal-header">
         <h3>Proceed to Next Section?</h3>
-        <button type="button" class="cbt-modal-close" onclick="closeSectionTransitionModal()" aria-label="Close">✕</button>
+        <button type="button" class="cbt-modal-close" onclick="closeSectionTransitionModal()"
+          aria-label="Close">✕</button>
       </div>
-      <p class="cbt-modal-sub" id="section-transition-desc">Once you move to the next section, you cannot return to the current timed section.</p>
+      <p class="cbt-modal-sub" id="section-transition-desc">Once you move to the next section, you cannot return to the
+        current timed section.</p>
       <div class="cbt-transition-stats" id="section-transition-stats"></div>
       <div class="cbt-modal-actions">
         <button type="button" class="back-select-btn" onclick="closeSectionTransitionModal()">Stay Here</button>
@@ -1387,7 +1437,7 @@
   <!-- ══════════════════════════════════════════════ -->
   <!--  JAVASCRIPT (Firebase Firestore Integration)   -->
   <!-- ══════════════════════════════════════════════ -->
-  <script type="module" src="/mock-test/mocktest.js?v=76"></script>
+  <script type="module" src="/mock-test/mocktest.js?v=80"></script>
 </body>
 
 </html>

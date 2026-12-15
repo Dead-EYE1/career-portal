@@ -122,13 +122,28 @@
   border-top-color: var(--border);
 }
 
-.light-theme .legend-dot.gray {
-  background: #e2e8f0;
+.light-theme #quiz-screen.cbt-modern-ui .palette-btn.not-visited {
+  background: #f1f5f9;
   border-color: #cbd5e1;
+  color: #334155;
+}
+
+.light-theme #quiz-screen.cbt-modern-ui .palette-btn.active.not-visited {
+  background: #f1f5f9;
+  color: #1e293b;
+}
+
+.light-theme .legend-dot.gray {
+  background: #f1f5f9;
+  border: 1px solid #cbd5e1;
+}
+
+.light-theme .cbt-palette-legend .legend-item {
+  color: #334155;
 }
 
 .light-theme .legend-dot.yellow-green::after {
-  border-color: #f8fafc;
+  border-color: #ffffff;
 }
 
 /* ── Theme Toggle & Header Controls ───────────────────────────── */
@@ -295,7 +310,12 @@ html.light-theme .theme-icon-moon {
 }
 
 .light-theme #quiz-screen.cbt-modern-ui .option-btn {
-  background: #ffffff;
+  background: transparent;
+  border-color: transparent;
+}
+
+.light-theme #quiz-screen.cbt-modern-ui .option-btn:hover {
+  background: #f8fafc;
   border-color: #cbd5e1;
 }
 
