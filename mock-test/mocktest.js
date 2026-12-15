@@ -665,33 +665,33 @@
       },
       ssc_cgl: {
         themeClass: 'cbt-theme-ssc',
-        timingMode: 'overall',
+        timingMode: 'sectional',
         overallDurationSeconds: 60 * 60,
         tier2DurationSeconds: 120 * 60,
         allowModeSwitch: true,
-        chipTimeLabel: '60m Combined'
+        chipTimeLabel: '15m / Section'
       },
       ssc_chsl: {
         themeClass: 'cbt-theme-ssc',
-        timingMode: 'overall',
+        timingMode: 'sectional',
         overallDurationSeconds: 60 * 60,
         tier2DurationSeconds: 120 * 60,
         allowModeSwitch: true,
-        chipTimeLabel: '60m Combined'
+        chipTimeLabel: '15m / Section'
       },
       ssc_cpo: {
         themeClass: 'cbt-theme-ssc',
-        timingMode: 'overall',
+        timingMode: 'sectional',
         overallDurationSeconds: 120 * 60,
         allowModeSwitch: true,
-        chipTimeLabel: '120m Combined'
+        chipTimeLabel: '15m / Section'
       },
       ssc_gd: {
         themeClass: 'cbt-theme-ssc',
-        timingMode: 'overall',
+        timingMode: 'sectional',
         overallDurationSeconds: 60 * 60,
         allowModeSwitch: true,
-        chipTimeLabel: '60m Combined'
+        chipTimeLabel: '15m / Section'
       },
       ssc_mts: {
         themeClass: 'cbt-theme-ssc',
