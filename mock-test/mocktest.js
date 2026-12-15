@@ -1921,14 +1921,6 @@
       progressText.textContent = `Question ${currentIndex + 1} of ${questions.length}`;
       progressFill.style.width = `${((currentIndex) / questions.length) * 100}%`;
 
-      const marksPill = document.getElementById('q-marks-pill');
-      if (marksPill) {
-        const qScheme = getMarkingScheme(selectedCategory, selectedSubCategory, currentSectionKey, selectedTestMeta, q);
-        const pos = `+${formatMarkNum(qScheme.positive)}`;
-        const neg = qScheme.negative > 0 ? `−${formatMarkNum(qScheme.negative)}` : '−0';
-        marksPill.textContent = `${pos} | ${neg}`;
-      }
-
       let applyLang = selectedMockTestLanguage;
       if (q.section === 'hindi') applyLang = 'hi';
       if (q.section === 'english') applyLang = 'en';
