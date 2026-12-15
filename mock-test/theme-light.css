@@ -242,3 +242,26 @@ html.light-theme .theme-icon-moon {
 .light-theme .custom-toast.toast-info {
   background: rgba(245, 242, 255, 0.98);
 }
+
+/* ── CBT Workstation & Modals (Light Theme) ───────────────────── */
+.light-theme .cbt-exam-bar {
+  background: #ffffff;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.06);
+}
+
+.light-theme #quiz-screen.cbt-workstation .section-tabs-container {
+  background: #f8fafc;
+}
+
+.light-theme .cbt-action-footer {
+  background: #ffffff;
+}
+
+.light-theme .cbt-modal-card {
+  background: #ffffff;
+  box-shadow: 0 24px 48px rgba(15, 23, 42, 0.16);
+}
+
+.light-theme .inst-table thead th {
+  background: rgba(109, 40, 217, 0.08);
+}

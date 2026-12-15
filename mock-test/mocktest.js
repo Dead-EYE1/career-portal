@@ -511,6 +511,10 @@
     let selectedCategory = '';
     let selectedSubCategory = '';
     let selectedTestId = '';         // Tracks the active test ID
+    let selectedTestTitle = '';      // Tracks the active test display title
+    let loadedSectionOrder = [];     // Master loaded sections prior to language filter
+    let completedSections = new Set(); // Tracks completed timed sections in sectional mode
+    let questionLiveTimerInterval = null; // 1s live timer for current question badge
     let quizState = [];             // Global state tracking array for tracking answers
     let selectedMockTestLanguage = 'en'; // Tracks the selected default language for mocks
     let questionStartTime = 0;      // Timestamp when current question was loaded
@@ -693,9 +697,10 @@
     }
 
     // ── DOM Refs ─────────────────────────────────────────
-    const startScreen   = document.getElementById('start-screen');
-    const subScreen     = document.getElementById('sub-category-screen');
-    const quizScreen    = document.getElementById('quiz-screen');
+    const startScreen        = document.getElementById('start-screen');
+    const subScreen          = document.getElementById('sub-category-screen');
+    const instructionsScreen = document.getElementById('instructions-screen');
+    const quizScreen         = document.getElementById('quiz-screen');
     const resultScreen  = document.getElementById('result-screen');
     const timerDisplay  = document.getElementById('timer-display');
     const timerBadge    = document.getElementById('timer-badge');
@@ -806,17 +811,23 @@
     }
 
     // ── Fetch & Sort Sectional Questions ─────────────────
-    async function fetchQuestions(category, subCategory, testId, testLang = 'en') {
+    // ── Fetch Questions & Open Instructions / Saved Result ──
+    async function fetchQuestions(category, subCategory, testId, testLang = 'en', options = {}) {
       // Update the URL to allow resuming on refresh
       pushUrlState(category, subCategory, testId);
 
       selectedTestId = testId || '';
+      if (options.testName) selectedTestTitle = options.testName;
+      else if (!selectedTestTitle) selectedTestTitle = '';
+      if (!options.keepTimingMode) {
+        timingMode = (category === 'assam_police' && (subCategory === 'full_mock' || subCategory === 'previous_year')) ? 'overall' : 'sectional';
+      }
       recordRecentVisit({ exam: category, sub: subCategory });
-      showGlobalLoader('Preparing questions...', fetchQuestions, category, subCategory, testId, testLang);
+      showGlobalLoader('Preparing questions...', fetchQuestions, category, subCategory, testId, testLang, options);
       try {
         selectedMockTestLanguage = testLang;
 
-        // Dynamically update SECTION_ORDER before quiz begins
+        // Dynamically populate SECTION_ORDER so both English & Hindi sections can load before instruction-screen language pick
         if (category === 'weekly_quiz') {
           // Weekly quiz: single subject per test
           let sec = (subCategory || 'gk').toLowerCase();
@@ -826,13 +837,8 @@
           SECTION_ORDER = ['reasoning', 'gk', 'quant', 'english', 'general', 'assamese', 'bengali', 'bodo'];
         } else if (category === 'banking') {
           SECTION_ORDER = ['reasoning', 'quant', 'gk', 'english', 'hindi'];
-        } else if (selectedMockTestLanguage === 'hi') {
-          SECTION_ORDER = ['reasoning', 'gk', 'quant', 'hindi'];
-        } else if (selectedMockTestLanguage === 'as') {
-          // Assamese track: same as English sections (no dedicated Assamese section)
-          SECTION_ORDER = ['reasoning', 'gk', 'quant', 'english'];
         } else {
-          SECTION_ORDER = ['reasoning', 'gk', 'quant', 'english'];
+          SECTION_ORDER = ['reasoning', 'gk', 'quant', 'english', 'hindi'];
         }
 
         const dbSubCategory = dbSubCategoryMap[subCategory] || subCategory;
@@ -912,16 +918,18 @@
           return;
         }
 
-        // Remove empty sections to hide unnecessary tabs
-        SECTION_ORDER = SECTION_ORDER.filter(sec => allQuestionsBySection[sec] && allQuestionsBySection[sec].length > 0);
-
+        // Remove empty sections and retain full loaded list for instruction-screen language pick
+        loadedSectionOrder = SECTION_ORDER.filter(sec => allQuestionsBySection[sec] && allQuestionsBySection[sec].length > 0);
         selectedCategory = category;
         selectedSubCategory = subCategory;
         selectedTestId = testId || '';
+        applySectionOrderForLanguage(selectedMockTestLanguage);
+
         activeSectionIndex = 0;
+        completedSections = new Set();
         initializeQuizState();
 
-        // Sync available language options for both live quiz and result solutions review
+        // Sync available language options for instructions, live quiz, and result solutions review
         syncQuizAndResultLanguageDropdowns(category);
 
         const isReattempting = sessionStorage.getItem('is_reattempting') === 'true';
@@ -945,8 +953,10 @@
                 timeSpentPerQuestion = savedData.timeSpentPerQuestion;
               }
               
+              exitCbtWorkstationMode();
               if (subScreen) subScreen.classList.add('hidden');
               if (testSelectionScreen) testSelectionScreen.classList.add('hidden');
+              if (instructionsScreen) instructionsScreen.classList.add('hidden');
               quizScreen.classList.add('hidden');
               
               const totalQ = savedData.totalQuestions || totalFetched;
@@ -964,6 +974,7 @@
               document.getElementById('res-wrong').textContent = wrong;
               document.getElementById('res-score').textContent = finalS.toFixed(2);
               document.getElementById('res-total-marks').textContent = totalM.toFixed(2);
+              updateResultAnalyticsUI(totalQ, att, right, savedData.timeSpentPerQuestion || timeSpentPerQuestion);
               
               if (resultExamBadge) {
                 const catName = categoryNames[category] || category.toUpperCase();
@@ -996,10 +1007,15 @@
           if (subScreen) subScreen.classList.add('hidden');
           if (testSelectionScreen) testSelectionScreen.classList.add('hidden');
           hideGlobalLoader();
-          quizScreen.classList.remove('hidden');
-
-          currentIndex = 0;
-          startSectionQuiz();
+          if (options.skipInstructions) {
+            if (instructionsScreen) instructionsScreen.classList.add('hidden');
+            enterCbtWorkstationMode();
+            quizScreen.classList.remove('hidden');
+            currentIndex = 0;
+            startSectionQuiz();
+          } else {
+            showInstructionsScreen();
+          }
         }
       } catch (error) {
         console.error('Error fetching questions:', error);
@@ -1037,27 +1053,507 @@
       });
     }
 
-    // ── Section Tabs Navigation (Overall Mode) ───────────
+    // ── CBT Language / Instructions / Workstation Helpers ───────────
+    function applySectionOrderForLanguage(lang) {
+      let base = [...loadedSectionOrder];
+      if (selectedCategory !== 'weekly_quiz' && selectedCategory !== 'assam_police' && selectedCategory !== 'banking') {
+        const hasHindi = allQuestionsBySection['hindi'] && allQuestionsBySection['hindi'].length > 0;
+        const hasEnglish = allQuestionsBySection['english'] && allQuestionsBySection['english'].length > 0;
+        if (lang === 'hi' && hasHindi) {
+          base = base.filter(s => s !== 'english');
+        } else if (hasEnglish) {
+          base = base.filter(s => s !== 'hindi');
+        }
+      }
+      SECTION_ORDER = base.filter(sec => allQuestionsBySection[sec] && allQuestionsBySection[sec].length > 0);
+    }
+
+    function formatDurationLabel(totalSeconds) {
+      const secs = Math.max(0, Math.round(Number(totalSeconds) || 0));
+      const h = Math.floor(secs / 3600);
+      const m = Math.floor((secs % 3600) / 60);
+      const s = secs % 60;
+      if (h > 0) return `${h}h ${m}m`;
+      return `${m}m ${s}s`;
+    }
+
+    function updateResultAnalyticsUI(totalQ, attempted, correct, timeMap) {
+      let totalSecs = 0;
+      if (timeMap && typeof timeMap === 'object') {
+        Object.values(timeMap).forEach(arr => {
+          if (Array.isArray(arr)) {
+            arr.forEach(v => { totalSecs += Number(v) || 0; });
+          }
+        });
+      }
+      const accuracy = attempted > 0 ? Math.round((correct / attempted) * 100) : 0;
+      const avgSecs = totalQ > 0 ? Math.round(totalSecs / totalQ) : 0;
+
+      const accEl = document.getElementById('res-accuracy');
+      const timeEl = document.getElementById('res-time-taken');
+      const avgEl = document.getElementById('res-avg-time');
+      if (accEl) accEl.textContent = `${accuracy}%`;
+      if (timeEl) timeEl.textContent = formatDurationLabel(totalSecs);
+      if (avgEl) avgEl.textContent = `${avgSecs}s`;
+    }
+
+    function cbtEscapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, ch => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      }[ch]));
+    }
+
+    function enterCbtWorkstationMode() {
+      document.body.classList.add('cbt-exam-active');
+
+      const catLabel = categoryNames[selectedCategory] || selectedCategory.toUpperCase();
+      const subLabel = (selectedSubCategory || '').replace(/_/g, ' ').toUpperCase();
+      const titleEl = document.getElementById('cbt-exam-title');
+      const subEl = document.getElementById('cbt-exam-subtitle');
+      if (titleEl) titleEl.textContent = selectedTestTitle || catLabel || 'Mock Test';
+      if (subEl) subEl.textContent = subLabel ? `${catLabel} • ${subLabel}` : catLabel;
+
+      const nameEl = document.getElementById('cbt-candidate-name');
+      const avatarEl = document.getElementById('cbt-candidate-avatar');
+      if (nameEl) {
+        nameEl.textContent = (currentUser && (currentUser.displayName || currentUser.email)) || 'Guest Candidate';
+      }
+      if (avatarEl) {
+        if (currentUser && currentUser.photoURL) {
+          avatarEl.src = currentUser.photoURL;
+          avatarEl.style.display = 'block';
+        } else {
+          avatarEl.removeAttribute('src');
+          avatarEl.style.display = 'none';
+        }
+      }
+    }
+
+    function exitCbtWorkstationMode() {
+      document.body.classList.remove('cbt-exam-active');
+      if (questionLiveTimerInterval) {
+        clearInterval(questionLiveTimerInterval);
+        questionLiveTimerInterval = null;
+      }
+      const sidebar = document.querySelector('.quiz-sidebar');
+      if (sidebar) sidebar.classList.remove('show-mobile');
+      ['submit-summary-modal', 'section-transition-modal', 'question-paper-modal'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add('hidden');
+      });
+      if (document.fullscreenElement && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    function startQuestionLiveTimer(secKey, qIdx) {
+      if (questionLiveTimerInterval) {
+        clearInterval(questionLiveTimerInterval);
+        questionLiveTimerInterval = null;
+      }
+      const badge = document.getElementById('q-live-timer');
+      if (!badge) return;
+
+      const renderLive = () => {
+        const prior = (timeSpentPerQuestion[secKey] && timeSpentPerQuestion[secKey][qIdx]) || 0;
+        const delta = questionStartTime > 0 ? Math.max(0, Math.floor((Date.now() - questionStartTime) / 1000)) : 0;
+        const total = prior + delta;
+        const m = String(Math.floor(total / 60)).padStart(2, '0');
+        const s = String(total % 60).padStart(2, '0');
+        badge.textContent = `⏱ ${m}:${s}`;
+      };
+
+      renderLive();
+      questionLiveTimerInterval = setInterval(renderLive, 1000);
+    }
+
+    function renderInstructionsBreakdown() {
+      const catLabel = categoryNames[selectedCategory] || selectedCategory.toUpperCase();
+      const subLabel = (selectedSubCategory || '').replace(/_/g, ' ').toUpperCase();
+      const marksPerQ = selectedCategory === 'assam_police' ? 0.5 : CORRECT_MARKS;
+      const negMarks = selectedCategory === 'assam_police' ? 0 : WRONG_PENALTY;
+
+      const badgeEl = document.getElementById('inst-exam-badge');
+      const titleEl = document.getElementById('inst-exam-title');
+      const subTitleEl = document.getElementById('inst-test-subtitle');
+      if (badgeEl) badgeEl.textContent = catLabel;
+      if (titleEl) titleEl.textContent = selectedTestTitle ? `${selectedTestTitle} — Instructions` : `${catLabel} Instructions`;
+      if (subTitleEl) subTitleEl.textContent = `${catLabel}${subLabel ? ' • ' + subLabel : ''} — Review the paper structure before starting your timer.`;
+
+      let totalQuestions = 0;
+      let totalMinutes = 0;
+      const tbody = document.getElementById('inst-sections-tbody');
+      if (tbody) tbody.innerHTML = '';
+
+      SECTION_ORDER.forEach(secKey => {
+        const count = (allQuestionsBySection[secKey] || []).length;
+        const secMarks = parseFloat((count * marksPerQ).toFixed(2));
+        const secMins = Math.round(getSectionDurationSeconds(selectedCategory, secKey) / 60);
+        totalQuestions += count;
+        totalMinutes += secMins;
+
+        if (tbody) {
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td>${cbtEscapeHtml(SECTION_NAMES[secKey] || secKey)}</td>
+            <td>${count}</td>
+            <td>${secMarks}</td>
+            <td>${timingMode === 'overall' ? 'Flexible (Overall)' : `${secMins} mins`}</td>
+          `;
+          tbody.appendChild(tr);
+        }
+      });
+
+      if (timingMode === 'overall') {
+        totalMinutes = (selectedCategory === 'assam_police') ? 120 : 60;
+      }
+
+      const totalMarks = parseFloat((totalQuestions * marksPerQ).toFixed(2));
+      const setTxt = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+      setTxt('inst-total-q', totalQuestions);
+      setTxt('inst-total-marks', totalMarks);
+      setTxt('inst-total-time', `${totalMinutes} mins`);
+      setTxt('inst-marking-scheme', `+${marksPerQ} / ${negMarks > 0 ? '−' + negMarks : 'No negative'}`);
+
+      const secRuleEl = document.getElementById('inst-section-rule');
+      if (secRuleEl) {
+        secRuleEl.textContent = timingMode === 'overall'
+          ? 'You can switch freely between any subject tabs during the overall exam timer.'
+          : 'Sections are timed individually; once a timed section ends or is submitted, you cannot return to it.';
+      }
+
+      const timerRow = document.getElementById('inst-timer-mode-row');
+      const timerSelect = document.getElementById('inst-timer-mode-select');
+      if (timerRow && timerSelect) {
+        const allowModeSwitch = SECTION_ORDER.length > 1 && selectedCategory !== 'banking' && selectedCategory !== 'weekly_quiz';
+        timerRow.classList.toggle('hidden', !allowModeSwitch);
+        if (allowModeSwitch) {
+          const overallTotalMins = selectedCategory === 'assam_police' ? 120 : 60;
+          if (timerSelect.options[0]) timerSelect.options[0].textContent = `Sectional Timer (${Math.round(TIME_PER_SECTION / 60)} min / section)`;
+          if (timerSelect.options[1]) timerSelect.options[1].textContent = `Overall Timer (${overallTotalMins} min total)`;
+          timerSelect.value = timingMode;
+          timerSelect.onchange = (e) => {
+            timingMode = e.target.value === 'overall' ? 'overall' : 'sectional';
+            renderInstructionsBreakdown();
+          };
+        }
+      }
+    }
+
+    function showInstructionsScreen() {
+      if (!instructionsScreen) {
+        enterCbtWorkstationMode();
+        quizScreen.classList.remove('hidden');
+        currentIndex = 0;
+        startSectionQuiz();
+        return;
+      }
+
+      exitCbtWorkstationMode();
+      if (quizScreen) quizScreen.classList.add('hidden');
+      if (resultScreen) resultScreen.classList.add('hidden');
+
+      renderInstructionsBreakdown();
+
+      const langSelect = document.getElementById('inst-lang-select');
+      if (langSelect) {
+        langSelect.value = selectedMockTestLanguage;
+        langSelect.onchange = (e) => {
+          selectedMockTestLanguage = e.target.value;
+          applySectionOrderForLanguage(selectedMockTestLanguage);
+          activeSectionIndex = 0;
+          initializeQuizState();
+          renderInstructionsBreakdown();
+        };
+      }
+
+      const agreeBox = document.getElementById('inst-agree-checkbox');
+      const beginBtn = document.getElementById('inst-begin-btn');
+      if (agreeBox && beginBtn) {
+        agreeBox.checked = false;
+        beginBtn.disabled = true;
+        agreeBox.onchange = () => {
+          beginBtn.disabled = !agreeBox.checked;
+        };
+      }
+
+      instructionsScreen.classList.remove('hidden');
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function cancelInstructionsScreen() {
+      if (instructionsScreen) instructionsScreen.classList.add('hidden');
+      pushUrlState(selectedCategory, selectedSubCategory, null);
+      initFromURL(true);
+    }
+
+    function beginExamSession() {
+      const agreeBox = document.getElementById('inst-agree-checkbox');
+      if (agreeBox && !agreeBox.checked) {
+        showToast('Please accept the declaration before beginning the test.', 'warning');
+        return;
+      }
+
+      if (instructionsScreen) instructionsScreen.classList.add('hidden');
+      activeSectionIndex = 0;
+      currentIndex = 0;
+      completedSections = new Set();
+
+      const liveToggle = document.getElementById('live-lang-toggle');
+      if (liveToggle) liveToggle.value = selectedMockTestLanguage;
+
+      enterCbtWorkstationMode();
+      if (quizScreen) quizScreen.classList.remove('hidden');
+      startSectionQuiz();
+    }
+
+    function handleSectionBoundaryAdvance() {
+      if (activeSectionIndex < SECTION_ORDER.length - 1) {
+        if (timingMode === 'overall') {
+          moveToNextSection();
+        } else {
+          openSectionTransitionModal();
+        }
+      } else {
+        openSubmitSummaryModal();
+      }
+    }
+
+    function openSectionTransitionModal() {
+      const modal = document.getElementById('section-transition-modal');
+      if (!modal) {
+        moveToNextSection();
+        return;
+      }
+
+      const currentSecKey = SECTION_ORDER[activeSectionIndex];
+      const nextSecKey = SECTION_ORDER[activeSectionIndex + 1];
+      const secState = quizState[currentSecKey] || [];
+      let ans = 0, rev = 0, unans = 0;
+      secState.forEach(st => {
+        if (st.status === 'answered') ans++;
+        else if (st.isReviewed) rev++;
+        else unans++;
+      });
+
+      const descEl = document.getElementById('section-transition-desc');
+      if (descEl) {
+        descEl.textContent = `You are about to leave "${SECTION_NAMES[currentSecKey] || currentSecKey}" and start "${SECTION_NAMES[nextSecKey] || nextSecKey}". Once submitted, you cannot return to the current timed section.`;
+      }
+      const statsEl = document.getElementById('section-transition-stats');
+      if (statsEl) {
+        statsEl.innerHTML = `
+          <span>Total: <strong>${secState.length}</strong></span>
+          <span>Answered: <strong>${ans}</strong></span>
+          <span>Marked: <strong>${rev}</strong></span>
+          <span>Not Answered/Visited: <strong>${unans}</strong></span>
+        `;
+      }
+      modal.classList.remove('hidden');
+    }
+
+    function closeSectionTransitionModal() {
+      const modal = document.getElementById('section-transition-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function confirmMoveToNextSection() {
+      closeSectionTransitionModal();
+      moveToNextSection();
+    }
+
+    function openSubmitSummaryModal() {
+      const currentSecKey = SECTION_ORDER[activeSectionIndex];
+      if (currentSecKey) {
+        recordTimeSpent(currentSecKey, currentIndex);
+        questionStartTime = Date.now();
+      }
+
+      const modal = document.getElementById('submit-summary-modal');
+      const tbody = document.getElementById('submit-summary-tbody');
+      if (!modal || !tbody) {
+        showResult();
+        return;
+      }
+
+      tbody.innerHTML = '';
+      SECTION_ORDER.forEach(secKey => {
+        const list = quizState[secKey] || [];
+        let ans = 0, notAns = 0, marked = 0, notVisited = 0;
+        list.forEach(st => {
+          if (st.isReviewed) {
+            if (st.status === 'answered') { ans++; marked++; }
+            else marked++;
+          } else if (st.status === 'answered') {
+            ans++;
+          } else if (st.status === 'skipped') {
+            notAns++;
+          } else {
+            notVisited++;
+          }
+        });
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td>${cbtEscapeHtml(SECTION_NAMES[secKey] || secKey)}</td>
+          <td>${list.length}</td>
+          <td>${ans}</td>
+          <td>${notAns}</td>
+          <td>${marked}</td>
+          <td>${notVisited}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      modal.classList.remove('hidden');
+    }
+
+    function closeSubmitSummaryModal() {
+      const modal = document.getElementById('submit-summary-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function confirmFinalSubmit() {
+      const currentSecKey = SECTION_ORDER[activeSectionIndex];
+      if (currentSecKey) recordTimeSpent(currentSecKey, currentIndex);
+      closeSubmitSummaryModal();
+      showResult();
+    }
+
+    function openQuestionPaperModal() {
+      const modal = document.getElementById('question-paper-modal');
+      const titleEl = document.getElementById('paper-modal-title');
+      const bodyEl = document.getElementById('question-paper-body');
+      if (!modal || !bodyEl) return;
+
+      const currentSecKey = SECTION_ORDER[activeSectionIndex];
+      if (titleEl) titleEl.textContent = `Question Paper — ${SECTION_NAMES[currentSecKey] || currentSecKey}`;
+      bodyEl.innerHTML = '';
+
+      const secState = quizState[currentSecKey] || [];
+      questions.forEach((q, idx) => {
+        let applyLang = selectedMockTestLanguage;
+        if (q.section === 'hindi') applyLang = 'hi';
+        if (q.section === 'english') applyLang = 'en';
+
+        const qTxt = typeof q.question === 'object'
+          ? (q.question[applyLang] || q.question['en'] || q.question['hi'] || q.question['as'] || q.question['bn'] || q.question['brx'] || '')
+          : (q.question || '');
+
+        const st = secState[idx] || {};
+        let badge = 'Not Visited';
+        if (st.isReviewed && st.status === 'answered') badge = 'Ans & Marked';
+        else if (st.isReviewed) badge = 'Marked';
+        else if (st.status === 'answered') badge = 'Answered';
+        else if (st.status === 'skipped') badge = 'Not Answered';
+
+        const card = document.createElement('div');
+        card.className = 'cbt-paper-item';
+        card.innerHTML = `
+          <div class="cbt-paper-item-head">
+            <span>Q${idx + 1}</span>
+            <span>${badge}</span>
+          </div>
+          <div class="cbt-paper-qtext">${cbtEscapeHtml(qTxt || '[Image Question]')}</div>
+        `;
+        card.addEventListener('click', () => {
+          closeQuestionPaperModal();
+          jumpToQuestion(idx);
+        });
+        bodyEl.appendChild(card);
+      });
+
+      modal.classList.remove('hidden');
+    }
+
+    function openInstructionsModal() {
+      const modal = document.getElementById('question-paper-modal');
+      const titleEl = document.getElementById('paper-modal-title');
+      const bodyEl = document.getElementById('question-paper-body');
+      if (!modal || !bodyEl) return;
+
+      const marksPerQ = selectedCategory === 'assam_police' ? 0.5 : CORRECT_MARKS;
+      const negMarks = selectedCategory === 'assam_police' ? 0 : WRONG_PENALTY;
+      if (titleEl) titleEl.textContent = 'Exam Instructions';
+      bodyEl.innerHTML = `
+        <div class="inst-rules-box" style="margin-bottom:0;">
+          <ol class="inst-rules-list">
+            <li>Countdown timer in the top bar tracks remaining time. Sections/exam auto-submit at 00:00.</li>
+            <li>Marking scheme: <strong>+${marksPerQ}</strong> per correct answer, <strong>${negMarks > 0 ? '−' + negMarks : '0'}</strong> negative penalty per wrong answer.</li>
+            <li>Questions saved as <strong>Answered &amp; Marked for Review</strong> are included in evaluation.</li>
+            <li>Click any question number in the right palette or Question Paper modal to jump directly.</li>
+          </ol>
+          <div class="inst-legend-grid" style="margin-top:12px;">
+            <div class="inst-legend-item"><span class="legend-dot gray"></span><span>Not Visited</span></div>
+            <div class="inst-legend-item"><span class="legend-dot red"></span><span>Not Answered</span></div>
+            <div class="inst-legend-item"><span class="legend-dot green"></span><span>Answered</span></div>
+            <div class="inst-legend-item"><span class="legend-dot yellow"></span><span>Marked for Review</span></div>
+            <div class="inst-legend-item"><span class="legend-dot yellow-green"></span><span>Answered &amp; Marked</span></div>
+          </div>
+        </div>
+      `;
+      modal.classList.remove('hidden');
+    }
+
+    function closeQuestionPaperModal() {
+      const modal = document.getElementById('question-paper-modal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    function toggleExamFullscreen() {
+      if (!document.fullscreenElement) {
+        if (document.documentElement.requestFullscreen) {
+          document.documentElement.requestFullscreen().catch(() => {});
+        }
+      } else if (document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    // ── Section Tabs Navigation (Always Visible in CBT Mode) ───────────
     function renderSectionTabs() {
       const container = document.getElementById('section-tabs-container');
       if (!container) return;
 
-      if (timingMode === 'overall') {
-        container.classList.remove('hidden');
-        container.innerHTML = '';
-        SECTION_ORDER.forEach((secKey, index) => {
-          const btn = document.createElement('button');
-          btn.className = 'section-tab-btn';
-          if (index === activeSectionIndex) {
-            btn.classList.add('active');
-          }
-          btn.textContent = SECTION_NAMES[secKey] || secKey;
-          btn.onclick = () => switchSection(index);
-          container.appendChild(btn);
-        });
-      } else {
+      if (!SECTION_ORDER || SECTION_ORDER.length === 0) {
         container.classList.add('hidden');
+        return;
       }
+
+      container.classList.remove('hidden');
+      container.innerHTML = '';
+
+      SECTION_ORDER.forEach((secKey, index) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'section-tab-btn';
+        const label = SECTION_NAMES[secKey] || secKey;
+
+        if (index === activeSectionIndex) {
+          btn.classList.add('active');
+          btn.textContent = label;
+        } else if (timingMode === 'sectional') {
+          if (index < activeSectionIndex || completedSections.has(secKey)) {
+            btn.classList.add('is-completed');
+            btn.textContent = `${label} ✓`;
+            btn.disabled = true;
+            btn.title = 'Section completed';
+          } else {
+            btn.classList.add('is-locked');
+            btn.textContent = `🔒 ${label}`;
+            btn.disabled = true;
+            btn.title = 'Locked until current timed section completes';
+          }
+        } else {
+          btn.textContent = label;
+          btn.onclick = () => switchSection(index);
+        }
+
+        container.appendChild(btn);
+      });
     }
 
     function switchSection(index) {
@@ -1167,6 +1663,9 @@
     }
 
     function moveToNextSection() {
+      const doneSection = SECTION_ORDER[activeSectionIndex];
+      if (doneSection) completedSections.add(doneSection);
+
       if (activeSectionIndex < SECTION_ORDER.length - 1) {
         activeSectionIndex++;
         currentIndex = 0;
@@ -1187,8 +1686,15 @@
       selectedOption = state.selectedIdx;
 
       const q = questions[currentIndex];
-      progressText.textContent = `${currentIndex + 1} of ${questions.length}`;
+      progressText.textContent = `Question ${currentIndex + 1} of ${questions.length}`;
       progressFill.style.width = `${((currentIndex) / questions.length) * 100}%`;
+
+      const marksPill = document.getElementById('q-marks-pill');
+      if (marksPill) {
+        const pos = selectedCategory === 'assam_police' ? '+0.5' : `+${CORRECT_MARKS}`;
+        const neg = selectedCategory === 'assam_police' ? '−0' : `−${WRONG_PENALTY}`;
+        marksPill.textContent = `${pos} | ${neg}`;
+      }
 
       let applyLang = selectedMockTestLanguage;
       if (q.section === 'hindi') applyLang = 'hi';
@@ -1261,8 +1767,9 @@
       questionText.classList.add('slide-in');
       optionsList.classList.add('slide-in');
 
-      // Record start time for time-per-question tracking
+      // Record start time for time-per-question tracking & live stopwatch
       questionStartTime = Date.now();
+      startQuestionLiveTimer(currentSectionKey, currentIndex);
 
       ensureMathJax().then(() => {
         if (window.MathJax && window.MathJax.typesetPromise) {
@@ -1342,7 +1849,9 @@
         loadQuestion();
         renderPalette();
       } else {
-        moveToNextSection();
+        renderPalette();
+        updateNextButtonText();
+        handleSectionBoundaryAdvance();
       }
     }
 
@@ -1365,20 +1874,38 @@
         loadQuestion();
         renderPalette();
       } else {
-        // Last question handling inside a sectional environment
-        moveToNextSection();
+        renderPalette();
+        updateNextButtonText();
+        handleSectionBoundaryAdvance();
       }
     }
 
-    // ── Question Palette Render ──────────────────────────
+    // ── Question Palette Render & Live Counts ──────────────
     function renderPalette() {
       if (!paletteGrid) return;
       paletteGrid.innerHTML = '';
       
       const currentSectionKey = SECTION_ORDER[activeSectionIndex];
-      const currentSectionState = quizState[currentSectionKey];
+      const currentSectionState = quizState[currentSectionKey] || [];
+
+      let cntAnswered = 0;
+      let cntSkipped = 0;
+      let cntNotVisited = 0;
+      let cntReview = 0;
+      let cntReviewAnswered = 0;
       
       currentSectionState.forEach((state, i) => {
+        if (state.isReviewed) {
+          if (state.status === 'answered') cntReviewAnswered++;
+          else cntReview++;
+        } else if (state.status === 'answered') {
+          cntAnswered++;
+        } else if (state.status === 'skipped') {
+          cntSkipped++;
+        } else {
+          cntNotVisited++;
+        }
+
         const btn = document.createElement('button');
         btn.className = 'palette-btn';
         btn.textContent = i + 1;
@@ -1402,6 +1929,16 @@
         btn.addEventListener('click', () => jumpToQuestion(i));
         paletteGrid.appendChild(btn);
       });
+
+      const setCount = (id, val) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = val;
+      };
+      setCount('cnt-answered', cntAnswered);
+      setCount('cnt-skipped', cntSkipped);
+      setCount('cnt-not-visited', cntNotVisited);
+      setCount('cnt-review', cntReview);
+      setCount('cnt-review-answered', cntReviewAnswered);
     }
 
     // ── Jump to Question Palette Navigation ──────────────
@@ -1455,7 +1992,9 @@
       const lastSectionKey = SECTION_ORDER[activeSectionIndex];
       recordTimeSpent(lastSectionKey, currentIndex);
 
+      exitCbtWorkstationMode();
       quizScreen.classList.add('hidden');
+      if (instructionsScreen) instructionsScreen.classList.add('hidden');
       resetErrorReportUI();
       resultScreen.classList.remove('hidden');
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1514,6 +2053,7 @@
       document.getElementById('res-wrong').textContent = wrongCount;
       document.getElementById('res-score').textContent = score.toFixed(2);
       document.getElementById('res-total-marks').textContent = totalPossible.toFixed(2);
+      updateResultAnalyticsUI(totalQuestionsAcrossQuiz, attemptedCount, correctCount, timeSpentPerQuestion);
 
       if (resultExamBadge) {
         const catName = categoryNames[selectedCategory] || selectedCategory.toUpperCase();
@@ -1675,6 +2215,13 @@
       const hideHindi = (category === 'assam_police');
 
       const targets = [
+        {
+          id: 'inst-lang-select',
+          hi: 'inst-hindi-option',
+          as: 'inst-assamese-option',
+          bn: 'inst-bengali-option',
+          brx: 'inst-bodo-option'
+        },
         {
           id: 'live-lang-toggle',
           hi: 'live-hindi-option',
@@ -2626,13 +3173,14 @@ ${explanationInfo.html}</div>
                   return;
                 }
 
-                // ── Mock Test Mode (original flow) ──
+                // ── Mock Test Mode (CBT Instructions -> Workstation) ──
+                selectedTestTitle = testData.testName || '';
                 if (category === 'assam_police' && (actualSub === 'full_mock' || actualSub === 'previous_year')) {
                   timingMode = 'overall';
-                  fetchQuestions(category, actualSub, testData.testId, testLang);
+                  fetchQuestions(category, actualSub, testData.testId, testLang, { testName: testData.testName, keepTimingMode: true });
                 } else {
                   timingMode = 'sectional'; // 15 minutes per section default
-                  fetchQuestions(category, actualSub, testData.testId, testLang);
+                  fetchQuestions(category, actualSub, testData.testId, testLang, { testName: testData.testName, keepTimingMode: true });
                 }
               };
               listContainer.appendChild(btn);
@@ -2733,6 +3281,9 @@ ${explanationInfo.html}</div>
       initializeQuizState();
       questionStartTime = 0;
 
+      // Reset completed sections & re-enter CBT workstation
+      completedSections = new Set();
+
       // Clear save status and section breakdown from previous attempt
       const statusContainer = document.getElementById('save-status-container');
       if (statusContainer) statusContainer.innerHTML = '';
@@ -2742,6 +3293,7 @@ ${explanationInfo.html}</div>
       // Switch screens
       closeResultPalette();
       resultScreen.classList.add('hidden');
+      enterCbtWorkstationMode();
       quizScreen.classList.remove('hidden');
       window.scrollTo({ top: 0, behavior: 'smooth' });
 
@@ -2777,11 +3329,13 @@ ${explanationInfo.html}</div>
           clearInterval(timerInterval);
           timerInterval = null;
         }
+        exitCbtWorkstationMode();
         pushUrlState(selectedCategory, selectedSubCategory, null);
         initFromURL(true);
         
         activeSectionIndex = 0;
         currentIndex = 0;
+        completedSections = new Set();
       });
     }
 
@@ -3382,6 +3936,17 @@ ${explanationInfo.html}</div>
     window.clearResponse = clearResponse;
     window.toggleLanguage = toggleLanguage;
     window.toggleResultPalette = toggleResultPalette;
+    window.cancelInstructionsScreen = cancelInstructionsScreen;
+    window.beginExamSession = beginExamSession;
+    window.openQuestionPaperModal = openQuestionPaperModal;
+    window.closeQuestionPaperModal = closeQuestionPaperModal;
+    window.openInstructionsModal = openInstructionsModal;
+    window.toggleExamFullscreen = toggleExamFullscreen;
+    window.openSubmitSummaryModal = openSubmitSummaryModal;
+    window.closeSubmitSummaryModal = closeSubmitSummaryModal;
+    window.confirmFinalSubmit = confirmFinalSubmit;
+    window.closeSectionTransitionModal = closeSectionTransitionModal;
+    window.confirmMoveToNextSection = confirmMoveToNextSection;
     window.handleLogout = handleLogout;
     window.handleGoogleLogin = handleGoogleLogin;
     window.openHeaderLogin = openHeaderLogin;
@@ -3704,7 +4269,8 @@ ${explanationInfo.html}</div>
     const studyModeScreen = document.getElementById('study-mode-screen');
 
     function hideAllScreens() {
-      [startScreen, subScreen, testSelectionScreen, quizScreen, resultScreen, myResultsScreen, studyModeScreen]
+      exitCbtWorkstationMode();
+      [startScreen, subScreen, testSelectionScreen, instructionsScreen, quizScreen, resultScreen, myResultsScreen, studyModeScreen]
         .forEach(s => { if (s) s.classList.add('hidden'); });
     }
 
@@ -3865,7 +4431,7 @@ ${explanationInfo.html}</div>
             if (exam && sub && test) {
               sessionStorage.setItem('is_reattempting', 'true');
               hideAllScreens();
-              fetchQuestions(exam, sub, test, selectedMockTestLanguage);
+              fetchQuestions(exam, sub, test, selectedMockTestLanguage, { skipInstructions: true });
             }
           });
         }

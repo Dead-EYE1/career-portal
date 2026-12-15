@@ -76,8 +76,8 @@
   <noscript>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
   </noscript>
-  <link rel="stylesheet" href="/mock-test/mocktest.css?v=66" />
-  <link rel="stylesheet" href="/mock-test/theme-light.css?v=66" />
+  <link rel="stylesheet" href="/mock-test/mocktest.css?v=67" />
+  <link rel="stylesheet" href="/mock-test/theme-light.css?v=67" />
   <script>
     (function () {
       const savedTheme = localStorage.getItem('mocktest_theme');
@@ -669,104 +669,228 @@
   </div>
 
   <!-- ══════════════════════════════════════════════ -->
-  <!--  QUIZ SCREEN                                   -->
+  <!--  INSTRUCTIONS & DECLARATION SCREEN             -->
   <!-- ══════════════════════════════════════════════ -->
-  <div class="card hidden" id="quiz-screen">
+  <div class="card hidden" id="instructions-screen">
+    <div class="sub-header">
+      <div class="flex-row-gap">
+        <button class="back-btn" onclick="cancelInstructionsScreen()" aria-label="Go back to test selection">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
+            stroke-linejoin="round">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+          Back to Tests
+        </button>
+      </div>
+      <span class="exam-badge" id="inst-exam-badge">CBT EXAM</span>
+    </div>
+
+    <div class="inst-header-block">
+      <h2 class="quiz-title" id="inst-exam-title">General Instructions</h2>
+      <p class="quiz-desc" id="inst-test-subtitle">Please read the exam pattern and instructions carefully before starting.</p>
+    </div>
+
+    <div class="inst-summary-chips">
+      <span class="inst-chip"><strong>Questions:</strong> <span id="inst-total-q">0</span></span>
+      <span class="inst-chip"><strong>Max Marks:</strong> <span id="inst-total-marks">0</span></span>
+      <span class="inst-chip"><strong>Duration:</strong> <span id="inst-total-time">0 mins</span></span>
+      <span class="inst-chip"><strong>Marking:</strong> <span id="inst-marking-scheme">+1 / -0.25</span></span>
+    </div>
+
+    <div class="inst-table-wrap">
+      <table class="inst-table">
+        <thead>
+          <tr>
+            <th>Section / Subject</th>
+            <th>Questions</th>
+            <th>Marks</th>
+            <th>Duration</th>
+          </tr>
+        </thead>
+        <tbody id="inst-sections-tbody"></tbody>
+      </table>
+    </div>
+
+    <div class="inst-rules-box">
+      <h3>General Exam Instructions</h3>
+      <ol class="inst-rules-list">
+        <li>The clock will be set at the server. The countdown timer in the top-right corner displays remaining time. When the timer reaches zero, the section/exam submits automatically.</li>
+        <li id="inst-section-rule">Sections are timed individually; once a timed section ends or is submitted, you cannot return to it.</li>
+        <li>Questions marked as <strong>Answered &amp; Marked for Review</strong> will be evaluated in final scoring.</li>
+        <li>You can switch display language anytime during the test using the top language selector (where translations exist).</li>
+      </ol>
+
+      <div class="inst-legend-grid">
+        <div class="inst-legend-item"><span class="legend-dot gray"></span><span><strong>Not Visited:</strong> You have not viewed the question yet.</span></div>
+        <div class="inst-legend-item"><span class="legend-dot red"></span><span><strong>Not Answered:</strong> Viewed, but no option saved.</span></div>
+        <div class="inst-legend-item"><span class="legend-dot green"></span><span><strong>Answered:</strong> Response saved for evaluation.</span></div>
+        <div class="inst-legend-item"><span class="legend-dot yellow"></span><span><strong>Marked for Review:</strong> Flagged to revisit (not answered).</span></div>
+        <div class="inst-legend-item"><span class="legend-dot yellow-green"></span><span><strong>Answered &amp; Marked:</strong> Saved and will be evaluated.</span></div>
+      </div>
+    </div>
+
+    <div class="inst-controls-panel">
+      <div class="inst-control-row hidden" id="inst-timer-mode-row">
+        <label class="inst-control-label" for="inst-timer-mode-select">Exam Timer Mode:</label>
+        <select id="inst-timer-mode-select" class="lang-select">
+          <option value="sectional">Sectional Timer (15 min / section)</option>
+          <option value="overall">Overall Timer (60 min total)</option>
+        </select>
+      </div>
+
+      <div class="inst-control-row">
+        <label class="inst-control-label" for="inst-lang-select">Choose Default Language:</label>
+        <select id="inst-lang-select" class="lang-select">
+          <option value="en">English</option>
+          <option value="hi" id="inst-hindi-option">हिन्दी (Hindi)</option>
+          <option value="as" id="inst-assamese-option">অসমীয়া (Assamese)</option>
+          <option value="bn" id="inst-bengali-option">বাংলা (Bengali)</option>
+          <option value="brx" id="inst-bodo-option">बड़ो (Bodo)</option>
+        </select>
+      </div>
+
+      <label class="inst-declaration">
+        <input type="checkbox" id="inst-agree-checkbox" />
+        <span>I have read and understood all the instructions. I agree to abide by the exam rules and am ready to start the test.</span>
+      </label>
+
+      <div class="inst-actions">
+        <button type="button" class="back-select-btn" onclick="cancelInstructionsScreen()">← Back</button>
+        <button type="button" class="next-btn inst-begin-btn" id="inst-begin-btn" onclick="beginExamSession()" disabled>
+          I am ready to begin →
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══════════════════════════════════════════════ -->
+  <!--  QUIZ SCREEN (CBT EXAM WORKSTATION)            -->
+  <!-- ══════════════════════════════════════════════ -->
+  <div class="card hidden cbt-workstation" id="quiz-screen">
+    <!-- Top CBT Exam Header Bar -->
+    <div class="cbt-exam-bar">
+      <div class="cbt-bar-left">
+        <button class="back-btn cbt-exit-btn" onclick="confirmExitQuiz()">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
+            stroke-linejoin="round">
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+          Exit
+        </button>
+        <div class="cbt-title-group">
+          <span class="cbt-exam-name" id="cbt-exam-title">Mock Test</span>
+          <span class="cbt-exam-sub" id="cbt-exam-subtitle">Live CBT Simulator</span>
+        </div>
+      </div>
+
+      <div class="cbt-bar-right">
+        <button type="button" class="cbt-tool-btn" onclick="openQuestionPaperModal()" title="View full question paper">
+          📄 <span class="hide-xs">Question Paper</span>
+        </button>
+        <button type="button" class="cbt-tool-btn" onclick="openInstructionsModal()" title="View exam instructions">
+          ℹ️ <span class="hide-xs">Instructions</span>
+        </button>
+        <select id="live-lang-toggle" onchange="toggleLanguage(this.value)" title="Toggle test language">
+          <option value="en">English</option>
+          <option value="hi" id="live-hindi-option">हिन्दी</option>
+          <option value="as" id="live-assamese-option">অসমীয়া</option>
+          <option value="bn" id="live-bengali-option">বাংলা</option>
+          <option value="brx" id="live-bodo-option">बड़ो</option>
+        </select>
+        <div class="timer-badge" id="timer-badge">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+            stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10" />
+            <path d="M12 6v6l4 2" />
+          </svg>
+          <span id="timer-display">15:00</span>
+        </div>
+        <button type="button" class="cbt-tool-btn cbt-fs-btn" id="cbt-fullscreen-btn" onclick="toggleExamFullscreen()" title="Toggle Fullscreen">
+          ⛶
+        </button>
+        <button class="palette-toggle-btn"
+          onclick="document.querySelector('.quiz-sidebar').classList.toggle('show-mobile')" title="Toggle Palette">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+            stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7"></rect>
+            <rect x="14" y="3" width="7" height="7"></rect>
+            <rect x="14" y="14" width="7" height="7"></rect>
+            <rect x="3" y="14" width="7" height="7"></rect>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Always-Visible Section Tabs Bar -->
+    <div id="section-tabs-container" class="section-tabs-container"></div>
+
     <div class="quiz-layout">
       <!-- Left Column: Quiz Main Content -->
       <div class="quiz-main-content">
-        <!-- Back Header -->
-        <div class="sub-header quiz-sub-header">
-          <button class="back-btn" onclick="confirmExitQuiz()">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
-              stroke-linejoin="round">
-              <line x1="19" y1="12" x2="5" y2="12"></line>
-              <polyline points="12 19 5 12 12 5"></polyline>
-            </svg>
-            Exit Test
-          </button>
-
-          <div class="quiz-header-actions">
-            <select id="live-lang-toggle" onchange="toggleLanguage(this.value)" title="Toggle test language">
-              <option value="en">English</option>
-              <option value="hi" id="live-hindi-option">हिन्दी</option>
-              <option value="as" id="live-assamese-option">অসমীয়া</option>
-              <option value="bn" id="live-bengali-option">বাংলা</option>
-              <option value="brx" id="live-bodo-option">बड़ो</option>
-            </select>
-            <button class="palette-toggle-btn"
-              onclick="document.querySelector('.quiz-sidebar').classList.toggle('show-mobile')" title="Toggle Palette">
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
-                stroke-linejoin="round">
-                <rect x="3" y="3" width="7" height="7"></rect>
-                <rect x="14" y="3" width="7" height="7"></rect>
-                <rect x="14" y="14" width="7" height="7"></rect>
-                <rect x="3" y="14" width="7" height="7"></rect>
-              </svg>
-            </button>
-          </div>
-        </div>
-
-        <!-- Top Bar -->
-        <div class="top-bar">
-          <div class="timer-badge" id="timer-badge">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
-              stroke-linejoin="round">
-              <circle cx="12" cy="12" r="10" />
-              <path d="M12 6v6l4 2" />
-            </svg>
-            <span id="timer-display">15:00</span>
-          </div>
+        <!-- Question Meta Strip -->
+        <div class="cbt-question-meta-bar">
           <div class="progress-badge">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
               stroke-linejoin="round">
               <path d="M9 11l3 3L22 4" />
               <path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11" />
             </svg>
-            <span id="progress-text">1 of X</span>
+            <span id="progress-text">Question 1 of X</span>
+          </div>
+          <div class="cbt-q-badges">
+            <span class="cbt-q-timer" id="q-live-timer" title="Time spent on this question">⏱ 00:00</span>
+            <span class="cbt-marks-pill" id="q-marks-pill">+1 | −0.25</span>
           </div>
         </div>
-
-        <!-- Section Tabs (for Overall Mode) -->
-        <div id="section-tabs-container" class="section-tabs-container hidden"></div>
 
         <!-- Progress Bar -->
         <div class="progress-track">
           <div class="progress-fill" id="progress-fill"></div>
         </div>
 
-        <!-- Question -->
-        <p class="question-text" id="question-text"></p>
+        <!-- Question Scrollable Area -->
+        <div class="cbt-question-scroll">
+          <p class="question-text" id="question-text"></p>
 
-        <!-- Question Image (hidden by default) -->
-        <img id="question-image" class="question-image" src="" loading="lazy" decoding="async"
-          alt="Question illustration" />
+          <!-- Question Image (hidden by default) -->
+          <img id="question-image" class="question-image" src="" loading="lazy" decoding="async"
+            alt="Question illustration" />
 
-        <!-- Options -->
-        <div class="options-list" id="options-list"></div>
+          <!-- Options -->
+          <div class="options-list" id="options-list"></div>
+        </div>
 
-        <!-- Submit / Next Button -->
-        <div class="quiz-action-buttons">
-          <button class="prev-btn quiz-nav-btn" id="prev-question-btn" title="Go to previous question"
-            onclick="handlePrevClick()">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
-              stroke-linejoin="round" class="quiz-nav-icon">
-              <line x1="19" y1="12" x2="5" y2="12"></line>
-              <polyline points="12 19 5 12 12 5"></polyline>
-            </svg>
-          </button>
-
-          <button type="button" class="clear-btn" id="clear-btn" onclick="clearResponse()">Clear</button>
-
-          <button class="review-btn" id="review-btn">Mark for Review</button>
-          <button class="next-btn save-next-btn" id="next-btn">Save & Next →</button>
+        <!-- Sticky Exam Action Bar -->
+        <div class="quiz-action-buttons cbt-action-footer">
+          <div class="cbt-action-left">
+            <button class="prev-btn quiz-nav-btn" id="prev-question-btn" title="Go to previous question"
+              onclick="handlePrevClick()">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
+                stroke-linejoin="round" class="quiz-nav-icon">
+                <line x1="19" y1="12" x2="5" y2="12"></line>
+                <polyline points="12 19 5 12 12 5"></polyline>
+              </svg>
+            </button>
+            <button type="button" class="clear-btn" id="clear-btn" onclick="clearResponse()">Clear Response</button>
+            <button class="review-btn" id="review-btn">Mark for Review &amp; Next</button>
+          </div>
+          <div class="cbt-action-right">
+            <button class="next-btn save-next-btn" id="next-btn">Save &amp; Next →</button>
+            <button type="button" class="cbt-submit-btn" id="quiz-submit-btn" onclick="openSubmitSummaryModal()">Submit Test</button>
+          </div>
         </div>
       </div>
 
-      <!-- Right Column: Sidebar Palette (PC monitors only) -->
+      <!-- Right Column: CBT Palette Sidebar -->
       <div class="quiz-sidebar">
-        <h3 class="sidebar-title">
-          <span id="sidebar-subject-title">SUBJECT: REASONING</span>
+        <div class="cbt-candidate-strip">
+          <img id="cbt-candidate-avatar" class="cbt-candidate-avatar" src="" alt="Candidate" />
+          <div class="cbt-candidate-meta">
+            <span class="cbt-candidate-name" id="cbt-candidate-name">Candidate</span>
+            <span class="cbt-candidate-sub">Active CBT Session</span>
+          </div>
           <button class="palette-close-btn"
             onclick="document.querySelector('.quiz-sidebar').classList.remove('show-mobile')" title="Close Palette">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
@@ -775,31 +899,42 @@
               <line x1="6" y1="6" x2="18" y2="18"></line>
             </svg>
           </button>
-        </h3>
-        <div class="palette-grid" id="palette-grid">
-          <!-- Dynamically populated numbered buttons -->
         </div>
-        <div class="palette-legend">
+
+        <h3 class="sidebar-title">
+          <span id="sidebar-subject-title">SUBJECT: REASONING</span>
+        </h3>
+
+        <div class="palette-legend cbt-palette-legend">
           <div class="legend-item">
-            <span class="legend-dot green"></span>
+            <span class="legend-dot green" id="cnt-answered">0</span>
             <span>Answered</span>
           </div>
           <div class="legend-item">
-            <span class="legend-dot red"></span>
-            <span>Skipped</span>
+            <span class="legend-dot red" id="cnt-skipped">0</span>
+            <span>Not Answered</span>
           </div>
           <div class="legend-item">
-            <span class="legend-dot yellow"></span>
-            <span>Review</span>
-          </div>
-          <div class="legend-item">
-            <span class="legend-dot yellow-green"></span>
-            <span>Ans & Review</span>
-          </div>
-          <div class="legend-item">
-            <span class="legend-dot gray"></span>
+            <span class="legend-dot gray" id="cnt-not-visited">0</span>
             <span>Not Visited</span>
           </div>
+          <div class="legend-item">
+            <span class="legend-dot yellow" id="cnt-review">0</span>
+            <span>Marked</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-dot yellow-green" id="cnt-review-answered">0</span>
+            <span>Ans &amp; Marked</span>
+          </div>
+        </div>
+
+        <div class="palette-grid" id="palette-grid">
+          <!-- Dynamically populated numbered buttons -->
+        </div>
+
+        <div class="cbt-sidebar-footer">
+          <button type="button" class="cbt-sidebar-paper-btn" onclick="openQuestionPaperModal()">📄 Question Paper</button>
+          <button type="button" class="cbt-sidebar-submit-btn" onclick="openSubmitSummaryModal()">Submit Test</button>
         </div>
       </div>
     </div>
@@ -922,6 +1057,21 @@
       <div class="fs-total">out of <span id="res-total-marks">0.00</span></div>
     </div>
 
+    <div class="res-analytics-row" id="res-analytics-row">
+      <div class="res-stat-pill">
+        <span class="res-stat-label">Accuracy</span>
+        <span class="res-stat-val" id="res-accuracy">0%</span>
+      </div>
+      <div class="res-stat-pill">
+        <span class="res-stat-label">Time Taken</span>
+        <span class="res-stat-val" id="res-time-taken">0m 0s</span>
+      </div>
+      <div class="res-stat-pill">
+        <span class="res-stat-label">Avg / Question</span>
+        <span class="res-stat-val" id="res-avg-time">0s</span>
+      </div>
+    </div>
+
     <!-- Section-Wise Breakdown -->
     <div class="section-breakdown" id="section-breakdown"></div>
 
@@ -1040,10 +1190,70 @@
     © 2026 <a href="/">NJ Hub — NJU Test (www.newjobupdates.in)</a>. All Rights Reserved. • Practice makes perfect.
   </footer>
 
+  <!-- Submit Summary Modal -->
+  <div class="login-modal-overlay hidden" id="submit-summary-modal">
+    <div class="cbt-modal-card">
+      <div class="cbt-modal-header">
+        <h3 id="submit-modal-title">Exam Submission Summary</h3>
+        <button type="button" class="cbt-modal-close" onclick="closeSubmitSummaryModal()" aria-label="Close">✕</button>
+      </div>
+      <p class="cbt-modal-sub" id="submit-modal-subtitle">Review your response summary before final submission. Once submitted, you cannot change answers.</p>
+      <div class="inst-table-wrap">
+        <table class="inst-table cbt-summary-table">
+          <thead>
+            <tr>
+              <th>Section</th>
+              <th>Total</th>
+              <th>Answered</th>
+              <th>Not Ans</th>
+              <th>Marked</th>
+              <th>Not Visited</th>
+            </tr>
+          </thead>
+          <tbody id="submit-summary-tbody"></tbody>
+        </table>
+      </div>
+      <div class="cbt-modal-actions">
+        <button type="button" class="back-select-btn" onclick="closeSubmitSummaryModal()">Return to Test</button>
+        <button type="button" class="next-btn" id="confirm-submit-btn" onclick="confirmFinalSubmit()">Confirm &amp; Submit</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Section Transition Modal (Sectional Mode) -->
+  <div class="login-modal-overlay hidden" id="section-transition-modal">
+    <div class="cbt-modal-card cbt-modal-compact">
+      <div class="cbt-modal-header">
+        <h3>Proceed to Next Section?</h3>
+        <button type="button" class="cbt-modal-close" onclick="closeSectionTransitionModal()" aria-label="Close">✕</button>
+      </div>
+      <p class="cbt-modal-sub" id="section-transition-desc">Once you move to the next section, you cannot return to the current timed section.</p>
+      <div class="cbt-transition-stats" id="section-transition-stats"></div>
+      <div class="cbt-modal-actions">
+        <button type="button" class="back-select-btn" onclick="closeSectionTransitionModal()">Stay Here</button>
+        <button type="button" class="next-btn" onclick="confirmMoveToNextSection()">Proceed to Next Section →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Question Paper / Instructions Quick Modal -->
+  <div class="login-modal-overlay hidden" id="question-paper-modal">
+    <div class="cbt-modal-card cbt-paper-modal">
+      <div class="cbt-modal-header">
+        <h3 id="paper-modal-title">Question Paper</h3>
+        <button type="button" class="cbt-modal-close" onclick="closeQuestionPaperModal()" aria-label="Close">✕</button>
+      </div>
+      <div class="cbt-paper-body" id="question-paper-body"></div>
+      <div class="cbt-modal-actions">
+        <button type="button" class="next-btn" onclick="closeQuestionPaperModal()">Back to Test</button>
+      </div>
+    </div>
+  </div>
+
   <!-- ══════════════════════════════════════════════ -->
   <!--  JAVASCRIPT (Firebase Firestore Integration)   -->
   <!-- ══════════════════════════════════════════════ -->
-  <script type="module" src="/mock-test/mocktest.js?v=66"></script>
+  <script type="module" src="/mock-test/mocktest.js?v=67"></script>
 </body>
 
 </html>
