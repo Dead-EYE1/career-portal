@@ -4602,9 +4602,9 @@ body.cbt-inst-active .footer {
 .cbt-question-meta-bar {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 10px;
-  margin-bottom: 10px;
+  margin-bottom: 6px;
   flex-wrap: wrap;
 }
 
@@ -5793,6 +5793,16 @@ body.cbt-inst-active .footer {
     font-size: 0.78rem;
   }
 }
+
+/* Inline math superscripts without distorting line height */
+sup.math-sup {
+  font-size: 0.72em;
+  line-height: 0;
+  position: relative;
+  vertical-align: baseline;
+  top: -0.45em;
+}
+
 
 
 

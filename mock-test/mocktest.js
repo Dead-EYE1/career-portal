@@ -1123,8 +1123,6 @@
     const resultScreen  = document.getElementById('result-screen');
     const timerDisplay  = document.getElementById('timer-display');
     const timerBadge    = document.getElementById('timer-badge');
-    const progressText  = document.getElementById('progress-text');
-    const progressFill  = document.getElementById('progress-fill');
     const questionText  = document.getElementById('question-text');
     const questionImage = document.getElementById('question-image');
     const optionsList   = document.getElementById('options-list');
@@ -1541,6 +1539,102 @@
         '"': '&quot;',
         "'": '&#39;'
       }[ch]));
+    }
+
+    /** Formats ASCII math expressions into clean HTML symbols (÷, ×, −, √, superscripts) safely. */
+    function formatMathText(rawText) {
+      let str = String(rawText || '');
+      if (!str) return '';
+
+      // Protect URLs and calendar dates before escaping and math formatting
+      const protectedTokens = [];
+      const holdToken = (val) => {
+        const idx = protectedTokens.length;
+        protectedTokens.push(val);
+        return `\u0000MTK${idx}\u0000`;
+      };
+
+      str = str.replace(/https?:\/\/[^\s<>()]+/gi, (m) => holdToken(cbtEscapeHtml(m)));
+      str = str.replace(/\b(?:\d{1,2}\/\d{1,2}\/\d{2,4}|\d{4}\/\d{1,2}\/\d{1,2})\b/g, (m) => holdToken(cbtEscapeHtml(m)));
+
+      str = cbtEscapeHtml(str);
+
+      // Backslash LaTeX-style symbols written without $...$ wrappers
+      str = str
+        .replace(/\\times\b/g, '×')
+        .replace(/\\div\b/g, '÷')
+        .replace(/\\pm\b/g, '±')
+        .replace(/\\le(?:q)?\b/g, '≤')
+        .replace(/\\ge(?:q)?\b/g, '≥')
+        .replace(/\\ne(?:q)?\b/g, '≠')
+        .replace(/\\approx\b/g, '≈')
+        .replace(/\\pi\b/g, 'π')
+        .replace(/\\theta\b/g, 'θ')
+        .replace(/\\alpha\b/g, 'α')
+        .replace(/\\beta\b/g, 'β')
+        .replace(/\\gamma\b/g, 'γ')
+        .replace(/\\delta\b/g, 'δ')
+        .replace(/\\angle\b/g, '∠')
+        .replace(/\\triangle\b/g, '△')
+        .replace(/\\perp\b/g, '⊥')
+        .replace(/\\parallel\b/g, '∥')
+        .replace(/\\degree\b|\\circ\b/g, '°')
+        .replace(/\\sqrt\s*\{([^{}]+)\}/g, '√($1)')
+        .replace(/\\sqrt\b/g, '√');
+
+      // Roots, relational operators, and pi in math contexts
+      str = str
+        .replace(/\bcbrt\s*\(\s*([^()]+)\s*\)/gi, (_, inner) => `∛(${inner.trim()})`)
+        .replace(/\bsqrt\s*\(\s*(\d+(?:\.\d+)?|[a-zA-Z])\s*\)/gi, '√$1')
+        .replace(/\bsqrt\s*\(\s*([^()]+)\s*\)/gi, (_, inner) => `√(${inner.trim()})`)
+        .replace(/\bsqrt\s*(\d+(?:\.\d+)?)\b/gi, '√$1')
+        .replace(/\bsqrt\s+([a-zA-Z])\b/gi, '√$1')
+        .replace(/&lt;=/g, '≤')
+        .replace(/&gt;=/g, '≥')
+        .replace(/!=|&lt;&gt;/g, '≠')
+        .replace(/~=/g, '≈')
+        .replace(/\+-|\+\/-/g, '±')
+        .replace(/(^|[\s(=+\-×÷√])pi(?=$|[\s)*\/^=+\-×÷,?.])/g, '$1π')
+        .replace(/(\d)pi\b/g, '$1π');
+
+      // Degree marker like 60^o or 90^°
+      str = str.replace(/(\d+(?:\.\d+)?)\s*\^\s*(?:o\b|°)/g, '$1°');
+
+      // Hold formatted superscripts as tokens so inner fractional exponents like 16^(1/2) stay intact
+      // while outer expressions like 36^2/12 still recognize the exponent token as a math operand.
+      const supTokens = [];
+      const holdSup = (expText) => {
+        const idx = supTokens.length;
+        supTokens.push(`<sup class="math-sup">${expText}</sup>`);
+        return `\u0000MSUP${idx}\u0000`;
+      };
+
+      str = str.replace(/([a-zA-Z0-9\)\]])\s*\^\s*\(([^()]{1,24})\)/g, (_, base, exp) => {
+        const cleanExp = exp.trim().replace(/\s*\*\s*/g, '×').replace(/-/g, '−');
+        return `${base}${holdSup(cleanExp)}`;
+      });
+      str = str.replace(/([a-zA-Z0-9\)\]])\s*\^\s*(-?(?:\d+(?:\.\d+)?|[a-zA-Z]))(?![a-zA-Z0-9])/g, (_, base, exp) => {
+        const cleanExp = exp.replace(/-/g, '−');
+        return `${base}${holdSup(cleanExp)}`;
+      });
+
+      // Multiplication (*) -> ×
+      str = str.replace(/(\d|[a-zA-Z]|%|\)|\]|\?|π|θ|α|β|γ|δ|\u0000MSUP\d+\u0000)\s*\*(?!\*)\s*(?=\d|[a-zA-Z]|\(|\[|\?|√|∛|π|θ|α|β|γ|δ)/g, '$1 × ');
+
+      // Division (/) -> ÷ (numeric/expression division, keeping units like km/h and words like and/or intact)
+      str = str
+        .replace(/(\d+(?:\.\d+)?%?|\)|\]|\?|π|\u0000MSUP\d+\u0000)\s*\/\s*(?=\d|\(|\[|\?|√|∛|π)/g, '$1 ÷ ')
+        .replace(/\b([a-zA-Z])\s+\/\s+(?=\d|\(|\[|\?|√|∛|π)/g, '$1 ÷ ')
+        .replace(/(\d+(?:\.\d+)?%?|\)|\]|\?|π|\u0000MSUP\d+\u0000)\s+\/\s+(?=[a-zA-Z]\b)/g, '$1 ÷ ');
+
+      // Binary subtraction (-) -> −
+      str = str.replace(/(\d+(?:\.\d+)?%?|\)|\]|\?|π|\u0000MSUP\d+\u0000)\s+-\s+(?=\d|\(|\[|\?|√|∛|π)/g, '$1 − ');
+
+      // Restore superscripts and protected tokens
+      str = str.replace(/\u0000MSUP(\d+)\u0000/g, (_, idx) => supTokens[Number(idx)] || '');
+      str = str.replace(/\u0000MTK(\d+)\u0000/g, (_, idx) => protectedTokens[Number(idx)] || '');
+
+      return str;
     }
 
     let cbtFontScale = 1;
@@ -2115,7 +2209,7 @@
             <span>Q${idx + 1}</span>
             <span>${badge}</span>
           </div>
-          <div class="cbt-paper-qtext">${cbtEscapeHtml(qTxt || '[Image Question]')}</div>
+          <div class="cbt-paper-qtext">${formatMathText(qTxt || '[Image Question]')}</div>
         `;
         card.addEventListener('click', () => {
           closeQuestionPaperModal();
@@ -2397,8 +2491,6 @@
 
       const q = questions[currentIndex];
       const structCfg = getExamStructureConfig(selectedCategory, selectedSubCategory, selectedTestMeta);
-      progressText.textContent = `Question No. ${currentIndex + 1} of ${questions.length}`;
-      progressFill.style.width = `${((currentIndex) / questions.length) * 100}%`;
 
       let applyLang = selectedMockTestLanguage === 'en_hi' ? 'en' : selectedMockTestLanguage;
       if (q.section === 'hindi') applyLang = 'hi';
@@ -2435,7 +2527,7 @@
 
       if (splitBody) splitBody.classList.toggle('has-passage-split', hasSplit);
       if (passagePane) passagePane.classList.toggle('hidden', !hasSplit);
-      if (passageTextEl) passageTextEl.textContent = passageStr;
+      if (passageTextEl) passageTextEl.innerHTML = formatMathText(passageStr);
       if (passageImgEl) {
         if (hasSplit && qImgUrl) {
           passageImgEl.src = qImgUrl;
@@ -2446,7 +2538,10 @@
         }
       }
 
-      questionText.textContent = mainQStr;
+      const qNumPrefix = `Q. ${currentIndex + 1}`;
+      const strippedMainQ = String(mainQStr || '').replace(/^\s*Q\.?\s*\d+\s*[:.)-]?\s*/i, '');
+      const finalMainQ = strippedMainQ ? `${qNumPrefix} ${strippedMainQ}` : qNumPrefix;
+      questionText.innerHTML = formatMathText(finalMainQ);
 
       const bilingualEl = document.getElementById('question-bilingual-text');
       const showBilingual = (selectedMockTestLanguage === 'en_hi' && q.section !== 'english' && q.section !== 'hindi' && q.question && q.question['hi'] && q.question['hi'].trim() !== '');
@@ -2455,10 +2550,10 @@
           const hiSplit = !explicitPassage ? splitBankingPassageAndQuestion(q.question['hi']) : { passage: '', question: q.question['hi'] };
           let hiOut = hiSplit.question || q.question['hi'];
           if (structCfg.multiStatementFormat) hiOut = formatMultiStatementQuestion(hiOut);
-          bilingualEl.textContent = hiOut;
+          bilingualEl.innerHTML = formatMathText(hiOut);
           bilingualEl.classList.remove('hidden');
         } else {
-          bilingualEl.textContent = '';
+          bilingualEl.innerHTML = '';
           bilingualEl.classList.add('hidden');
         }
       }
@@ -2489,9 +2584,17 @@
           btn.innerHTML = `<span class="key">${keys[i]}</span><img class="option-image" src="${optImgUrl}" loading="lazy" decoding="async" alt="Option ${keys[i]}" />`;
         } else {
           const optPrimary = typeof opt === 'object' ? (opt[applyLang] || opt['en'] || opt['hi'] || opt['as'] || opt['bn'] || opt['brx'] || '') : (opt || '');
-          const optHi = (selectedMockTestLanguage === 'en_hi' && q.section !== 'english' && q.section !== 'hindi' && typeof opt === 'object' && opt['hi']) ? opt['hi'].trim() : '';
-          const optCombined = (optHi && optHi !== optPrimary.trim()) ? `${optPrimary} / ${optHi}` : optPrimary;
-          btn.innerHTML = `<span class="key">${keys[i]}</span><span class="opt-text">${cbtEscapeHtml(optCombined)}</span>`;
+          let optHtml = formatMathText(optPrimary);
+          if (selectedMockTestLanguage === 'en_hi' && q.section !== 'english' && q.section !== 'hindi' && typeof opt === 'object') {
+            const optEn = String(opt['en'] || '').trim();
+            const optHi = String(opt['hi'] || '').trim();
+            if (optEn && optHi && optHi !== optEn) {
+              optHtml = `${formatMathText(optEn)}/${formatMathText(optHi)}`;
+            } else {
+              optHtml = formatMathText(optEn || optHi || optPrimary);
+            }
+          }
+          btn.innerHTML = `<span class="key">${keys[i]}</span><span class="opt-text">${optHtml}</span>`;
         }
         
         if (answered && i === selectedOption) {
@@ -3198,7 +3301,7 @@
               optionsHtml += `
                 <div class="${optClass}">
                   <div class="review-opt-icon">${icon}</div>
-                  <span>${optionLangText}</span>
+                  <span>${formatMathText(optionLangText)}</span>
                 </div>
               `;
               // Insert explanation toggle button + hidden content after the correct option
@@ -3224,7 +3327,7 @@ ${explanationInfo.html}</div>
 
             card.innerHTML = `
               ${statusHtml}${timeHtml}
-              <div class="review-question">Q${globalQuestionNumber}. ${questionLangText}</div>
+              <div class="review-question">Q${globalQuestionNumber}. ${formatMathText(questionLangText)}</div>
               <div class="review-options">
                 ${optionsHtml}
               </div>
@@ -4482,7 +4585,7 @@ ${explanationInfo.html}</div>
               optionsHtml += `
                 <div class="study-option ${isCorrect ? 'is-correct' : ''}" onclick="selectStudyOption(this, '${secKey}', ${idx})">
                   <span class="study-key">${optionLabels[optIdx]}</span>
-                  <span>${optionLangText}</span>
+                  <span>${formatMathText(optionLangText)}</span>
                 </div>
               `;
             }
@@ -4499,9 +4602,10 @@ ${explanationInfo.html}</div>
               let cLang = selectedMockTestLanguage;
               if (q.section === 'hindi') cLang = 'hi';
               if (q.section === 'english') cLang = 'en';
-              correctOptText = typeof correctOptObj === 'object'
+              const rawCorrectOptText = typeof correctOptObj === 'object'
                 ? (correctOptObj[cLang] || correctOptObj['en'] || correctOptObj['hi'] || '')
                 : (correctOptObj || '');
+              correctOptText = formatMathText(rawCorrectOptText);
             }
           }
 
@@ -4523,7 +4627,7 @@ ${explanationInfo.html}</div>
               Question ${globalNum}
               <span class="study-question-section-badge">${sectionName}</span>
             </div>
-            <div class="study-question-text">Q${globalNum}. ${questionLangText}</div>
+            <div class="study-question-text">Q${globalNum}. ${formatMathText(questionLangText)}</div>
             ${imageHtml}
             <div class="study-options-list">
               ${optionsHtml}
