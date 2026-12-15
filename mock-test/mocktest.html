@@ -76,8 +76,8 @@
   <noscript>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
   </noscript>
-  <link rel="stylesheet" href="/mock-test/mocktest.css?v=67" />
-  <link rel="stylesheet" href="/mock-test/theme-light.css?v=67" />
+  <link rel="stylesheet" href="/mock-test/mocktest.css?v=69" />
+  <link rel="stylesheet" href="/mock-test/theme-light.css?v=69" />
   <script>
     (function () {
       const savedTheme = localStorage.getItem('mocktest_theme');
@@ -669,98 +669,199 @@
   </div>
 
   <!-- ══════════════════════════════════════════════ -->
-  <!--  INSTRUCTIONS & DECLARATION SCREEN             -->
+  <!--  INSTRUCTIONS & DECLARATION SCREEN (CBT REAL)  -->
   <!-- ══════════════════════════════════════════════ -->
-  <div class="card hidden" id="instructions-screen">
-    <div class="sub-header">
-      <div class="flex-row-gap">
-        <button class="back-btn" onclick="cancelInstructionsScreen()" aria-label="Go back to test selection">
+  <div class="card hidden cbt-workstation cbt-inst-workstation" id="instructions-screen">
+    <!-- Top CBT Instructions Header Bar -->
+    <div class="cbt-exam-bar cbt-inst-bar">
+      <div class="cbt-bar-left">
+        <button type="button" class="back-btn cbt-exit-btn" onclick="cancelInstructionsScreen()" aria-label="Go back to test selection">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
             stroke-linejoin="round">
             <line x1="19" y1="12" x2="5" y2="12"></line>
             <polyline points="12 19 5 12 12 5"></polyline>
           </svg>
-          Back to Tests
+          Back
         </button>
+        <div class="cbt-title-group">
+          <span class="cbt-exam-name" id="inst-exam-title">Instructions</span>
+          <span class="cbt-exam-sub" id="inst-test-subtitle">Read all instructions carefully before beginning the test</span>
+        </div>
       </div>
-      <span class="exam-badge" id="inst-exam-badge">CBT EXAM</span>
-    </div>
 
-    <div class="inst-header-block">
-      <h2 class="quiz-title" id="inst-exam-title">General Instructions</h2>
-      <p class="quiz-desc" id="inst-test-subtitle">Please read the exam pattern and instructions carefully before starting.</p>
-    </div>
-
-    <div class="inst-summary-chips">
-      <span class="inst-chip"><strong>Questions:</strong> <span id="inst-total-q">0</span></span>
-      <span class="inst-chip"><strong>Max Marks:</strong> <span id="inst-total-marks">0</span></span>
-      <span class="inst-chip"><strong>Duration:</strong> <span id="inst-total-time">0 mins</span></span>
-      <span class="inst-chip"><strong>Marking:</strong> <span id="inst-marking-scheme">+1 / -0.25</span></span>
-    </div>
-
-    <div class="inst-table-wrap">
-      <table class="inst-table">
-        <thead>
-          <tr>
-            <th>Section / Subject</th>
-            <th>Questions</th>
-            <th>Marks</th>
-            <th>Duration</th>
-          </tr>
-        </thead>
-        <tbody id="inst-sections-tbody"></tbody>
-      </table>
-    </div>
-
-    <div class="inst-rules-box">
-      <h3>General Exam Instructions</h3>
-      <ol class="inst-rules-list">
-        <li>The clock will be set at the server. The countdown timer in the top-right corner displays remaining time. When the timer reaches zero, the section/exam submits automatically.</li>
-        <li id="inst-section-rule">Sections are timed individually; once a timed section ends or is submitted, you cannot return to it.</li>
-        <li>Questions marked as <strong>Answered &amp; Marked for Review</strong> will be evaluated in final scoring.</li>
-        <li>You can switch display language anytime during the test using the top language selector (where translations exist).</li>
-      </ol>
-
-      <div class="inst-legend-grid">
-        <div class="inst-legend-item"><span class="legend-dot gray"></span><span><strong>Not Visited:</strong> You have not viewed the question yet.</span></div>
-        <div class="inst-legend-item"><span class="legend-dot red"></span><span><strong>Not Answered:</strong> Viewed, but no option saved.</span></div>
-        <div class="inst-legend-item"><span class="legend-dot green"></span><span><strong>Answered:</strong> Response saved for evaluation.</span></div>
-        <div class="inst-legend-item"><span class="legend-dot yellow"></span><span><strong>Marked for Review:</strong> Flagged to revisit (not answered).</span></div>
-        <div class="inst-legend-item"><span class="legend-dot yellow-green"></span><span><strong>Answered &amp; Marked:</strong> Saved and will be evaluated.</span></div>
+      <div class="cbt-bar-right">
+        <div class="inst-stepper" role="tablist" aria-label="Instruction Steps">
+          <button type="button" class="inst-step-pill active" id="inst-tab-1" onclick="setInstructionStep(1)">1. General Instructions</button>
+          <button type="button" class="inst-step-pill" id="inst-tab-2" onclick="setInstructionStep(2)">2. Pattern &amp; Declaration</button>
+        </div>
+        <span class="exam-badge" id="inst-exam-badge">CBT EXAM</span>
       </div>
     </div>
 
-    <div class="inst-controls-panel">
-      <div class="inst-control-row hidden" id="inst-timer-mode-row">
-        <label class="inst-control-label" for="inst-timer-mode-select">Exam Timer Mode:</label>
-        <select id="inst-timer-mode-select" class="lang-select">
-          <option value="sectional">Sectional Timer (15 min / section)</option>
-          <option value="overall">Overall Timer (60 min total)</option>
-        </select>
+    <!-- Main 2-Column Official CBT Body -->
+    <div class="cbt-inst-layout">
+      <!-- Left Column: Scrollable Instructions + Sticky Action Bar -->
+      <div class="cbt-inst-main">
+        <!-- STEP 1: General Instructions (TCS iON Page 1) -->
+        <div class="cbt-inst-scroll" id="inst-step-1">
+          <div class="inst-banner-strip">
+            <span class="inst-banner-heading">Please read the instructions carefully</span>
+            <div class="inst-summary-chips">
+              <span class="inst-chip"><strong>Questions:</strong> <span id="inst-total-q">0</span></span>
+              <span class="inst-chip"><strong>Max Marks:</strong> <span id="inst-total-marks">0</span></span>
+              <span class="inst-chip"><strong>Duration:</strong> <span id="inst-total-time">0 mins</span></span>
+              <span class="inst-chip"><strong>Marking:</strong> <span id="inst-marking-scheme">+1 / −0.25</span></span>
+            </div>
+          </div>
+
+          <div class="inst-official-block">
+            <h3 class="inst-section-heading">General Instructions:</h3>
+            <ol class="inst-official-list">
+              <li>
+                <strong>Total Duration &amp; Countdown Timer:</strong> The clock will be set at the server. The countdown timer in the top-right corner displays the remaining time available for you to complete the examination. When the timer reaches zero, the examination/section will submit automatically without further action.
+              </li>
+              <li>
+                <strong>Question Palette Symbols:</strong> The Question Palette displayed on the right side of the screen shows the status of each question using one of the following symbols:
+                <div class="inst-symbol-table">
+                  <div class="inst-symbol-row">
+                    <span class="legend-dot gray inst-sample-dot">1</span>
+                    <span>You have <strong>not visited</strong> the question yet.</span>
+                  </div>
+                  <div class="inst-symbol-row">
+                    <span class="legend-dot red inst-sample-dot">2</span>
+                    <span>You have <strong>not answered</strong> the question (visited, no option saved).</span>
+                  </div>
+                  <div class="inst-symbol-row">
+                    <span class="legend-dot green inst-sample-dot">3</span>
+                    <span>You have <strong>answered</strong> the question.</span>
+                  </div>
+                  <div class="inst-symbol-row">
+                    <span class="legend-dot yellow inst-sample-dot">4</span>
+                    <span>You have <strong>NOT answered</strong> the question, but have <strong>marked it for review</strong>.</span>
+                  </div>
+                  <div class="inst-symbol-row">
+                    <span class="legend-dot yellow-green inst-sample-dot">5</span>
+                    <span>The question is <strong>Answered &amp; Marked for Review</strong> — it <strong>will be considered</strong> for final evaluation.</span>
+                  </div>
+                </div>
+              </li>
+              <li>
+                <strong>Navigating to a Question:</strong>
+                <ul class="inst-sub-list">
+                  <li>Click on any question number in the Question Palette at the right to go directly to that numbered question.</li>
+                  <li>Click on <strong>Save &amp; Next →</strong> to save your answer for the current question and proceed to the next question.</li>
+                  <li>Click on <strong>Mark for Review &amp; Next</strong> to flag the current question for review and proceed to the next question.</li>
+                </ul>
+              </li>
+              <li>
+                <strong>Answering &amp; Changing a Response:</strong> To select your answer, click on one of the option buttons. To deselect a chosen answer, click on the <strong>Clear Response</strong> button. Always click <strong>Save &amp; Next</strong> or <strong>Mark for Review &amp; Next</strong> after choosing your option.
+              </li>
+              <li>
+                <strong>Navigating through Sections:</strong> <span id="inst-section-rule">Sections are timed individually; once a timed section ends or is submitted, you cannot return to it.</span>
+              </li>
+            </ol>
+          </div>
+        </div>
+
+        <!-- STEP 2: Specific Paper Pattern, Language & Declaration (TCS iON Page 2) -->
+        <div class="cbt-inst-scroll hidden" id="inst-step-2">
+          <div class="inst-banner-strip">
+            <span class="inst-banner-heading">Other Important Instructions &amp; Paper Pattern</span>
+            <span class="inst-banner-note">Verify the section-wise questions, marking scheme, and select your default language.</span>
+          </div>
+
+          <div class="inst-table-wrap">
+            <table class="inst-table">
+              <thead>
+                <tr>
+                  <th>Section / Subject</th>
+                  <th>Questions</th>
+                  <th>Max Marks</th>
+                  <th>Duration</th>
+                </tr>
+              </thead>
+              <tbody id="inst-sections-tbody"></tbody>
+            </table>
+          </div>
+
+          <div class="inst-controls-panel">
+            <div class="inst-control-row hidden" id="inst-timer-mode-row">
+              <label class="inst-control-label" for="inst-timer-mode-select">Exam Timer Mode:</label>
+              <select id="inst-timer-mode-select" class="lang-select">
+                <option value="sectional">Sectional Timer (15 min / section)</option>
+                <option value="overall">Overall Timer (60 min total)</option>
+              </select>
+            </div>
+
+            <div class="inst-control-row">
+              <div>
+                <label class="inst-control-label" for="inst-lang-select">Choose Your Default Language:</label>
+                <p class="inst-lang-note">Please note all questions will appear in your default language. You can also toggle language live during the test where translations are available.</p>
+              </div>
+              <select id="inst-lang-select" class="lang-select">
+                <option value="en">English</option>
+                <option value="hi" id="inst-hindi-option">हिन्दी (Hindi)</option>
+                <option value="as" id="inst-assamese-option">অসমীয়া (Assamese)</option>
+                <option value="bn" id="inst-bengali-option">বাংলা (Bengali)</option>
+                <option value="brx" id="inst-bodo-option">बड़ो (Bodo)</option>
+              </select>
+            </div>
+
+            <label class="inst-declaration">
+              <input type="checkbox" id="inst-agree-checkbox" />
+              <span>I have read and understood the instructions. All computer hardware allotted to me are in proper working condition for this CBT simulation. I declare that I will follow exam discipline and am ready to begin the timed test now.</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Sticky Bottom Footer Navigation -->
+        <div class="cbt-inst-footer" id="inst-footer-step-1">
+          <button type="button" class="back-select-btn" onclick="cancelInstructionsScreen()">← Back to Tests</button>
+          <button type="button" class="next-btn" onclick="nextInstructionStep()">Next →</button>
+        </div>
+
+        <div class="cbt-inst-footer hidden" id="inst-footer-step-2">
+          <button type="button" class="back-select-btn" onclick="prevInstructionStep()">← Previous</button>
+          <button type="button" class="next-btn inst-begin-btn" id="inst-begin-btn" onclick="beginExamSession()" disabled>
+            I am ready to begin →
+          </button>
+        </div>
       </div>
 
-      <div class="inst-control-row">
-        <label class="inst-control-label" for="inst-lang-select">Choose Default Language:</label>
-        <select id="inst-lang-select" class="lang-select">
-          <option value="en">English</option>
-          <option value="hi" id="inst-hindi-option">हिन्दी (Hindi)</option>
-          <option value="as" id="inst-assamese-option">অসমীয়া (Assamese)</option>
-          <option value="bn" id="inst-bengali-option">বাংলা (Bengali)</option>
-          <option value="brx" id="inst-bodo-option">बड़ो (Bodo)</option>
-        </select>
-      </div>
+      <!-- Right Column: Official Candidate Profile Sidebar -->
+      <aside class="cbt-inst-sidebar" aria-label="Candidate Summary">
+        <div class="inst-profile-card">
+          <div class="inst-avatar-wrap">
+            <img id="inst-candidate-avatar" class="inst-candidate-avatar" src="" alt="Candidate" />
+            <div id="inst-candidate-avatar-fallback" class="inst-avatar-fallback">👤</div>
+          </div>
+          <div class="inst-candidate-details">
+            <span class="inst-cand-label">Candidate Name</span>
+            <span class="inst-cand-name" id="inst-candidate-name">Guest Candidate</span>
+            <span class="inst-cand-system">System: CBT-SIM-01</span>
+          </div>
+        </div>
 
-      <label class="inst-declaration">
-        <input type="checkbox" id="inst-agree-checkbox" />
-        <span>I have read and understood all the instructions. I agree to abide by the exam rules and am ready to start the test.</span>
-      </label>
-
-      <div class="inst-actions">
-        <button type="button" class="back-select-btn" onclick="cancelInstructionsScreen()">← Back</button>
-        <button type="button" class="next-btn inst-begin-btn" id="inst-begin-btn" onclick="beginExamSession()" disabled>
-          I am ready to begin →
-        </button>
-      </div>
+        <div class="inst-glance-card">
+          <div class="inst-glance-title">Exam At a Glance</div>
+          <div class="inst-glance-row">
+            <span>Total Questions</span>
+            <strong id="inst-side-q">0</strong>
+          </div>
+          <div class="inst-glance-row">
+            <span>Maximum Marks</span>
+            <strong id="inst-side-marks">0</strong>
+          </div>
+          <div class="inst-glance-row">
+            <span>Total Duration</span>
+            <strong id="inst-side-time">0 mins</strong>
+          </div>
+          <div class="inst-glance-row">
+            <span>Status</span>
+            <strong class="inst-ready-tag">Ready to Attempt</strong>
+          </div>
+        </div>
+      </aside>
     </div>
   </div>
 
@@ -1253,7 +1354,7 @@
   <!-- ══════════════════════════════════════════════ -->
   <!--  JAVASCRIPT (Firebase Firestore Integration)   -->
   <!-- ══════════════════════════════════════════════ -->
-  <script type="module" src="/mock-test/mocktest.js?v=68"></script>
+  <script type="module" src="/mock-test/mocktest.js?v=69"></script>
 </body>
 
 </html>

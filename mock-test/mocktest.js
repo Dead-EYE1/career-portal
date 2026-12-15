@@ -1309,7 +1309,7 @@
     }
 
     function exitCbtWorkstationMode() {
-      document.body.classList.remove('cbt-exam-active');
+      document.body.classList.remove('cbt-exam-active', 'cbt-inst-active');
       if (questionLiveTimerInterval) {
         clearInterval(questionLiveTimerInterval);
         questionLiveTimerInterval = null;
@@ -1401,6 +1401,25 @@
       setTxt('inst-total-marks', totalMarks);
       setTxt('inst-total-time', `${totalMinutes} mins`);
       setTxt('inst-marking-scheme', markingSummary.combinedText);
+      setTxt('inst-side-q', totalQuestions);
+      setTxt('inst-side-marks', totalMarks);
+      setTxt('inst-side-time', `${totalMinutes} mins`);
+
+      const candName = (currentUser && (currentUser.displayName || currentUser.email)) || 'Guest Candidate';
+      setTxt('inst-candidate-name', candName);
+      const candAvatar = document.getElementById('inst-candidate-avatar');
+      const candFallback = document.getElementById('inst-candidate-avatar-fallback');
+      if (candAvatar && candFallback) {
+        if (currentUser && currentUser.photoURL) {
+          candAvatar.src = currentUser.photoURL;
+          candAvatar.style.display = 'block';
+          candFallback.style.display = 'none';
+        } else {
+          candAvatar.removeAttribute('src');
+          candAvatar.style.display = 'none';
+          candFallback.style.display = 'flex';
+        }
+      }
 
       const secRuleEl = document.getElementById('inst-section-rule');
       if (secRuleEl) {
@@ -1427,6 +1446,33 @@
       }
     }
 
+    function setInstructionStep(step) {
+      const targetStep = (Number(step) === 2) ? 2 : 1;
+      const step1 = document.getElementById('inst-step-1');
+      const step2 = document.getElementById('inst-step-2');
+      const foot1 = document.getElementById('inst-footer-step-1');
+      const foot2 = document.getElementById('inst-footer-step-2');
+      const tab1 = document.getElementById('inst-tab-1');
+      const tab2 = document.getElementById('inst-tab-2');
+
+      if (step1) step1.classList.toggle('hidden', targetStep !== 1);
+      if (step2) step2.classList.toggle('hidden', targetStep !== 2);
+      if (foot1) foot1.classList.toggle('hidden', targetStep !== 1);
+      if (foot2) foot2.classList.toggle('hidden', targetStep !== 2);
+      if (tab1) tab1.classList.toggle('active', targetStep === 1);
+      if (tab2) tab2.classList.toggle('active', targetStep === 2);
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function nextInstructionStep() {
+      setInstructionStep(2);
+    }
+
+    function prevInstructionStep() {
+      setInstructionStep(1);
+    }
+
     function showInstructionsScreen() {
       if (!instructionsScreen) {
         enterCbtWorkstationMode();
@@ -1437,10 +1483,12 @@
       }
 
       exitCbtWorkstationMode();
+      document.body.classList.add('cbt-inst-active');
       if (quizScreen) quizScreen.classList.add('hidden');
       if (resultScreen) resultScreen.classList.add('hidden');
 
       renderInstructionsBreakdown();
+      setInstructionStep(1);
 
       const langSelect = document.getElementById('inst-lang-select');
       if (langSelect) {
@@ -1469,6 +1517,7 @@
     }
 
     function cancelInstructionsScreen() {
+      document.body.classList.remove('cbt-inst-active');
       if (instructionsScreen) instructionsScreen.classList.add('hidden');
       pushUrlState(selectedCategory, selectedSubCategory, null);
       initFromURL(true);
@@ -1481,6 +1530,7 @@
         return;
       }
 
+      document.body.classList.remove('cbt-inst-active');
       if (instructionsScreen) instructionsScreen.classList.add('hidden');
       activeSectionIndex = 0;
       currentIndex = 0;
@@ -4133,6 +4183,9 @@ ${explanationInfo.html}</div>
     window.toggleLanguage = toggleLanguage;
     window.toggleResultPalette = toggleResultPalette;
     window.cancelInstructionsScreen = cancelInstructionsScreen;
+    window.setInstructionStep = setInstructionStep;
+    window.nextInstructionStep = nextInstructionStep;
+    window.prevInstructionStep = prevInstructionStep;
     window.beginExamSession = beginExamSession;
     window.openQuestionPaperModal = openQuestionPaperModal;
     window.closeQuestionPaperModal = closeQuestionPaperModal;

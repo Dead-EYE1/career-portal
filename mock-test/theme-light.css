@@ -265,3 +265,20 @@ html.light-theme .theme-icon-moon {
 .light-theme .inst-table thead th {
   background: rgba(109, 40, 217, 0.08);
 }
+
+.light-theme .cbt-inst-sidebar {
+  background: #f8fafc;
+}
+
+.light-theme .cbt-inst-footer {
+  background: #ffffff;
+}
+
+.light-theme .inst-banner-strip {
+  background: rgba(109, 40, 217, 0.07);
+  border-color: rgba(109, 40, 217, 0.2);
+}
+
+.light-theme .inst-symbol-table {
+  background: #ffffff;
+}
