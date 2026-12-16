@@ -3070,61 +3070,11 @@ function syncQuizAndResultLanguageDropdowns(category) {
     });
   });
 
-  const showRegional = REGIONAL_LANG_ALLOWED_EXAMS.includes(category);
-  const showBodo = BODO_ALLOWED_EXAMS.includes(category);
-  const hideHindi = (category === 'assam_police');
-
-  const targets = [
-    {
-      id: 'inst-lang-select',
-      hi: 'inst-hindi-option',
-      as: 'inst-assamese-option',
-      bn: 'inst-bengali-option',
-      brx: 'inst-bodo-option'
-    },
-    {
-      id: 'live-lang-toggle',
-      hi: 'live-hindi-option',
-      as: 'live-assamese-option',
-      bn: 'live-bengali-option',
-      brx: 'live-bodo-option'
-    },
-    {
-      id: 'result-lang-toggle',
-      hi: 'result-hindi-option',
-      as: 'result-assamese-option',
-      bn: 'result-bengali-option',
-      brx: 'result-bodo-option'
-    }
-  ];
-
-  targets.forEach(t => {
-    const hiOpt = document.getElementById(t.hi);
-    const asOpt = document.getElementById(t.as);
-    const bnOpt = document.getElementById(t.bn);
-    const brxOpt = document.getElementById(t.brx);
-
-    if (asOpt) asOpt.style.display = (showRegional && availableLangs.has('as')) ? '' : 'none';
-    if (bnOpt) bnOpt.style.display = (showRegional && availableLangs.has('bn')) ? '' : 'none';
-    if (brxOpt) brxOpt.style.display = (showBodo && availableLangs.has('brx')) ? '' : 'none';
-    if (hiOpt) hiOpt.style.display = (!hideHindi && availableLangs.has('hi')) ? '' : 'none';
-
-    if (t.id === 'live-lang-toggle') {
-      const biOpt = document.getElementById('live-bilingual-option');
-      if (biOpt) biOpt.style.display = (!hideHindi && availableLangs.has('hi')) ? '' : 'none';
-    }
-
-    const toggle = document.getElementById(t.id);
-    if (toggle) {
-      toggle.disabled = false;
-      toggle.title = '';
-      const selectedOpt = toggle.querySelector(`option[value="${selectedMockTestLanguage}"]`);
-      if (!selectedOpt || selectedOpt.style.display === 'none') {
-        selectedMockTestLanguage = 'en';
-      }
-      toggle.value = selectedMockTestLanguage;
-    }
-  });
+  syncLanguageDropdownsForCategory(
+    category,
+    ['inst-lang-select', 'live-lang-toggle', 'result-lang-toggle'],
+    availableLangs
+  );
 }
 
 function closeResultPalette() {
@@ -3355,6 +3305,71 @@ ${explanationInfo.html}</div>
 // ── Exams that support Regional languages ─────────────
 const REGIONAL_LANG_ALLOWED_EXAMS = ['ssc_gd', 'assam_police', 'weekly_quiz', 'adre', 'apsc_cce', 'assam_tet'];
 const BODO_ALLOWED_EXAMS = ['assam_police', 'adre', 'apsc_cce', 'assam_tet'];
+const LANGUAGE_SELECT_CACHE = new Map();
+
+function isLanguageAllowedForCategory(lang, category) {
+  if (!lang || lang === 'en') return true;
+  if (lang === 'hi' || lang === 'en_hi') return category !== 'assam_police';
+  if (lang === 'as' || lang === 'bn') return REGIONAL_LANG_ALLOWED_EXAMS.includes(category);
+  if (lang === 'brx') {
+    if (String(category || '').startsWith('ssc_')) return false;
+    return BODO_ALLOWED_EXAMS.includes(category);
+  }
+  return false;
+}
+
+/**
+ * Detach/restore <option> nodes per category so disallowed languages (like Bodo on SSC)
+ * never appear even in mobile/iOS native <select> pickers.
+ */
+function syncLanguageDropdownsForCategory(category, selectIds, availableLangs = null) {
+  if (!isLanguageAllowedForCategory(selectedMockTestLanguage, category)) {
+    selectedMockTestLanguage = 'en';
+  }
+  if (availableLangs) {
+    const checkLang = selectedMockTestLanguage === 'en_hi' ? 'hi' : selectedMockTestLanguage;
+    if (!availableLangs.has(checkLang)) {
+      selectedMockTestLanguage = 'en';
+    }
+  }
+
+  selectIds.forEach(id => {
+    const selectEl = document.getElementById(id);
+    if (!selectEl) return;
+
+    if (!LANGUAGE_SELECT_CACHE.has(id)) {
+      LANGUAGE_SELECT_CACHE.set(id, Array.from(selectEl.options));
+    }
+    const baseOptions = LANGUAGE_SELECT_CACHE.get(id);
+    const currentValue = selectEl.value;
+
+    selectEl.innerHTML = '';
+    baseOptions.forEach(opt => {
+      const val = opt.value;
+      const allowedByCategory = isLanguageAllowedForCategory(val, category);
+      const availKey = val === 'en_hi' ? 'hi' : val;
+      const allowedByQuestions = !availableLangs || availableLangs.has(availKey);
+
+      if (allowedByCategory && allowedByQuestions) {
+        opt.hidden = false;
+        opt.disabled = false;
+        opt.style.display = '';
+        selectEl.appendChild(opt);
+      }
+    });
+
+    selectEl.disabled = false;
+    selectEl.title = '';
+
+    const desired = availableLangs ? selectedMockTestLanguage : currentValue;
+    const stillValid = Array.from(selectEl.options).some(o => o.value === desired);
+    selectEl.value = stillValid ? desired : 'en';
+
+    if (availableLangs) {
+      selectedMockTestLanguage = selectEl.value || 'en';
+    }
+  });
+}
 
 // ── Category Select Handler ──────────────────────────
 function selectCategory(category, btn, options = {}) {
@@ -3374,69 +3389,13 @@ function selectCategory(category, btn, options = {}) {
     recordRecentVisit({ exam: category });
   }
 
-  // Toggle language options across all dropdowns (Test Selection, Live Quiz, Study Mode)
-  const showRegional = REGIONAL_LANG_ALLOWED_EXAMS.includes(category);
-  const showBodo = BODO_ALLOWED_EXAMS.includes(category);
-  const hideHindi = (category === 'assam_police');
-
-  const selects = [
-    {
-      id: 'mock-lang-select',
-      opts: {
-        as: document.getElementById('assamese-option'),
-        bn: document.getElementById('bengali-option'),
-        brx: document.getElementById('bodo-option'),
-        hi: document.getElementById('hindi-option')
-      }
-    },
-    {
-      id: 'live-lang-toggle',
-      opts: {
-        as: document.getElementById('live-assamese-option'),
-        bn: document.getElementById('live-bengali-option'),
-        brx: document.getElementById('live-bodo-option'),
-        hi: document.getElementById('live-hindi-option')
-      }
-    },
-    {
-      id: 'result-lang-toggle',
-      opts: {
-        as: document.getElementById('result-assamese-option'),
-        bn: document.getElementById('result-bengali-option'),
-        brx: document.getElementById('result-bodo-option'),
-        hi: document.getElementById('result-hindi-option')
-      }
-    },
-    {
-      id: 'study-lang-toggle',
-      opts: {
-        as: document.getElementById('study-assamese-option'),
-        bn: document.getElementById('study-bengali-option'),
-        brx: document.getElementById('study-bodo-option'),
-        hi: document.getElementById('study-hindi-option')
-      }
-    }
-  ];
-
-  selects.forEach(sel => {
-    if (sel.opts.as) sel.opts.as.style.display = showRegional ? '' : 'none';
-    if (sel.opts.bn) sel.opts.bn.style.display = showRegional ? '' : 'none';
-    if (sel.opts.brx) sel.opts.brx.style.display = showBodo ? '' : 'none';
-    if (sel.opts.hi) sel.opts.hi.style.display = hideHindi ? 'none' : '';
-
-    const dropdown = document.getElementById(sel.id);
-    if (dropdown) {
-      if (!showRegional && ['as', 'bn'].includes(dropdown.value)) {
-        dropdown.value = 'en';
-      }
-      if (!showBodo && dropdown.value === 'brx') {
-        dropdown.value = 'en';
-      }
-      if (hideHindi && dropdown.value === 'hi') {
-        dropdown.value = 'en';
-      }
-    }
-  });
+  syncLanguageDropdownsForCategory(category, [
+    'mock-lang-select',
+    'inst-lang-select',
+    'live-lang-toggle',
+    'result-lang-toggle',
+    'study-lang-toggle'
+  ]);
 
   if (subExamBadge) {
     subExamBadge.textContent = categoryNames[category] || category.toUpperCase();
@@ -3854,32 +3813,7 @@ async function loadTestsDynamically(category, subCategory) {
   }
 
   // Ensure language visibility stays in sync when navigating back to test selection
-  const assameseOptSync = document.getElementById('assamese-option');
-  const bengaliOptSync = document.getElementById('bengali-option');
-  const bodoOptSync = document.getElementById('bodo-option');
-  const hindiOptSync = document.getElementById('hindi-option');
-
-  const showRegionalSync = REGIONAL_LANG_ALLOWED_EXAMS.includes(category);
-  const showBodoSync = BODO_ALLOWED_EXAMS.includes(category);
-  const hideHindiSync = (category === 'assam_police');
-
-  if (assameseOptSync) assameseOptSync.style.display = showRegionalSync ? '' : 'none';
-  if (bengaliOptSync) bengaliOptSync.style.display = showRegionalSync ? '' : 'none';
-  if (bodoOptSync) bodoOptSync.style.display = showBodoSync ? '' : 'none';
-  if (hindiOptSync) hindiOptSync.style.display = hideHindiSync ? 'none' : '';
-
-  const langSelectSync = document.getElementById('mock-lang-select');
-  if (langSelectSync) {
-    if (!showRegionalSync && ['as', 'bn'].includes(langSelectSync.value)) {
-      langSelectSync.value = 'en';
-    }
-    if (!showBodoSync && langSelectSync.value === 'brx') {
-      langSelectSync.value = 'en';
-    }
-    if (hideHindiSync && langSelectSync.value === 'hi') {
-      langSelectSync.value = 'en';
-    }
-  }
+  syncLanguageDropdownsForCategory(category, ['mock-lang-select']);
 
   const tabsContainer = document.getElementById('subject-filter-tabs');
   if (tabsContainer) {
@@ -4031,7 +3965,7 @@ async function loadTestsDynamically(category, subCategory) {
                 testLang = 'as';
               } else if (testNameLower.includes('bengali') || subjectLower.includes('bengali')) {
                 testLang = 'bn';
-              } else if (testNameLower.includes('bodo') || subjectLower.includes('bodo')) {
+              } else if ((testNameLower.includes('bodo') || subjectLower.includes('bodo')) && isLanguageAllowedForCategory('brx', category)) {
                 testLang = 'brx';
               }
             }
@@ -4260,14 +4194,8 @@ function toggleLanguage(lang) {
     });
   };
 
-  // Prevent switching to regional languages for exams that don't support them
-  if (['as', 'bn', 'brx'].includes(lang) && !REGIONAL_LANG_ALLOWED_EXAMS.includes(selectedCategory)) {
-    syncLanguageSelects();
-    return;
-  }
-
-  // Prevent switching to Hindi / Bilingual for Assam Police
-  if ((lang === 'hi' || lang === 'en_hi') && selectedCategory === 'assam_police') {
+  // Prevent switching to languages disallowed for the active exam
+  if (!isLanguageAllowedForCategory(lang, selectedCategory)) {
     syncLanguageSelects();
     return;
   }
@@ -4435,24 +4363,13 @@ async function startStudyMode(category, subCategory, testId, testLang = 'en') {
     }
 
     // Update study language toggle
+    syncLanguageDropdownsForCategory(category, ['study-lang-toggle']);
     const studyLangToggle = document.getElementById('study-lang-toggle');
     if (studyLangToggle) {
+      if (!isLanguageAllowedForCategory(selectedMockTestLanguage, category)) {
+        selectedMockTestLanguage = 'en';
+      }
       studyLangToggle.value = selectedMockTestLanguage;
-
-      // Show/hide language options based on category
-      const studyAsOpt = document.getElementById('study-assamese-option');
-      const studyBnOpt = document.getElementById('study-bengali-option');
-      const studyBrxOpt = document.getElementById('study-bodo-option');
-      const studyHiOpt = document.getElementById('study-hindi-option');
-
-      const showRegional = REGIONAL_LANG_ALLOWED_EXAMS.includes(category);
-      const showBodo = BODO_ALLOWED_EXAMS.includes(category);
-      const hideHindi = (category === 'assam_police');
-
-      if (studyAsOpt) studyAsOpt.style.display = showRegional ? '' : 'none';
-      if (studyBnOpt) studyBnOpt.style.display = showRegional ? '' : 'none';
-      if (studyBrxOpt) studyBrxOpt.style.display = showBodo ? '' : 'none';
-      if (studyHiOpt) studyHiOpt.style.display = hideHindi ? 'none' : '';
     }
 
     // Update progress text
@@ -4758,6 +4675,11 @@ function toggleRevealAllStudyAnswers() {
 
 // ── Study Mode Language Toggle ───────────────────────
 function toggleStudyLanguage(lang) {
+  if (!isLanguageAllowedForCategory(lang, selectedCategory)) {
+    const studyLangToggle = document.getElementById('study-lang-toggle');
+    if (studyLangToggle) studyLangToggle.value = selectedMockTestLanguage;
+    return;
+  }
   selectedMockTestLanguage = lang;
   renderStudyQuestions();
 }
