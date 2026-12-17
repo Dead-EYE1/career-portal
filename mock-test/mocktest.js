@@ -985,7 +985,7 @@ const DEFAULT_RECENT_TESTS = [
   { exam: 'ssc_cgl', sub: null, title: 'SSC CGL', subtitle: 'SSC CGL', icon: '💼' },
   { exam: 'banking', sub: null, title: 'Banking', subtitle: 'Banking', icon: '🏦' },
   { exam: 'railways', sub: null, title: 'Railways', subtitle: 'Railways', icon: '🚃' },
-  { exam: 'adre', sub: null, title: 'ADRE Grade 3 & 4', subtitle: 'ADRE Grade 3 & 4', icon: '📋' }
+  { exam: 'adre', sub: null, title: 'ADRE', subtitle: 'ADRE Grade 3 & 4', icon: '📋' }
 ];
 
 function formatFallbackLabel(val) {
