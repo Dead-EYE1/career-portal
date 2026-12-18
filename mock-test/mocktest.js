@@ -1609,11 +1609,11 @@ function formatMathText(rawText) {
     return `\u0000MSUP${idx}\u0000`;
   };
 
-  str = str.replace(/([a-zA-Z0-9\)\]])\s*\^\s*\(([^()]{1,24})\)/g, (_, base, exp) => {
+  str = str.replace(/([a-zA-Z0-9\)\]\?πθαβγδ])\s*\^\s*\(([^()]{1,24})\)/g, (_, base, exp) => {
     const cleanExp = exp.trim().replace(/\s*\*\s*/g, '×').replace(/-/g, '−');
     return `${base}${holdSup(cleanExp)}`;
   });
-  str = str.replace(/([a-zA-Z0-9\)\]])\s*\^\s*(-?(?:\d+(?:\.\d+)?|[a-zA-Z]))(?![a-zA-Z0-9])/g, (_, base, exp) => {
+  str = str.replace(/([a-zA-Z0-9\)\]\?πθαβγδ])\s*\^\s*(-?(?:\d+(?:\.\d+)?|[a-zA-Z]|\?))(?![a-zA-Z0-9])/g, (_, base, exp) => {
     const cleanExp = exp.replace(/-/g, '−');
     return `${base}${holdSup(cleanExp)}`;
   });
@@ -2538,9 +2538,9 @@ function loadQuestion() {
     }
   }
 
-  const qNumPrefix = `Q.${currentIndex + 1}`;
+  const qNumPrefix = `Q.${currentIndex + 1}:`;
   const strippedMainQ = String(mainQStr || '').replace(/^\s*Q\.?\s*\d+\s*[:.)-]?\s*/i, '');
-  const finalMainQ = strippedMainQ ? `${qNumPrefix} ${strippedMainQ}` : qNumPrefix;
+  const finalMainQ = strippedMainQ ? `${qNumPrefix}\u00A0 ${strippedMainQ}` : qNumPrefix;
   questionText.innerHTML = formatMathText(finalMainQ);
 
   const bilingualEl = document.getElementById('question-bilingual-text');
@@ -3033,7 +3033,7 @@ function formatExplanation(text) {
         .replace(/>=/g, '≥')
         .replace(/!=/g, '≠')
         .replace(/(\d|[a-zA-Z]|%|\))\s*\*(?!\*)\s*(?=\d|[a-zA-Z]|\(|√)/g, '$1 × ')
-        .replace(/(\d+(?:\.\d+)?)\^(\d+(?:\.\d+)?)/g, '$1<sup>$2</sup>')
+        .replace(/([a-zA-Z0-9\)\]\?])\^(-?(?:\d+(?:\.\d+)?|[a-zA-Z]|\?))(?![a-zA-Z0-9])/g, '$1<sup>$2</sup>')
         .replace(/(\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)/g, '<span style="display: inline-flex; flex-direction: column; align-items: center; justify-content: center; vertical-align: middle; font-size: 0.85em; line-height: 1.1; margin: 0 4px;"><span style="border-bottom: 1.5px solid currentColor; width: 100%; text-align: center; padding-bottom: 1px;">$1</span><span style="padding-top: 1px;">$2</span></span>');
 
       tokens[i] = textPart;
@@ -3286,7 +3286,7 @@ ${explanationInfo.html}</div>
         const strippedReviewQ = String(questionLangText || '').replace(/^\s*Q\.?\s*\d+\s*[:.)-]?\s*/i, '');
         card.innerHTML = `
               ${statusHtml}${timeHtml}
-              <div class="review-question">Q.${idx + 1} ${formatMathText(strippedReviewQ)}</div>
+              <div class="review-question">Q.${idx + 1}:&nbsp; ${formatMathText(strippedReviewQ)}</div>
               <div class="review-options">
                 ${optionsHtml}
               </div>

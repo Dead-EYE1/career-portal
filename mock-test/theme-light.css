@@ -85,6 +85,12 @@
   background: rgba(22, 163, 74, 0.06);
 }
 
+.light-theme .review-status-label.not-attempted {
+  background: #fef9c3;
+  color: #a16207;
+  border-color: #fde047;
+}
+
 /* ── Quiz Sidebar & Question Palette ──────────────────────────── */
 .light-theme .quiz-sidebar {
   background: #f8fafc;

@@ -761,7 +761,7 @@ body {
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
-.review-status-label.not-attempted { background: rgba(255,255,255,0.05); color: var(--text-secondary); border: 1px solid var(--border); }
+.review-status-label.not-attempted { background: rgba(250, 204, 21, 0.14); color: #fde047; border: 1px solid rgba(250, 204, 21, 0.35); }
 .review-status-label.correct { background: rgba(44, 182, 125, 0.1); color: var(--green); border: 1px solid rgba(44, 182, 125, 0.3); }
 .review-status-label.wrong { background: rgba(228, 88, 88, 0.1); color: var(--red); border: 1px solid rgba(228, 88, 88, 0.3); }
 
