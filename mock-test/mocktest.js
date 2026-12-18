@@ -4014,7 +4014,6 @@ function selectCategory(category, btn, options = {}) {
   }
 
   syncLanguageDropdownsForCategory(category, [
-    'mock-lang-select',
     'inst-lang-select',
     'live-lang-toggle',
     'result-lang-toggle',
@@ -4402,12 +4401,7 @@ function selectSubCategory(subCategory) {
   recordRecentVisit({ exam: selectedCategory, sub: subCategory });
 
   if (isStudyMode) {
-    let testLang = 'en';
-    if (subCategory === 'full_mock' || subCategory === 'previous_year') {
-      const langSelect = document.getElementById('mock-lang-select');
-      if (langSelect) testLang = langSelect.value;
-    }
-    startStudyMode(selectedCategory, subCategory, null, testLang);
+    startStudyMode(selectedCategory, subCategory, null, 'en');
   } else {
     loadTestsDynamically(selectedCategory, subCategory);
   }
@@ -4429,15 +4423,6 @@ async function loadTestsDynamically(category, subCategory) {
       `Take free online ${subLabel || catName} mock tests on NJU Test by NJ Hub with real exam timers, negative marking, and instant solutions.`
     );
   }
-
-  const mockLangContainer = document.getElementById('mock-lang-container');
-  const showMockLang = (subCategory === 'full_mock' || subCategory === 'previous_year' || (POST_EXAM_CATEGORIES.has(category) && !GENERIC_SUB_TYPES.has(subCategory)));
-  if (mockLangContainer) {
-    mockLangContainer.style.display = showMockLang ? 'block' : 'none';
-  }
-
-  // Ensure language visibility stays in sync when navigating back to test selection
-  syncLanguageDropdownsForCategory(category, ['mock-lang-select']);
 
   const tabsContainer = document.getElementById('subject-filter-tabs');
   if (tabsContainer) {
@@ -4577,21 +4562,16 @@ async function loadTestsDynamically(category, subCategory) {
           btn.onclick = () => {
             const actualSub = testData.subCategory || subCategory;
             let testLang = 'en';
-            if (showMockLang) {
-              const langSelect = document.getElementById('mock-lang-select');
-              if (langSelect) testLang = langSelect.value;
-            } else {
-              const testNameLower = (testData.testName || '').toLowerCase();
-              const subjectLower = (testData.section || testData.subject || '').toLowerCase();
-              if (testNameLower.includes('hindi') || subjectLower.includes('hindi')) {
-                testLang = 'hi';
-              } else if (testNameLower.includes('assamese') || subjectLower.includes('assamese')) {
-                testLang = 'as';
-              } else if (testNameLower.includes('bengali') || subjectLower.includes('bengali')) {
-                testLang = 'bn';
-              } else if ((testNameLower.includes('bodo') || subjectLower.includes('bodo')) && isLanguageAllowedForCategory('brx', category)) {
-                testLang = 'brx';
-              }
+            const testNameLower = (testData.testName || '').toLowerCase();
+            const subjectLower = (testData.section || testData.subject || '').toLowerCase();
+            if (testNameLower.includes('hindi') || subjectLower.includes('hindi')) {
+              testLang = 'hi';
+            } else if (testNameLower.includes('assamese') || subjectLower.includes('assamese')) {
+              testLang = 'as';
+            } else if (testNameLower.includes('bengali') || subjectLower.includes('bengali')) {
+              testLang = 'bn';
+            } else if ((testNameLower.includes('bodo') || subjectLower.includes('bodo')) && isLanguageAllowedForCategory('brx', category)) {
+              testLang = 'brx';
             }
 
             // ── Study Mode Branch ──

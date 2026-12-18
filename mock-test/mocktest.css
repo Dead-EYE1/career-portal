@@ -2697,14 +2697,6 @@ body {
   margin-bottom: 24px;
   text-align: left;
 }
-.mock-lang-container {
-  display: none;
-  margin-bottom: 20px;
-  padding: 15px;
-  background: var(--bg-card);
-  border-radius: 12px;
-  border: 1px solid var(--border);
-}
 .lang-select-label {
   display: block;
   font-size: 0.85rem;
