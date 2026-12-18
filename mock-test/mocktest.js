@@ -92,8 +92,19 @@ const loginModal = document.getElementById('login-modal');
 const modalLoginBtn = document.getElementById('modal-login-btn');
 const modalCloseBtn = document.getElementById('modal-close-btn');
 
-// Pending result data to save after login
+// Pending result data / pending gated test launch after login
 let pendingResultData = null;
+let pendingAuthAction = null;
+let loginModalRequiredForTest = false;
+let authReadyResolved = false;
+let resolveAuthReady = null;
+const authReadyPromise = new Promise((resolve) => {
+  resolveAuthReady = resolve;
+});
+
+function waitForAuthReady() {
+  return authReadyResolved ? Promise.resolve() : authReadyPromise;
+}
 
 // Fallback avatar SVG data URI — solid purple bg with white user icon
 const FALLBACK_AVATAR = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%237f5af0'/%3E%3Cstop offset='100%25' stop-color='%236c3ce0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='50' cy='50' r='50' fill='url(%23g)'/%3E%3Ccircle cx='50' cy='38' r='14' fill='white'/%3E%3Cpath d='M24 82a26 26 0 0 1 52 0' fill='white'/%3E%3C/svg%3E";
@@ -123,21 +134,52 @@ onAuthStateChanged(auth, (user) => {
     if (dropdownName) dropdownName.textContent = currentUser.displayName;
     if (resultLogoutBtn) resultLogoutBtn.classList.remove('hidden');
 
-    // If we just logged in via the modal, dismiss it and save the pending result
+    if (!authReadyResolved) {
+      authReadyResolved = true;
+      resolveAuthReady();
+    }
+
+    // If we just logged in via the modal, dismiss it and resume pending action or save result
     if (loginModal && !loginModal.classList.contains('hidden')) {
       loginModal.classList.add('hidden');
-      if (pendingResultData) {
-        saveResultToFirestore(pendingResultData);
-        pendingResultData = null;
-      }
+    }
+    loginModalRequiredForTest = false;
+    if (pendingAuthAction) {
+      const resumeFn = pendingAuthAction;
+      pendingAuthAction = null;
+      resumeFn();
+    } else if (pendingResultData) {
+      saveResultToFirestore(pendingResultData);
+      pendingResultData = null;
     }
   } else {
     currentUser = null;
+    pendingResultData = null;
     // Update header UI: show login btn, hide profile avatar
     if (headerLoginBtn) headerLoginBtn.classList.remove('hidden');
     if (profileWrapper) profileWrapper.classList.add('hidden');
     if (profileDropdown) profileDropdown.classList.remove('open');
     if (resultLogoutBtn) resultLogoutBtn.classList.add('hidden');
+
+    const wasViewingProtectedScreen = Boolean(
+      (instructionsScreen && !instructionsScreen.classList.contains('hidden')) ||
+      (quizScreen && !quizScreen.classList.contains('hidden')) ||
+      (resultScreen && !resultScreen.classList.contains('hidden')) ||
+      (myResultsScreen && !myResultsScreen.classList.contains('hidden'))
+    );
+    unmountCbtDom();
+
+    if (wasViewingProtectedScreen) {
+      if (resultScreen) resultScreen.classList.add('hidden');
+      if (myResultsScreen) myResultsScreen.classList.add('hidden');
+      if (startScreen) startScreen.classList.remove('hidden');
+      pushUrlState(null, null, null);
+    }
+
+    if (!authReadyResolved) {
+      authReadyResolved = true;
+      resolveAuthReady();
+    }
   }
 });
 
@@ -165,7 +207,9 @@ async function handleGoogleLogin() {
     // onAuthStateChanged callback will handle the rest
   } catch (error) {
     console.error('Google sign-in error:', error);
-    if (error.code !== 'auth/popup-closed-by-user' && error.code !== 'auth/cancelled-popup-request') {
+    if (error.code === 'auth/popup-blocked') {
+      showToast('Popup blocked by browser. Allow popups or sign in with Mobile Number.', 'warning');
+    } else if (error.code !== 'auth/popup-closed-by-user' && error.code !== 'auth/cancelled-popup-request') {
       showToast('Sign-in failed. Please try again.', 'error');
     }
   }
@@ -184,24 +228,82 @@ async function handleLogout() {
 }
 
 // ── Login Modal Controls ─────────────────────────────
+function configureLoginModalCopy(titleText, subtitleText, closeBtnText) {
+  const subEl = loginModal ? loginModal.querySelector('.card-subtitle') : null;
+  if (loginTitle) loginTitle.textContent = titleText;
+  if (subEl) subEl.textContent = subtitleText;
+  if (modalCloseBtn) modalCloseBtn.textContent = closeBtnText;
+}
+
 function showLoginModal(resultData) {
   pendingResultData = resultData;
+  pendingAuthAction = null;
+  loginModalRequiredForTest = false;
   resetPhoneOtpUI(); // Reset phone OTP state when modal opens
+  configureLoginModalCopy(
+    'Login Required',
+    'Please sign in to save your test results and track your progress.',
+    'Skip — view results without saving'
+  );
   if (loginModal) loginModal.classList.remove('hidden');
 }
 
 function openHeaderLogin() {
-  showLoginModal(null);
+  pendingResultData = null;
+  pendingAuthAction = null;
+  loginModalRequiredForTest = false;
+  resetPhoneOtpUI();
+  configureLoginModalCopy(
+    'Sign In to NJ Hub',
+    'Sign in with Google or your NJ Hub account to access mock tests and save your scores.',
+    'Close'
+  );
+  if (loginModal) loginModal.classList.remove('hidden');
+}
+
+async function ensureAuthenticatedForTest(resumeCallback, subtitleText = 'Sign in with Google or your NJ Hub account to start this mock test.') {
+  await waitForAuthReady();
+  if (currentUser) return true;
+
+  hideGlobalLoader();
+  pendingResultData = null;
+  pendingAuthAction = typeof resumeCallback === 'function' ? resumeCallback : null;
+  loginModalRequiredForTest = true;
+  resetPhoneOtpUI();
+  configureLoginModalCopy(
+    'Sign In to Start Test',
+    subtitleText,
+    'Cancel'
+  );
+  if (loginModal) loginModal.classList.remove('hidden');
+  return false;
 }
 
 function dismissLoginModal() {
   if (loginModal) loginModal.classList.add('hidden');
+  const hadPendingResult = Boolean(pendingResultData);
+  const wasTestGate = Boolean(loginModalRequiredForTest);
   pendingResultData = null;
+  pendingAuthAction = null;
+  loginModalRequiredForTest = false;
   resetPhoneOtpUI(); // Reset phone OTP state when modal closes
-  // Show info status that score was not saved
-  const statusContainer = document.getElementById('save-status-container');
-  if (statusContainer) {
-    statusContainer.innerHTML = '<div class="save-status info">Score not saved. Login to save your results next time.</div>';
+
+  if (hadPendingResult) {
+    const statusContainer = document.getElementById('save-status-container');
+    if (statusContainer) {
+      statusContainer.innerHTML = '<div class="save-status info">Score not saved. Login to save your results next time.</div>';
+    }
+  } else if (wasTestGate) {
+    // Ensure a public browsing screen remains visible if triggered from My Results or a direct test URL
+    const anyMainVisible = [startScreen, subScreen, testSelectionScreen, myResultsScreen, studyModeScreen]
+      .some(el => el && !el.classList.contains('hidden'));
+    if (!anyMainVisible) {
+      if (testSelectionScreen && selectedCategory && selectedSubCategory) {
+        testSelectionScreen.classList.remove('hidden');
+      } else if (startScreen) {
+        startScreen.classList.remove('hidden');
+      }
+    }
   }
 }
 
@@ -1121,15 +1223,509 @@ const subScreen = document.getElementById('sub-category-screen');
 const instructionsScreen = document.getElementById('instructions-screen');
 const quizScreen = document.getElementById('quiz-screen');
 const resultScreen = document.getElementById('result-screen');
-const timerDisplay = document.getElementById('timer-display');
-const timerBadge = document.getElementById('timer-badge');
-const questionText = document.getElementById('question-text');
-const questionImage = document.getElementById('question-image');
-const optionsList = document.getElementById('options-list');
-const nextBtn = document.getElementById('next-btn');
+let timerDisplay = null;
+let timerBadge = null;
+let questionText = null;
+let questionImage = null;
+let optionsList = null;
+let nextBtn = null;
 const questionsChip = document.getElementById('questions-chip');
 const subExamBadge = document.getElementById('sub-exam-badge');
-const paletteGrid = document.getElementById('palette-grid');
+let paletteGrid = null;
+
+// ── Auth-Gated Dynamic CBT Interface Mounting ─────────
+// Keep the CBT exam DOM unmounted until the visitor is authenticated.
+const CBT_INSTRUCTIONS_HTML = `
+  <div class="cbt-exam-bar cbt-inst-bar">
+    <div class="cbt-bar-left">
+      <button type="button" class="back-btn cbt-exit-btn" onclick="cancelInstructionsScreen()" aria-label="Go back to test selection">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="19" y1="12" x2="5" y2="12"></line>
+          <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+        Back
+      </button>
+      <div class="cbt-title-group">
+        <span class="cbt-exam-name" id="inst-exam-title">Instructions</span>
+        <span class="cbt-exam-sub" id="inst-test-subtitle">Read all instructions carefully before beginning the test</span>
+      </div>
+    </div>
+
+    <div class="cbt-bar-right">
+      <div class="inst-stepper" role="tablist" aria-label="Instruction Steps">
+        <button type="button" class="inst-step-pill active" id="inst-tab-1" onclick="setInstructionStep(1)">1. General Instructions</button>
+        <button type="button" class="inst-step-pill" id="inst-tab-2" onclick="setInstructionStep(2)">2. Pattern &amp; Declaration</button>
+      </div>
+      <span class="exam-badge" id="inst-exam-badge">CBT EXAM</span>
+    </div>
+  </div>
+
+  <div class="cbt-inst-layout">
+    <div class="cbt-inst-main">
+      <div class="cbt-inst-scroll" id="inst-step-1">
+        <div class="inst-banner-strip">
+          <span class="inst-banner-heading">Please read the instructions carefully</span>
+          <div class="inst-summary-chips">
+            <span class="inst-chip"><strong>Questions:</strong> <span id="inst-total-q">0</span></span>
+            <span class="inst-chip"><strong>Max Marks:</strong> <span id="inst-total-marks">0</span></span>
+            <span class="inst-chip"><strong>Duration:</strong> <span id="inst-total-time">0 mins</span></span>
+            <span class="inst-chip"><strong>Marking:</strong> <span id="inst-marking-scheme">+1 / −0.25</span></span>
+          </div>
+        </div>
+
+        <div class="inst-official-block">
+          <h3 class="inst-section-heading">General Instructions:</h3>
+          <ol class="inst-official-list">
+            <li>
+              <strong>Total Duration &amp; Countdown Timer:</strong> The clock will be set at the server. The countdown timer in the top-right corner displays the remaining time available for you to complete the examination. When the timer reaches zero, the examination/section will submit automatically without further action.
+            </li>
+            <li>
+              <strong>Question Palette Symbols:</strong> The Question Palette displayed on the right side of the screen shows the status of each question using one of the following symbols:
+              <div class="inst-symbol-table">
+                <div class="inst-symbol-row">
+                  <span class="legend-dot gray inst-sample-dot">1</span>
+                  <span>You have <strong>not visited</strong> the question yet.</span>
+                </div>
+                <div class="inst-symbol-row">
+                  <span class="legend-dot red inst-sample-dot">2</span>
+                  <span>You have <strong>not answered</strong> the question (visited, no option saved).</span>
+                </div>
+                <div class="inst-symbol-row">
+                  <span class="legend-dot green inst-sample-dot">3</span>
+                  <span>You have <strong>answered</strong> the question.</span>
+                </div>
+                <div class="inst-symbol-row">
+                  <span class="legend-dot yellow inst-sample-dot">4</span>
+                  <span>You have <strong>NOT answered</strong> the question, but have <strong>marked it for review</strong>.</span>
+                </div>
+                <div class="inst-symbol-row">
+                  <span class="legend-dot yellow-green inst-sample-dot">5</span>
+                  <span>The question is <strong>Answered &amp; Marked for Review</strong> — it <strong>will be considered</strong> for final evaluation.</span>
+                </div>
+              </div>
+            </li>
+            <li>
+              <strong>Navigating to a Question:</strong>
+              <ul class="inst-sub-list">
+                <li>Click on any question number in the Question Palette at the right to go directly to that numbered question.</li>
+                <li>Click on <strong>Save &amp; Next →</strong> to save your answer for the current question and proceed to the next question.</li>
+                <li>Click on <strong>Mark for Review &amp; Next</strong> to flag the current question for review and proceed to the next question.</li>
+              </ul>
+            </li>
+            <li>
+              <strong>Answering &amp; Changing a Response:</strong> To select your answer, click on one of the option buttons. To deselect a chosen answer, click on the <strong>Clear Response</strong> button. Always click <strong>Save &amp; Next</strong> or <strong>Mark for Review &amp; Next</strong> after choosing your option.
+            </li>
+            <li>
+              <strong>Navigating through Sections:</strong> <span id="inst-section-rule">Sections are timed individually; once a timed section ends or is submitted, you cannot return to it.</span>
+            </li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="cbt-inst-scroll hidden" id="inst-step-2">
+        <div class="inst-banner-strip">
+          <span class="inst-banner-heading">Other Important Instructions &amp; Paper Pattern</span>
+          <span class="inst-banner-note">Verify the section-wise questions, marking scheme, and select your default language.</span>
+        </div>
+
+        <div class="inst-table-wrap">
+          <table class="inst-table">
+            <thead>
+              <tr>
+                <th>Section / Subject</th>
+                <th>Questions</th>
+                <th>Max Marks</th>
+                <th>Duration</th>
+              </tr>
+            </thead>
+            <tbody id="inst-sections-tbody"></tbody>
+          </table>
+        </div>
+
+        <div class="inst-controls-panel">
+          <div class="inst-control-row hidden" id="inst-timer-mode-row">
+            <label class="inst-control-label" for="inst-timer-mode-select">Exam Timer Mode:</label>
+            <select id="inst-timer-mode-select" class="lang-select">
+              <option value="sectional">Sectional Timer (15 min / section)</option>
+              <option value="overall">Overall Timer (60 min total)</option>
+            </select>
+          </div>
+
+          <div class="inst-control-row">
+            <div>
+              <label class="inst-control-label" for="inst-lang-select">Choose Your Default Language:</label>
+              <p class="inst-lang-note">Please note all questions will appear in your default language. You can also toggle language live during the test where translations are available.</p>
+            </div>
+            <select id="inst-lang-select" class="lang-select">
+              <option value="en">English</option>
+              <option value="hi" id="inst-hindi-option">हिन्दी (Hindi)</option>
+              <option value="as" id="inst-assamese-option">অসমীয়া (Assamese)</option>
+              <option value="bn" id="inst-bengali-option">বাংলা (Bengali)</option>
+              <option value="brx" id="inst-bodo-option">बड़ो (Bodo)</option>
+            </select>
+          </div>
+
+          <label class="inst-declaration">
+            <input type="checkbox" id="inst-agree-checkbox" />
+            <span>I have read and understood the instructions. All computer hardware allotted to me are in proper working condition for this CBT simulation. I declare that I will follow exam discipline and am ready to begin the timed test now.</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="cbt-inst-footer" id="inst-footer-step-1">
+        <button type="button" class="back-select-btn" onclick="cancelInstructionsScreen()">← Back to Tests</button>
+        <button type="button" class="next-btn" onclick="nextInstructionStep()">Next →</button>
+      </div>
+
+      <div class="cbt-inst-footer hidden" id="inst-footer-step-2">
+        <button type="button" class="back-select-btn" onclick="prevInstructionStep()">← Previous</button>
+        <button type="button" class="next-btn inst-begin-btn" id="inst-begin-btn" onclick="beginExamSession()" disabled>
+          I am ready to begin →
+        </button>
+      </div>
+    </div>
+
+    <aside class="cbt-inst-sidebar" aria-label="Candidate Summary">
+      <div class="inst-profile-card">
+        <div class="inst-avatar-wrap">
+          <img id="inst-candidate-avatar" class="inst-candidate-avatar" src="" alt="Candidate" />
+          <div id="inst-candidate-avatar-fallback" class="inst-avatar-fallback">👤</div>
+        </div>
+        <div class="inst-candidate-details">
+          <span class="inst-cand-label">Candidate Name</span>
+          <span class="inst-cand-name" id="inst-candidate-name">Guest Candidate</span>
+          <span class="inst-cand-system">System: CBT-SIM-01</span>
+        </div>
+      </div>
+
+      <div class="inst-glance-card">
+        <div class="inst-glance-title">Exam At a Glance</div>
+        <div class="inst-glance-row">
+          <span>Total Questions</span>
+          <strong id="inst-side-q">0</strong>
+        </div>
+        <div class="inst-glance-row">
+          <span>Maximum Marks</span>
+          <strong id="inst-side-marks">0</strong>
+        </div>
+        <div class="inst-glance-row">
+          <span>Total Duration</span>
+          <strong id="inst-side-time">0 mins</strong>
+        </div>
+        <div class="inst-glance-row">
+          <span>Status</span>
+          <strong class="inst-ready-tag">Ready to Attempt</strong>
+        </div>
+      </div>
+    </aside>
+  </div>
+`;
+
+const CBT_QUIZ_HTML = `
+  <div class="cbt-exam-bar">
+    <div class="cbt-bar-left">
+      <button class="back-btn cbt-exit-btn" onclick="confirmExitQuiz()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="19" y1="12" x2="5" y2="12"></line>
+          <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+        Exit
+      </button>
+      <div class="cbt-title-group">
+        <span class="cbt-exam-name" id="cbt-exam-title">Mock Test</span>
+        <span class="cbt-exam-sub" id="cbt-exam-subtitle">Live CBT Simulator</span>
+      </div>
+    </div>
+
+    <div class="cbt-bar-right">
+      <button type="button" class="cbt-tool-btn" onclick="openQuestionPaperModal()" title="View full question paper">
+        📄 <span class="hide-xs">Question Paper</span>
+      </button>
+      <button type="button" class="cbt-tool-btn" onclick="openInstructionsModal()" title="View exam instructions">
+        ℹ️ <span class="hide-xs">Instructions</span>
+      </button>
+      <div class="timer-badge" id="timer-badge">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10" />
+          <path d="M12 6v6l4 2" />
+        </svg>
+        <span id="timer-display">15:00</span>
+      </div>
+      <button type="button" class="cbt-tool-btn cbt-fs-btn" id="cbt-fullscreen-btn" onclick="toggleExamFullscreen()" title="Toggle Fullscreen">
+        ⛶
+      </button>
+      <button type="button" class="palette-toggle-btn" onclick="document.querySelector('.quiz-sidebar').classList.toggle('show-mobile')" title="Toggle Palette">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="3" width="7" height="7"></rect>
+          <rect x="14" y="3" width="7" height="7"></rect>
+          <rect x="14" y="14" width="7" height="7"></rect>
+          <rect x="3" y="14" width="7" height="7"></rect>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <div id="section-tabs-container" class="section-tabs-container"></div>
+
+  <div class="cbt-utility-strip" id="cbt-utility-strip">
+    <span class="cbt-qtype-label">Question Type: Multiple Choice Question</span>
+    <div class="cbt-utility-right">
+      <div class="cbt-font-controls" id="cbt-font-controls" aria-label="Text Size">
+        <span class="cbt-util-caption hide-xs">Text Size:</span>
+        <button type="button" class="cbt-font-btn" data-scale="0.9" onclick="adjustQuestionFontSize(0.9)" title="Decrease text size">A-</button>
+        <button type="button" class="cbt-font-btn active" data-scale="1" onclick="adjustQuestionFontSize(1)" title="Default text size">A</button>
+        <button type="button" class="cbt-font-btn" data-scale="1.15" onclick="adjustQuestionFontSize(1.15)" title="Increase text size">A+</button>
+      </div>
+      <div class="cbt-viewin-wrap">
+        <label class="cbt-util-caption" for="live-lang-toggle">View in:</label>
+        <select id="live-lang-toggle" onchange="toggleLanguage(this.value)" title="Toggle test language">
+          <option value="en">English</option>
+          <option value="en_hi" id="live-bilingual-option">English + हिन्दी</option>
+          <option value="hi" id="live-hindi-option">हिन्दी</option>
+          <option value="as" id="live-assamese-option">অসমীয়া</option>
+          <option value="bn" id="live-bengali-option">বাংলা</option>
+          <option value="brx" id="live-bodo-option">बड़ो</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="quiz-layout">
+    <div class="quiz-main-content">
+      <div class="cbt-split-body" id="cbt-split-body">
+        <div class="cbt-passage-pane hidden" id="question-passage-pane">
+          <p class="cbt-passage-text" id="question-passage-text"></p>
+          <img id="question-passage-image" class="question-image" src="" loading="lazy" decoding="async" alt="Passage illustration" />
+        </div>
+
+        <div class="cbt-question-scroll" id="question-main-pane">
+          <p class="question-text" id="question-text"></p>
+          <p class="question-bilingual-text hidden" id="question-bilingual-text"></p>
+          <img id="question-image" class="question-image" src="" loading="lazy" decoding="async" alt="Question illustration" />
+          <div class="options-list" id="options-list"></div>
+        </div>
+      </div>
+
+      <div class="quiz-action-buttons cbt-action-footer">
+        <div class="cbt-action-left">
+          <button class="review-btn" id="review-btn">Mark for Review &amp; Next</button>
+          <button type="button" class="clear-btn" id="clear-btn" onclick="clearResponse()">Clear Response</button>
+        </div>
+        <div class="cbt-action-right">
+          <button class="prev-btn quiz-nav-btn" id="prev-question-btn" title="Go to previous question" onclick="handlePrevClick()">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="quiz-nav-icon">
+              <line x1="19" y1="12" x2="5" y2="12"></line>
+              <polyline points="12 19 5 12 12 5"></polyline>
+            </svg>
+            <span class="cbt-prev-label">Back</span>
+          </button>
+          <button class="next-btn save-next-btn" id="next-btn">Save &amp; Next →</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="cbt-right-column">
+      <div class="quiz-sidebar">
+        <div class="cbt-candidate-strip">
+          <img id="cbt-candidate-avatar" class="cbt-candidate-avatar" src="" alt="Candidate" />
+          <div class="cbt-candidate-meta">
+            <span class="cbt-candidate-name" id="cbt-candidate-name">Candidate</span>
+            <span class="cbt-candidate-sub">Active CBT Session</span>
+          </div>
+          <button class="palette-close-btn" onclick="document.querySelector('.quiz-sidebar').classList.remove('show-mobile')" title="Close Palette">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" class="palette-close-icon">
+              <line x1="18" y1="6" x2="6" y2="18"></line>
+              <line x1="6" y1="6" x2="18" y2="18"></line>
+            </svg>
+          </button>
+        </div>
+
+        <div class="palette-legend cbt-palette-legend">
+          <div class="legend-item">
+            <span class="legend-dot green"></span>
+            <span><strong id="cnt-answered">0</strong> Answered</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-dot red"></span>
+            <span><strong id="cnt-skipped">0</strong> Not Answered</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-dot gray"></span>
+            <span><strong id="cnt-not-visited">0</strong> Not Visited</span>
+          </div>
+          <div class="legend-item">
+            <span class="legend-dot yellow"></span>
+            <span><strong id="cnt-review">0</strong> Marked</span>
+          </div>
+          <div class="legend-item legend-item-full">
+            <span class="legend-dot yellow-green"></span>
+            <span><strong id="cnt-review-answered">0</strong> Answered &amp; Marked</span>
+          </div>
+        </div>
+
+        <h3 class="sidebar-title">
+          <span id="sidebar-subject-title">SUBJECT: REASONING</span>
+        </h3>
+
+        <div class="cbt-choose-label hidden" id="cbt-choose-label">Choose a Question</div>
+
+        <div class="palette-grid" id="palette-grid"></div>
+
+        <div class="cbt-sidebar-footer">
+          <button type="button" class="cbt-sidebar-section-btn hidden" id="mobile-submit-section-btn" onclick="handleSidebarSubmitSection()">Submit Section</button>
+          <button type="button" class="cbt-sidebar-paper-btn" onclick="openQuestionPaperModal()">📄 Question Paper</button>
+          <button type="button" class="cbt-sidebar-submit-btn" onclick="openSubmitSummaryModal()">Submit Test</button>
+        </div>
+      </div>
+
+      <div class="cbt-submit-dock hidden" id="cbt-submit-dock">
+        <button type="button" class="cbt-sidebar-section-btn hidden" id="sidebar-submit-section-btn" onclick="handleSidebarSubmitSection()">Submit Section</button>
+        <button type="button" class="cbt-sidebar-submit-btn" id="banking-submit-test-btn" onclick="openSubmitSummaryModal()">Submit Test</button>
+      </div>
+    </div>
+  </div>
+`;
+
+const CBT_SUBMIT_MODAL_HTML = `
+  <div class="cbt-modal-card">
+    <div class="cbt-modal-header">
+      <h3 id="submit-modal-title">Exam Submission Summary</h3>
+      <button type="button" class="cbt-modal-close" onclick="closeSubmitSummaryModal()" aria-label="Close">✕</button>
+    </div>
+    <p class="cbt-modal-sub" id="submit-modal-subtitle">Review your response summary before final submission. Once submitted, you cannot change answers.</p>
+    <div class="inst-table-wrap">
+      <table class="inst-table cbt-summary-table">
+        <thead>
+          <tr>
+            <th>Section</th>
+            <th>Total</th>
+            <th>Answered</th>
+            <th>Not Ans</th>
+            <th>Marked</th>
+            <th>Not Visited</th>
+          </tr>
+        </thead>
+        <tbody id="submit-summary-tbody"></tbody>
+      </table>
+    </div>
+    <div class="cbt-modal-actions">
+      <button type="button" class="back-select-btn" onclick="closeSubmitSummaryModal()">Return to Test</button>
+      <button type="button" class="next-btn" id="confirm-submit-btn" onclick="confirmFinalSubmit()">Confirm &amp; Submit</button>
+    </div>
+  </div>
+`;
+
+const CBT_TRANSITION_MODAL_HTML = `
+  <div class="cbt-modal-card cbt-modal-compact">
+    <div class="cbt-modal-header">
+      <h3>Proceed to Next Section?</h3>
+      <button type="button" class="cbt-modal-close" onclick="closeSectionTransitionModal()" aria-label="Close">✕</button>
+    </div>
+    <p class="cbt-modal-sub" id="section-transition-desc">Once you move to the next section, you cannot return to the current timed section.</p>
+    <div class="cbt-transition-stats" id="section-transition-stats"></div>
+    <div class="cbt-modal-actions">
+      <button type="button" class="back-select-btn" onclick="closeSectionTransitionModal()">Stay Here</button>
+      <button type="button" class="next-btn" onclick="confirmMoveToNextSection()">Proceed to Next Section →</button>
+    </div>
+  </div>
+`;
+
+const CBT_PAPER_MODAL_HTML = `
+  <div class="cbt-modal-card cbt-paper-modal">
+    <div class="cbt-modal-header">
+      <h3 id="paper-modal-title">Question Paper</h3>
+      <button type="button" class="cbt-modal-close" onclick="closeQuestionPaperModal()" aria-label="Close">✕</button>
+    </div>
+    <div class="cbt-paper-body" id="question-paper-body"></div>
+    <div class="cbt-modal-actions">
+      <button type="button" class="next-btn" onclick="closeQuestionPaperModal()">Back to Test</button>
+    </div>
+  </div>
+`;
+
+function refreshCbtDomRefs() {
+  timerDisplay = document.getElementById('timer-display');
+  timerBadge = document.getElementById('timer-badge');
+  questionText = document.getElementById('question-text');
+  questionImage = document.getElementById('question-image');
+  optionsList = document.getElementById('options-list');
+  nextBtn = document.getElementById('next-btn');
+  paletteGrid = document.getElementById('palette-grid');
+
+  if (nextBtn && nextBtn.dataset.bound !== '1') {
+    nextBtn.dataset.bound = '1';
+    nextBtn.addEventListener('click', handleNextClick);
+  }
+  const reviewBtnEl = document.getElementById('review-btn');
+  if (reviewBtnEl && reviewBtnEl.dataset.bound !== '1') {
+    reviewBtnEl.dataset.bound = '1';
+    reviewBtnEl.addEventListener('click', handleReviewClick);
+  }
+}
+
+function ensureCbtDomMounted() {
+  if (!currentUser) return false;
+
+  const submitModalEl = document.getElementById('submit-summary-modal');
+  const transitionModalEl = document.getElementById('section-transition-modal');
+  const paperModalEl = document.getElementById('question-paper-modal');
+
+  if (instructionsScreen && !instructionsScreen.children.length) {
+    instructionsScreen.innerHTML = CBT_INSTRUCTIONS_HTML;
+  }
+  if (quizScreen && !quizScreen.children.length) {
+    quizScreen.innerHTML = CBT_QUIZ_HTML;
+  }
+  if (submitModalEl && !submitModalEl.children.length) {
+    submitModalEl.innerHTML = CBT_SUBMIT_MODAL_HTML;
+  }
+  if (transitionModalEl && !transitionModalEl.children.length) {
+    transitionModalEl.innerHTML = CBT_TRANSITION_MODAL_HTML;
+  }
+  if (paperModalEl && !paperModalEl.children.length) {
+    paperModalEl.innerHTML = CBT_PAPER_MODAL_HTML;
+  }
+
+  refreshCbtDomRefs();
+  return true;
+}
+
+function unmountCbtDom() {
+  if (timerInterval) {
+    clearInterval(timerInterval);
+    timerInterval = null;
+  }
+  exitCbtWorkstationMode();
+
+  if (instructionsScreen) {
+    instructionsScreen.classList.add('hidden');
+    instructionsScreen.innerHTML = '';
+  }
+  if (quizScreen) {
+    quizScreen.classList.add('hidden');
+    quizScreen.innerHTML = '';
+  }
+  ['submit-summary-modal', 'section-transition-modal', 'question-paper-modal'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) {
+      el.classList.add('hidden');
+      el.innerHTML = '';
+    }
+  });
+
+  if (typeof LANGUAGE_SELECT_CACHE !== 'undefined') {
+    LANGUAGE_SELECT_CACHE.delete('inst-lang-select');
+    LANGUAGE_SELECT_CACHE.delete('live-lang-toggle');
+  }
+
+  timerDisplay = null;
+  timerBadge = null;
+  questionText = null;
+  questionImage = null;
+  optionsList = null;
+  nextBtn = null;
+  paletteGrid = null;
+}
 
 // Test selection screen DOM references
 const testSelectionScreen = document.getElementById('test-selection-screen');
@@ -1243,6 +1839,13 @@ function buildQuestionObj(docSnap, rawSec) {
 // ── Fetch & Sort Sectional Questions ─────────────────
 // ── Fetch Questions & Open Instructions / Saved Result ──
 async function fetchQuestions(category, subCategory, testId, testLang = 'en', options = {}) {
+  const authed = await ensureAuthenticatedForTest(
+    () => fetchQuestions(category, subCategory, testId, testLang, options),
+    'Sign in with Google or your NJ Hub account to start this mock test.'
+  );
+  if (!authed) return;
+  ensureCbtDomMounted();
+
   // Update the URL to allow resuming on refresh
   pushUrlState(category, subCategory, testId);
 
@@ -1716,6 +2319,7 @@ function handleSidebarSubmitSection() {
 }
 
 function enterCbtWorkstationMode() {
+  if (!ensureCbtDomMounted()) return;
   document.body.classList.add('cbt-exam-active');
   const structCfg = getExamStructureConfig(selectedCategory, selectedSubCategory, selectedTestMeta);
   if (quizScreen) {
@@ -1942,6 +2546,10 @@ function prevInstructionStep() {
 }
 
 function showInstructionsScreen() {
+  if (!ensureCbtDomMounted()) {
+    ensureAuthenticatedForTest(null, 'Sign in with Google or your NJ Hub account to start this mock test.');
+    return;
+  }
   if (!instructionsScreen) {
     enterCbtWorkstationMode();
     quizScreen.classList.remove('hidden');
@@ -1992,6 +2600,10 @@ function cancelInstructionsScreen() {
 }
 
 function beginExamSession() {
+  if (!ensureCbtDomMounted()) {
+    ensureAuthenticatedForTest(null, 'Sign in with Google or your NJ Hub account to start this mock test.');
+    return;
+  }
   const agreeBox = document.getElementById('inst-agree-checkbox');
   if (agreeBox && !agreeBox.checked) {
     showToast('Please accept the declaration before beginning the test.', 'warning');
@@ -2349,6 +2961,10 @@ function getSectionDurationSeconds(category, sectionKey) {
 
 // ── Start A Specific Section ─────────────────────────
 function startSectionQuiz() {
+  if (!ensureCbtDomMounted()) {
+    ensureAuthenticatedForTest(null, 'Sign in with Google or your NJ Hub account to start this mock test.');
+    return;
+  }
   const currentSectionKey = SECTION_ORDER[activeSectionIndex];
   questions = allQuestionsBySection[currentSectionKey];
 
@@ -4051,7 +4667,7 @@ function restartQuiz() {
     clearInterval(timerInterval);
     timerInterval = null;
   }
-  timerBadge.classList.remove('danger');
+  if (timerBadge) timerBadge.classList.remove('danger');
   resultScreen.classList.add('hidden');
   closeResultPalette();
   closeCategoryGroup();
@@ -4064,12 +4680,16 @@ function restartQuiz() {
 
 // ── Reattempt Test (same test, reset all state) ──────
 function reattemptTest() {
+  if (!ensureCbtDomMounted()) {
+    ensureAuthenticatedForTest(() => reattemptTest(), 'Sign in with Google or your NJ Hub account to reattempt this mock test.');
+    return;
+  }
   // Clear any running timer
   if (timerInterval) {
     clearInterval(timerInterval);
     timerInterval = null;
   }
-  timerBadge.classList.remove('danger');
+  if (timerBadge) timerBadge.classList.remove('danger');
 
   // Clear saved answers
   sessionStorage.removeItem('current_answers');
@@ -4704,10 +5324,7 @@ function exitStudyMode() {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
-// ── Event Listeners ──────────────────────────────────
-if (nextBtn) nextBtn.addEventListener('click', handleNextClick);
-const reviewBtn = document.getElementById('review-btn');
-if (reviewBtn) reviewBtn.addEventListener('click', handleReviewClick);
+// ── Event Listeners (bound dynamically when CBT DOM mounts) ──
 
 
 // ── Expose functions globally for native inline HTML onclick properties ──
