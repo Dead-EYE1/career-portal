@@ -1307,7 +1307,7 @@ async function fetchQuestions(category, subCategory, testId, testLang = 'en', op
       } else {
         rawSec = (data.section || 'reasoning').toLowerCase().trim();
       }
-      if (rawSec === 'math' || rawSec === 'mathematics' || rawSec === 'maths') rawSec = 'quant';
+      if (rawSec === 'math' || rawSec === 'mathematics' || rawSec === 'maths' || rawSec === 'qa' || rawSec === 'm' || rawSec === 'numerical ability' || rawSec === 'numerical_ability' || rawSec === 'quantitative aptitude' || rawSec === 'quantitative_aptitude') rawSec = 'quant';
       if (rawSec === 'general knowledge' || rawSec === 'general_knowledge' || rawSec === 'general awareness' || rawSec === 'general_awareness') rawSec = 'gk';
 
       const questionObj = buildQuestionObj(doc, rawSec);
@@ -3007,17 +3007,33 @@ function formatExplanation(text) {
     if (i % 2 === 0) {
       let textPart = tokens[i];
 
-      // Add line breaks before keywords
-      textPart = textPart.replace(/\b(Given:|Formula:|Solution:|Therefore:|Ans:|Answer:)/gi, '\n**$1** ');
+      // Add line breaks before English & Hindi section keywords (avoid \b on Devanagari)
+      textPart = textPart.replace(/(^|[\s।.,;()\-])((?:Given|Formula|Solution|Therefore|Ans|Answer|Note|दिया गया है|दिया है|प्रश्नानुसार|प्रश्न के अनुसार|प्रश्न से|सूत्र|हल|समाधान|व्याख्या|इसलिए|अतः|अतएव|सही उत्तर|उत्तर)\s*[:-]+)/gi, (_, prefix, kw) => `${prefix ? prefix.trimEnd() + '\n' : ''}**${kw.trim()}** `);
 
-      // Style "Step N:" with reduced margins and no extra newlines
-      textPart = textPart.replace(/(Step\s+\d+[:.']?)/gi, '<div style="margin-top: 8px; margin-bottom: 4px; font-weight: 700; color: var(--green); letter-spacing: 0.03em;">$1</div>');
+      // Put inline arrow derivations on their own step lines (before inserting HTML tags)
+      textPart = textPart.replace(/\s*(=>|⇒)\s*/g, '\n⇒ ');
 
-      // Add line breaks after full stops (sentences)
-      textPart = textPart.replace(/\.\s+/g, '.\n');
+      // Style English/Hindi "Step N:" / "चरण N:" / "स्टेप N:" blocks
+      textPart = textPart.replace(/(^|\s)((?:Step|चरण|स्टेप)\s*[-:]?\s*\d+\s*[:.।'-]?)/gi, (_, prefix, st) => `${prefix ? prefix.trimEnd() + '\n' : ''}<div style="margin-top: 8px; margin-bottom: 4px; font-weight: 700; color: var(--green); letter-spacing: 0.03em;">${st.trim()}</div>`);
 
-      // Keep existing fraction and exponent replacements
-      textPart = textPart.replace(/(\d+(?:\.\d+)?)\^(\d+(?:\.\d+)?)/g, '$1<sup>$2</sup>')
+      // Add line breaks after Hindi purna viram (। / ॥) and English full stops (preserve 1. 2. list numbers at line start)
+      textPart = textPart.replace(/([।॥])\s+/g, '$1\n');
+      textPart = textPart.replace(/\.\s+/g, (m, offset, full) => {
+        const lineStart = full.lastIndexOf('\n', offset - 1) + 1;
+        const beforeDot = full.slice(lineStart, offset);
+        if (/^\s*\d{1,2}$/.test(beforeDot)) return m;
+        return '.\n';
+      });
+
+      // Format math roots, comparisons, multiplication, exponents, and stacked fractions
+      textPart = textPart
+        .replace(/\bsqrt\s*\(\s*(\d+(?:\.\d+)?|[a-zA-Z])\s*\)/gi, '√$1')
+        .replace(/\bsqrt\s*\(\s*([^()]+)\s*\)/gi, (_, inner) => `√(${inner.trim()})`)
+        .replace(/<=/g, '≤')
+        .replace(/>=/g, '≥')
+        .replace(/!=/g, '≠')
+        .replace(/(\d|[a-zA-Z]|%|\))\s*\*(?!\*)\s*(?=\d|[a-zA-Z]|\(|√)/g, '$1 × ')
+        .replace(/(\d+(?:\.\d+)?)\^(\d+(?:\.\d+)?)/g, '$1<sup>$2</sup>')
         .replace(/(\d+(?:\.\d+)?)\/(\d+(?:\.\d+)?)/g, '<span style="display: inline-flex; flex-direction: column; align-items: center; justify-content: center; vertical-align: middle; font-size: 0.85em; line-height: 1.1; margin: 0 4px;"><span style="border-bottom: 1.5px solid currentColor; width: 100%; text-align: center; padding-bottom: 1px;">$1</span><span style="padding-top: 1px;">$2</span></span>');
 
       tokens[i] = textPart;
@@ -3030,9 +3046,8 @@ function formatExplanation(text) {
     const trimmed = line.trim();
     // Replace **keyword** with styled span if needed, but simple bold is fine too
     let processedLine = line.replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');
-    if (trimmed.startsWith('*')) {
-      const content = trimmed.replace(/^\*+\s*/, '');
-      return `<div class="expl-bullet">${processedLine.replace(/^\*+\s*/, '')}</div>`;
+    if (trimmed.startsWith('*') && !trimmed.startsWith('**')) {
+      return `<div class="expl-bullet">${processedLine.replace(/^\s*\*+\s*/, '')}</div>`;
     }
     return processedLine;
   }).join('\n').replace(/\n{3,}/g, '\n\n').trim();
@@ -3110,11 +3125,6 @@ function renderResultPalette(secKey) {
   if (!grid || !secKey) return;
 
   grid.innerHTML = '';
-  let startNum = 1;
-  for (const s of SECTION_ORDER) {
-    if (s === secKey) break;
-    startNum += (allQuestionsBySection[s] || []).length;
-  }
 
   const questionsArr = allQuestionsBySection[secKey] || [];
   const stateArr = quizState[secKey] || [];
@@ -3128,7 +3138,7 @@ function renderResultPalette(secKey) {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = 'palette-btn';
-    btn.textContent = startNum + idx;
+    btn.textContent = idx + 1;
 
     if (isAnswered) {
       btn.classList.add(state.isCorrect ? 'answered' : 'skipped');
@@ -3173,8 +3183,6 @@ function renderSolutionsReview() {
 
   const validSections = SECTION_ORDER.filter(secKey => (allQuestionsBySection[secKey] || []).length > 0);
   const activeSecKey = (prevActiveSec && validSections.includes(prevActiveSec)) ? prevActiveSec : validSections[0];
-
-  let globalQuestionNumber = 1;
 
   SECTION_ORDER.forEach(secKey => {
     const questionsArr = allQuestionsBySection[secKey] || [];
@@ -3275,16 +3283,16 @@ ${explanationInfo.html}</div>
           ? `<span class="time-spent-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>${qTime}s</span>`
           : '';
 
+        const strippedReviewQ = String(questionLangText || '').replace(/^\s*Q\.?\s*\d+\s*[:.)-]?\s*/i, '');
         card.innerHTML = `
               ${statusHtml}${timeHtml}
-              <div class="review-question">Q${globalQuestionNumber}. ${formatMathText(questionLangText)}</div>
+              <div class="review-question">Q.${idx + 1} ${formatMathText(strippedReviewQ)}</div>
               <div class="review-options">
                 ${optionsHtml}
               </div>
             `;
 
         tabContent.appendChild(card);
-        globalQuestionNumber++;
       });
 
       container.appendChild(tabContent);
@@ -4309,7 +4317,7 @@ async function startStudyMode(category, subCategory, testId, testLang = 'en') {
       } else {
         rawSec = (data.section || 'reasoning').toLowerCase().trim();
       }
-      if (rawSec === 'math' || rawSec === 'mathematics' || rawSec === 'maths') rawSec = 'quant';
+      if (rawSec === 'math' || rawSec === 'mathematics' || rawSec === 'maths' || rawSec === 'qa' || rawSec === 'm' || rawSec === 'numerical ability' || rawSec === 'numerical_ability' || rawSec === 'quantitative aptitude' || rawSec === 'quantitative_aptitude') rawSec = 'quant';
       if (rawSec === 'general knowledge' || rawSec === 'general_knowledge' || rawSec === 'general awareness' || rawSec === 'general_awareness') rawSec = 'gk';
 
       const questionObj = buildQuestionObj(docSnap, rawSec);
