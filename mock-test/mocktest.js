@@ -877,21 +877,155 @@ const EXAM_STRUCTURE_RULES = {
   }
 };
 
+function normalizeQuestionSection(rawSection) {
+  const sec = String(rawSection || 'reasoning').toLowerCase().trim();
+  if (
+    sec === 'math' || sec === 'mathematics' || sec === 'maths' ||
+    sec === 'qa' || sec === 'm' || sec === 'numerical ability' ||
+    sec === 'numerical_ability' || sec === 'quantitative aptitude' ||
+    sec === 'quantitative_aptitude' || sec === 'mathematical abilities'
+  ) return 'quant';
+  if (
+    sec === 'general knowledge' || sec === 'general_knowledge' ||
+    sec === 'general awareness' || sec === 'general_awareness' ||
+    sec === 'general studies' || sec === 'general_studies' ||
+    sec === 'ga' || sec === 'gs'
+  ) return 'gk';
+  if (
+    sec === 'computer' || sec === 'comp' || sec === 'computer knowledge' ||
+    sec === 'computer_knowledge' || sec === 'computer awareness' ||
+    sec === 'computer_awareness'
+  ) return 'computer';
+  if (sec === 'reasoning ability' || sec === 'reasoning_ability' || sec === 'general intelligence') return 'reasoning';
+  if (sec === 'english language' || sec === 'english_language') return 'english';
+  if (sec === 'hindi language' || sec === 'hindi_language') return 'hindi';
+  return sec;
+}
+
+function getExamStageMetadata(category, subCategory = '') {
+  const cat = String(category || '').toLowerCase().trim();
+  const sub = String(subCategory || '').toLowerCase().trim();
+
+  if (cat === 'banking' && sub !== 'subject_wise') {
+    return { isTwoStage: true, stage1Label: 'Prelims', stage2Label: 'Mains' };
+  }
+  if ((cat === 'ssc_cgl' || cat === 'ssc_chsl') && sub !== 'speed_booster' && sub !== 'speed_boost') {
+    return { isTwoStage: true, stage1Label: 'Tier-I (Prelims)', stage2Label: 'Tier-II (Mains)' };
+  }
+  if (cat === 'ssc_cpo' && sub !== 'speed_booster' && sub !== 'speed_boost') {
+    return { isTwoStage: true, stage1Label: 'Paper-I', stage2Label: 'Paper-II' };
+  }
+  if (cat === 'railways' && ['rrb_ntpc', 'rrb_alp', 'rrb_technician', 'rrb_je', 'full_mock', 'previous_year'].includes(sub)) {
+    return { isTwoStage: true, stage1Label: 'CBT-1', stage2Label: 'CBT-2' };
+  }
+  if ((cat === 'upsc' || cat === 'apsc_cce') && sub !== 'speed_booster' && sub !== 'speed_boost') {
+    return { isTwoStage: true, stage1Label: 'Prelims', stage2Label: 'Mains' };
+  }
+  return { isTwoStage: false, stage1Label: 'Prelims', stage2Label: 'Mains' };
+}
+
+function detectTestStage(testDataOrTitle, category = '', subCategory = '') {
+  const cat = String(category || '').toLowerCase().trim();
+  const sub = String(subCategory || '').toLowerCase().trim();
+  const stageMeta = getExamStageMetadata(cat, sub);
+
+  if (testDataOrTitle && typeof testDataOrTitle === 'object') {
+    const explicit = String(
+      testDataOrTitle.stage || testDataOrTitle.tier || testDataOrTitle.phase || testDataOrTitle.examStage || ''
+    ).toLowerCase().trim();
+    if (explicit) {
+      if (/\b(mains?|tier[\s_-]*(?:2|ii)|cbt[\s_-]*(?:2|ii)|phase[\s_-]*(?:2|ii)|paper[\s_-]*(?:2|ii)|stage[\s_-]*(?:2|ii)|2)\b/i.test(explicit)) {
+        return 'stage2';
+      }
+      if (/\b(prelims?|preliminary|tier[\s_-]*(?:1|i)|cbt[\s_-]*(?:1|i)|phase[\s_-]*(?:1|i)|paper[\s_-]*(?:1|i)|stage[\s_-]*(?:1|i)|pre|1)\b/i.test(explicit)) {
+        return 'stage1';
+      }
+    }
+  }
+
+  const hint = (testDataOrTitle && typeof testDataOrTitle === 'object')
+    ? `${testDataOrTitle.testName || ''} ${testDataOrTitle.title || ''} ${testDataOrTitle.testId || ''} ${testDataOrTitle.section || ''} ${testDataOrTitle.subject || ''}`.toLowerCase()
+    : String(testDataOrTitle || '').toLowerCase();
+
+  const isStage2ByWord =
+    /\b(mains?|tier[\s_-]*(?:2|ii)|cbt[\s_-]*(?:2|ii)|phase[\s_-]*(?:2|ii)|stage[\s_-]*(?:2|ii))\b/i.test(hint) ||
+    /[-_](?:mains|tier2|cbt2|phase2)(?:[-_]|$)/i.test(hint) ||
+    (cat === 'ssc_cpo' && /\bpaper[\s_-]*(?:2|ii)\b/i.test(hint));
+  if (isStage2ByWord) return 'stage2';
+
+  const isStage1ByWord =
+    /\b(prelims?|preliminary|tier[\s_-]*(?:1|i)|cbt[\s_-]*(?:1|i)|phase[\s_-]*(?:1|i)|stage[\s_-]*(?:1|i))\b/i.test(hint) ||
+    /[-_](?:prelims|pre|tier1|cbt1|phase1)(?:[-_]|$)/i.test(hint) ||
+    (cat === 'ssc_cpo' && /\bpaper[\s_-]*(?:1|i)\b/i.test(hint));
+  if (isStage1ByWord) return 'stage1';
+
+  return stageMeta.isTwoStage ? 'stage1' : '';
+}
+
 function getExamStructureConfig(category, subCategory = '', testMeta = null) {
   const cat = String(category || '').toLowerCase().trim();
   const sub = String(subCategory || '').toLowerCase().trim();
   const titleHint = `${sub} ${(testMeta && (testMeta.testName || testMeta.title)) || selectedTestTitle || ''} ${selectedTestId || ''}`.toLowerCase();
+  const stage = detectTestStage(testMeta || titleHint, cat, sub);
 
   const rule = EXAM_STRUCTURE_RULES[cat] || EXAM_STRUCTURE_RULES.others;
   let mode = rule.timingMode;
   let overallSecs = rule.overallDurationSeconds;
-  const sessions = Array.isArray(rule.sessions) ? rule.sessions.map(s => ({ ...s, sections: [...s.sections] })) : null;
+  let sessions = Array.isArray(rule.sessions) ? rule.sessions.map(s => ({ ...s, sections: [...s.sections] })) : null;
   let allowSwitch = Boolean(rule.allowModeSwitch);
+  let chipTimeLabel = rule.chipTimeLabel || `${Math.round(overallSecs / 60)}m Combined`;
 
-  if ((cat === 'ssc_cgl' || cat === 'ssc_chsl') && rule.tier2DurationSeconds && /\b(tier[\s_-]*2|tier[\s_-]*ii|mains)\b/i.test(titleHint)) {
-    overallSecs = rule.tier2DurationSeconds;
-  } else if (cat === 'railways' && rule.alpDurationSeconds && (sub === 'rrb_alp' || /\balp\b/i.test(titleHint))) {
-    overallSecs = rule.alpDurationSeconds;
+  if ((cat === 'ssc_cgl' || cat === 'ssc_chsl') && stage === 'stage2') {
+    mode = 'session';
+    overallSecs = 135 * 60;
+    allowSwitch = false;
+    sessions = [
+      { name: 'Section I (Math & Reas)', sections: ['quant', 'reasoning'], seconds: 60 * 60 },
+      { name: 'Section II (Eng & GA)', sections: ['english', 'gk'], seconds: 60 * 60 },
+      { name: 'Section III (Computer)', sections: ['computer'], seconds: 15 * 60 }
+    ];
+    chipTimeLabel = 'Tier-II (60m + 60m + 15m)';
+  } else if (cat === 'ssc_cpo' && stage === 'stage2') {
+    mode = 'overall';
+    overallSecs = 120 * 60;
+    allowSwitch = false;
+    chipTimeLabel = 'Paper-II (120m English)';
+  } else if (cat === 'banking') {
+    const isRrb = (sub === 'rrb_clerk' || sub === 'rrb_po' || /\brrb[\s_-]*(?:clerk|po)\b/i.test(titleHint));
+    if (stage === 'stage2') {
+      if (isRrb) {
+        mode = 'overall';
+        overallSecs = 120 * 60;
+        allowSwitch = true;
+        chipTimeLabel = '120m Mains Combined';
+      } else {
+        mode = 'sectional';
+        overallSecs = 160 * 60;
+        allowSwitch = false;
+        chipTimeLabel = 'Sectional Mains Timer';
+      }
+    } else if (!isRrb) {
+      chipTimeLabel = '20m / Section';
+    }
+  } else if (cat === 'railways') {
+    if (stage === 'stage2') {
+      if (sub === 'rrb_alp' || /\balp\b/i.test(titleHint)) {
+        overallSecs = 150 * 60;
+        chipTimeLabel = 'CBT-2 (150m Part A+B)';
+      } else if (sub === 'rrb_technician' || sub === 'rrb_je' || /\b(technician|tech|je)\b/i.test(titleHint)) {
+        overallSecs = 120 * 60;
+        chipTimeLabel = 'CBT-2 (120m)';
+      } else {
+        overallSecs = 90 * 60;
+        chipTimeLabel = 'CBT-2 (90m)';
+      }
+    } else if (rule.alpDurationSeconds && (sub === 'rrb_alp' || sub === 'rrb_je' || /\b(alp|je)\b/i.test(titleHint))) {
+      overallSecs = rule.alpDurationSeconds;
+      chipTimeLabel = '60m Combined';
+    }
+  } else if ((cat === 'upsc' || cat === 'apsc_cce') && stage === 'stage2') {
+    overallSecs = 180 * 60;
+    chipTimeLabel = 'Mains (180m)';
   } else if (cat === 'adre' && rule.graduateDurationSeconds && /\b(grad|bachelor|150)\b/i.test(titleHint)) {
     overallSecs = rule.graduateDurationSeconds;
   } else if (cat === 'agniveer' && rule.navyMrDurationSeconds && (sub === 'agniveer_navy' || /\bnavy\b/i.test(titleHint)) && /\bmr\b/i.test(titleHint)) {
@@ -925,7 +1059,7 @@ function getExamStructureConfig(category, subCategory = '', testMeta = null) {
     sessions,
     allowModeSwitch: allowSwitch,
     multiStatementFormat: Boolean(rule.multiStatementFormat),
-    chipTimeLabel: rule.chipTimeLabel || `${Math.round(overallSecs / 60)}m Combined`
+    chipTimeLabel
   };
 }
 
@@ -1009,6 +1143,7 @@ const SECTION_NAMES = {
   'quant': 'Quantitative Aptitude',
   'english': 'English',
   'hindi': 'Hindi',
+  'computer': 'Computer Knowledge',
   'general': 'General',
   'assamese': 'Assamese',
   'bengali': 'Bengali',
@@ -1865,17 +2000,20 @@ async function fetchQuestions(category, subCategory, testId, testLang = 'en', op
     selectedMockTestLanguage = testLang;
 
     // Dynamically populate SECTION_ORDER so both English & Hindi sections can load before instruction-screen language pick
+    const activeStage = detectTestStage(selectedTestMeta || selectedTestTitle || selectedTestId, category, subCategory);
     if (category === 'weekly_quiz') {
       // Weekly quiz: single subject per test
-      let sec = (subCategory || 'gk').toLowerCase();
-      if (sec === 'math' || sec === 'mathematics' || sec === 'maths') sec = 'quant';
-      SECTION_ORDER = [sec];
+      SECTION_ORDER = [normalizeQuestionSection(subCategory || 'gk')];
     } else if (category === 'assam_police') {
       SECTION_ORDER = ['reasoning', 'gk', 'quant', 'english', 'general', 'assamese', 'bengali', 'bodo'];
     } else if (category === 'banking') {
-      SECTION_ORDER = ['reasoning', 'quant', 'gk', 'english', 'hindi'];
+      SECTION_ORDER = activeStage === 'stage2'
+        ? ['reasoning', 'computer', 'gk', 'english', 'hindi', 'quant']
+        : ['reasoning', 'quant', 'gk', 'english', 'hindi', 'computer'];
+    } else if ((category === 'ssc_cgl' || category === 'ssc_chsl') && activeStage === 'stage2') {
+      SECTION_ORDER = ['quant', 'reasoning', 'english', 'gk', 'computer'];
     } else {
-      SECTION_ORDER = ['reasoning', 'gk', 'quant', 'english', 'hindi'];
+      SECTION_ORDER = ['reasoning', 'gk', 'quant', 'english', 'hindi', 'computer'];
     }
 
     const dbSubCategory = dbSubCategoryMap[subCategory] || subCategory;
@@ -1904,14 +2042,9 @@ async function fetchQuestions(category, subCategory, testId, testLang = 'en', op
     snapshot.docs.forEach(doc => {
       const data = doc.data();
       // For weekly_quiz, section = subCategory (they're the same subject)
-      let rawSec;
-      if (category === 'weekly_quiz') {
-        rawSec = (subCategory || 'gk').toLowerCase().trim();
-      } else {
-        rawSec = (data.section || 'reasoning').toLowerCase().trim();
-      }
-      if (rawSec === 'math' || rawSec === 'mathematics' || rawSec === 'maths' || rawSec === 'qa' || rawSec === 'm' || rawSec === 'numerical ability' || rawSec === 'numerical_ability' || rawSec === 'quantitative aptitude' || rawSec === 'quantitative_aptitude') rawSec = 'quant';
-      if (rawSec === 'general knowledge' || rawSec === 'general_knowledge' || rawSec === 'general awareness' || rawSec === 'general_awareness') rawSec = 'gk';
+      const rawSec = category === 'weekly_quiz'
+        ? normalizeQuestionSection(subCategory || 'gk')
+        : normalizeQuestionSection(data.section || 'reasoning');
 
       const questionObj = buildQuestionObj(doc, rawSec);
 
@@ -2429,7 +2562,7 @@ function renderInstructionsBreakdown() {
     const secMarks = parseFloat(secList.reduce((sum, q) => {
       return sum + getMarkingScheme(selectedCategory, selectedSubCategory, secKey, selectedTestMeta, q).positive;
     }, 0).toFixed(2));
-    const secMins = Math.round(getSectionDurationSeconds(selectedCategory, secKey) / 60);
+    const secMins = Math.round(getSectionDurationSeconds(selectedCategory, secKey, selectedSubCategory, selectedTestMeta) / 60);
     totalQuestions += count;
     totalMinutes += secMins;
     totalMarksAccum += secMarks;
@@ -2950,10 +3083,26 @@ function switchSection(index) {
   startSectionQuiz();
 }
 
-function getSectionDurationSeconds(category, sectionKey) {
+function getSectionDurationSeconds(category, sectionKey, subCategory = selectedSubCategory, testMeta = selectedTestMeta) {
   if (category === 'banking') {
-    if (sectionKey === 'reasoning') return 25 * 60;
-    if (sectionKey === 'quant') return 20 * 60;
+    const sub = String(subCategory || '').toLowerCase().trim();
+    const titleHint = `${sub} ${(testMeta && (testMeta.testName || testMeta.title)) || selectedTestTitle || ''} ${selectedTestId || ''}`.toLowerCase();
+    const stage = detectTestStage(testMeta || titleHint, category, sub);
+    const isRrb = (sub === 'rrb_clerk' || sub === 'rrb_po' || /\brrb[\s_-]*(?:clerk|po)\b/i.test(titleHint));
+
+    if (stage === 'stage2') {
+      const isPoMains = (sub === 'ibps_po' || sub === 'sbi_po' || /\b(?:ibps|sbi)[\s_-]*po\b/i.test(titleHint));
+      if (sectionKey === 'reasoning') return (isPoMains ? 50 : 45) * 60;
+      if (sectionKey === 'quant') return 45 * 60;
+      if (sectionKey === 'gk') return 35 * 60;
+      if (sectionKey === 'english' || sectionKey === 'hindi') return (isPoMains ? 40 : 35) * 60;
+      if (sectionKey === 'computer') return 20 * 60;
+    } else if (isRrb) {
+      if (sectionKey === 'reasoning') return 25 * 60;
+      if (sectionKey === 'quant') return 20 * 60;
+    } else {
+      return 20 * 60;
+    }
   }
   if (category === 'weekly_quiz') return 10 * 60;
   return TIME_PER_SECTION;
@@ -3000,7 +3149,7 @@ function startSectionQuiz() {
       clearInterval(timerInterval);
       timerInterval = null;
     }
-    sectionTimeLeft = getSectionDurationSeconds(selectedCategory, currentSectionKey);
+    sectionTimeLeft = getSectionDurationSeconds(selectedCategory, currentSectionKey, selectedSubCategory, selectedTestMeta);
     timerBadge.classList.remove('danger');
     startSectionTimer();
   }
@@ -4424,6 +4573,12 @@ async function loadTestsDynamically(category, subCategory) {
     );
   }
 
+  const stageTabsContainer = document.getElementById('stage-filter-tabs');
+  if (stageTabsContainer) {
+    stageTabsContainer.innerHTML = '';
+    stageTabsContainer.classList.add('hidden');
+  }
+
   const tabsContainer = document.getElementById('subject-filter-tabs');
   if (tabsContainer) {
     tabsContainer.innerHTML = '';
@@ -4522,12 +4677,21 @@ async function loadTestsDynamically(category, subCategory) {
 
       const subjectsArray = Array.from(subjects).sort();
 
-      const renderTestCards = (filterSubject) => {
+      const stageMeta = getExamStageMetadata(category, subCategory);
+      const hasAnyStage2 = sortedDocs.some(d => detectTestStage(d.data(), category, subCategory) === 'stage2');
+      const showStageTabs = stageMeta.isTwoStage || hasAnyStage2;
+      let activeStageFilter = 'all';
+      let activeSubjectFilter = 'All Tests';
+
+      const renderTestCards = () => {
         listContainer.innerHTML = '';
 
         let filteredDocs = sortedDocs;
-        if (filterSubject && filterSubject !== 'All Tests') {
-          filteredDocs = sortedDocs.filter(doc => {
+        if (showStageTabs && activeStageFilter !== 'all') {
+          filteredDocs = filteredDocs.filter(doc => detectTestStage(doc.data(), category, subCategory) === activeStageFilter);
+        }
+        if (activeSubjectFilter && activeSubjectFilter !== 'All Tests') {
+          filteredDocs = filteredDocs.filter(doc => {
             let data = doc.data();
             let subj = (data.section || data.subject || '').trim();
             if (!subj) {
@@ -4541,12 +4705,15 @@ async function loadTestsDynamically(category, subCategory) {
             if (subj) {
               subj = subj.charAt(0).toUpperCase() + subj.slice(1).toLowerCase();
             }
-            return subj === filterSubject;
+            return subj === activeSubjectFilter;
           });
         }
 
         if (filteredDocs.length === 0) {
-          listContainer.innerHTML = `<div style="grid-column: span 2; text-align: center; color: var(--text-secondary); padding: 20px;">No tests available for this section.</div>`;
+          const emptyMsg = (showStageTabs && activeStageFilter === 'stage2')
+            ? `No ${stageMeta.stage2Label} tests added yet. Try ${stageMeta.stage1Label} or All Tests.`
+            : 'No tests available for this section.';
+          listContainer.innerHTML = `<div style="grid-column: span 2; text-align: center; color: var(--text-secondary); padding: 20px;">${emptyMsg}</div>`;
           return;
         }
 
@@ -4554,10 +4721,16 @@ async function loadTestsDynamically(category, subCategory) {
           const testData = doc.data();
           const btn = document.createElement('button');
           btn.className = 'sub-card';
+          const testStage = showStageTabs ? detectTestStage(testData, category, subCategory) : '';
+          const stageLabel = testStage === 'stage2' ? stageMeta.stage2Label : (testStage === 'stage1' ? stageMeta.stage1Label : '');
+          const stageBadgeHtml = stageLabel
+            ? `<span class="test-stage-pill ${testStage === 'stage2' ? 'is-stage2' : 'is-stage1'}">${stageLabel}</span>`
+            : '';
           btn.innerHTML = `
                 <span class="sub-icon">${isStudyMode ? '📖' : '📝'}</span>
                 <span class="sub-name">${testData.testName || 'Practice Test'}</span>
                 <span class="sub-desc">${isStudyMode ? 'Study questions & answers' : 'Start practice mock test'}</span>
+                ${stageBadgeHtml}
               `;
           btn.onclick = () => {
             const actualSub = testData.subCategory || subCategory;
@@ -4591,7 +4764,32 @@ async function loadTestsDynamically(category, subCategory) {
         });
       };
 
-      // Render Tabs
+      // Render Two-Part Exam Stage Tabs (Prelims / Mains, Tier-I / Tier-II, CBT-1 / CBT-2)
+      if (stageTabsContainer && showStageTabs) {
+        const s1Count = sortedDocs.filter(d => detectTestStage(d.data(), category, subCategory) === 'stage1').length;
+        const s2Count = sortedDocs.filter(d => detectTestStage(d.data(), category, subCategory) === 'stage2').length;
+        stageTabsContainer.classList.remove('hidden');
+
+        [
+          { key: 'all', label: `All Tests (${sortedDocs.length})` },
+          { key: 'stage1', label: `${stageMeta.stage1Label} (${s1Count})` },
+          { key: 'stage2', label: `${stageMeta.stage2Label} (${s2Count})` }
+        ].forEach((tab, idx) => {
+          const tabBtn = document.createElement('button');
+          tabBtn.className = 'filter-tab';
+          if (idx === 0) tabBtn.classList.add('active');
+          tabBtn.textContent = tab.label;
+          tabBtn.onclick = () => {
+            stageTabsContainer.querySelectorAll('.filter-tab').forEach(b => b.classList.remove('active'));
+            tabBtn.classList.add('active');
+            activeStageFilter = tab.key;
+            renderTestCards();
+          };
+          stageTabsContainer.appendChild(tabBtn);
+        });
+      }
+
+      // Render Subject Tabs
       if (tabsContainer && subjectsArray.length > 0) {
         tabsContainer.classList.remove('hidden');
 
@@ -4602,16 +4800,17 @@ async function loadTestsDynamically(category, subCategory) {
           if (idx === 0) tabBtn.classList.add('active');
           tabBtn.textContent = subj;
           tabBtn.onclick = () => {
-            document.querySelectorAll('.filter-tab').forEach(b => b.classList.remove('active'));
+            tabsContainer.querySelectorAll('.filter-tab').forEach(b => b.classList.remove('active'));
             tabBtn.classList.add('active');
-            renderTestCards(subj);
+            activeSubjectFilter = subj;
+            renderTestCards();
           };
           tabsContainer.appendChild(tabBtn);
         });
       }
 
       // Initial Render
-      renderTestCards('All Tests');
+      renderTestCards();
     }
 
     hideGlobalLoader();
@@ -4868,17 +5067,15 @@ async function startStudyMode(category, subCategory, testId, testLang = 'en') {
   try {
     // Dynamically update SECTION_ORDER before rendering
     if (category === 'weekly_quiz') {
-      let sec = (subCategory || 'gk').toLowerCase();
-      if (sec === 'math' || sec === 'mathematics' || sec === 'maths') sec = 'quant';
-      SECTION_ORDER = [sec];
+      SECTION_ORDER = [normalizeQuestionSection(subCategory || 'gk')];
     } else if (category === 'assam_police') {
       SECTION_ORDER = ['reasoning', 'gk', 'quant', 'english', 'general', 'assamese', 'bengali', 'bodo'];
     } else if (category === 'banking') {
-      SECTION_ORDER = ['reasoning', 'quant', 'gk', 'english', 'hindi'];
+      SECTION_ORDER = ['reasoning', 'quant', 'gk', 'english', 'hindi', 'computer'];
     } else if (testLang === 'hi') {
-      SECTION_ORDER = ['reasoning', 'gk', 'quant', 'hindi'];
+      SECTION_ORDER = ['reasoning', 'gk', 'quant', 'hindi', 'computer'];
     } else {
-      SECTION_ORDER = ['reasoning', 'gk', 'quant', 'english'];
+      SECTION_ORDER = ['reasoning', 'gk', 'quant', 'english', 'computer'];
     }
 
     const dbSubCategory = dbSubCategoryMap[subCategory] || subCategory;
@@ -4911,14 +5108,9 @@ async function startStudyMode(category, subCategory, testId, testLang = 'en') {
 
     snapshot.docs.forEach(docSnap => {
       const data = docSnap.data();
-      let rawSec;
-      if (category === 'weekly_quiz') {
-        rawSec = (subCategory || 'gk').toLowerCase().trim();
-      } else {
-        rawSec = (data.section || 'reasoning').toLowerCase().trim();
-      }
-      if (rawSec === 'math' || rawSec === 'mathematics' || rawSec === 'maths' || rawSec === 'qa' || rawSec === 'm' || rawSec === 'numerical ability' || rawSec === 'numerical_ability' || rawSec === 'quantitative aptitude' || rawSec === 'quantitative_aptitude') rawSec = 'quant';
-      if (rawSec === 'general knowledge' || rawSec === 'general_knowledge' || rawSec === 'general awareness' || rawSec === 'general_awareness') rawSec = 'gk';
+      const rawSec = category === 'weekly_quiz'
+        ? normalizeQuestionSection(subCategory || 'gk')
+        : normalizeQuestionSection(data.section || 'reasoning');
 
       const questionObj = buildQuestionObj(docSnap, rawSec);
 

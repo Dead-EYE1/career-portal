@@ -5780,6 +5780,39 @@ sup.math-sup {
   top: -0.45em;
 }
 
+/* Two-part exam stage tabs and card badges */
+.stage-filter-tabs {
+  margin: 12px 0 4px;
+  padding-bottom: 6px;
+}
+
+.test-stage-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  align-self: flex-start;
+  margin-top: 6px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.test-stage-pill.is-stage1 {
+  background: rgba(56, 189, 248, 0.14);
+  color: #38bdf8;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+}
+
+.test-stage-pill.is-stage2 {
+  background: rgba(245, 158, 11, 0.15);
+  color: #fbbf24;
+  border: 1px solid rgba(245, 158, 11, 0.38);
+}
+
+
 
 
 

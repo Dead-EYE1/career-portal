@@ -361,3 +361,15 @@ html.light-theme .theme-icon-moon {
   background: rgba(124, 58, 237, 0.14);
   border-color: rgba(124, 58, 237, 0.55);
 }
+
+.light-theme .test-stage-pill.is-stage1 {
+  background: #e0f2fe;
+  color: #0369a1;
+  border-color: #7dd3fc;
+}
+
+.light-theme .test-stage-pill.is-stage2 {
+  background: #fef3c7;
+  color: #b45309;
+  border-color: #fcd34d;
+}
