@@ -4190,7 +4190,7 @@ function selectCategory(category, btn, options = {}) {
       : metaInfo.desc;
   }
   updatePageSeo(
-    `${metaInfo.title} | NJU Test by NJ Hub`,
+    `${metaInfo.title} | RankKendra by NJ Hub`,
     metaInfo.desc
   );
 
@@ -4290,8 +4290,8 @@ async function updateQuestionCount(category) {
   }
 }
 
-const DEFAULT_PAGE_TITLE = 'NJU Test by NJ Hub — Free Online Mock Test Series | New Job Updates';
-const DEFAULT_PAGE_DESC = 'Practice free online mock tests on NJU Test by NJ Hub (www.newjobupdates.in) for RRB Clerk, RRB PO, IBPS PO, IBPS Clerk, SBI PO, SBI Clerk, RBI, RRB NTPC, RRB Group D, SSC (CGL, CHSL, MTS, GD), UPSC, Assam Police, ADRE & APSC with real exam timers and negative marking.';
+const DEFAULT_PAGE_TITLE = 'RankKendra by NJ Hub — Free Mock Tests for ADRE, Assam Police, SSC & RRB';
+const DEFAULT_PAGE_DESC = 'RankKendra by NJ Hub (newjobupdates.in/rankkendra) — Free CBT Mock Platform for ADRE, Assam Police, SSC (CGL, CHSL, MTS, GD), RRB NTPC, Group D, IBPS, SBI & UPSC with real exam pattern, negative marking & instant score analysis.';
 
 function updatePageSeo(title, desc) {
   if (title) document.title = title;
@@ -4568,8 +4568,8 @@ async function loadTestsDynamically(category, subCategory) {
     const subLabel = matchedSub ? matchedSub.name : (subCategory ? subCategory.replace(/_/g, ' ').toUpperCase() : '');
     testSelectionExamBadge.textContent = subLabel ? `${catName} - ${subLabel}` : catName;
     updatePageSeo(
-      `${subLabel || catName} Free Mock Test | NJU Test by NJ Hub`,
-      `Take free online ${subLabel || catName} mock tests on NJU Test by NJ Hub with real exam timers, negative marking, and instant solutions.`
+      `${subLabel || catName} Free Mock Test | RankKendra by NJ Hub`,
+      `Take free online ${subLabel || catName} mock tests on RankKendra by NJ Hub with real exam timers, negative marking, and instant solutions.`
     );
   }
 
@@ -5044,7 +5044,7 @@ function setMode(mode) {
     if (studyBtn) studyBtn.classList.remove('active');
     if (slider) slider.classList.remove('study-active');
     if (modeDesc) modeDesc.textContent = 'Timed test with scoring & negative marking';
-    if (quizDesc) quizDesc.textContent = 'Test your knowledge with a quick mock test. Instant scoring with negative marking — just like the real exam!';
+    if (quizDesc) quizDesc.textContent = 'Real Exam Pattern. Instant All-India & Assam Rank. Free CBT mock tests for ADRE, Assam Police, SSC, RRB, UPSC & Banking.';
   }
 
   // Toggle test count pill visibility

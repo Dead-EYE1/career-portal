@@ -29,17 +29,27 @@
   "redirects": [
     {
       "source": "/mock-test.html",
-      "destination": "/mocktest",
+      "destination": "/rankkendra",
       "statusCode": 301
     },
     {
       "source": "/mock-test",
-      "destination": "/mocktest",
+      "destination": "/rankkendra",
       "statusCode": 301
     },
     {
       "source": "/mock-test/",
-      "destination": "/mocktest",
+      "destination": "/rankkendra",
+      "statusCode": 301
+    },
+    {
+      "source": "/mocktest",
+      "destination": "/rankkendra",
+      "statusCode": 301
+    },
+    {
+      "source": "/mocktest/",
+      "destination": "/rankkendra",
       "statusCode": 301
     },
     {
@@ -65,11 +75,11 @@
       "destination": "/mock-test/mocktest"
     },
     {
-      "source": "/mocktest",
+      "source": "/rankkendra",
       "destination": "/mock-test/mocktest"
     },
     {
-      "source": "/mocktest/",
+      "source": "/rankkendra/",
       "destination": "/mock-test/mocktest"
     },
     {

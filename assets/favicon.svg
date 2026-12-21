@@ -1,0 +1,138 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 280 280" width="280" height="280" role="img" aria-label="NJ Hub Logo">
+  <defs>
+    <!-- Deep Navy Rounded Tile -->
+    <linearGradient id="njTileBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#172033" />
+      <stop offset="100%" stop-color="#0F172A" />
+    </linearGradient>
+
+    <!-- Primary Blue Gradient for N & Arrow -->
+    <linearGradient id="njBlueGrad" x1="12%" y1="95%" x2="88%" y2="12%">
+      <stop offset="0%" stop-color="#0b4684" />
+      <stop offset="40%" stop-color="#1563af" />
+      <stop offset="74%" stop-color="#2080d6" />
+      <stop offset="100%" stop-color="#33a5f2" />
+    </linearGradient>
+
+    <!-- Subtle Highlight Overlay on Arrow / Top Bend -->
+    <linearGradient id="njBlueEdge" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#1769b8" stop-opacity="0" />
+      <stop offset="62%" stop-color="#4fb8ff" stop-opacity="0.16" />
+      <stop offset="100%" stop-color="#8ad4ff" stop-opacity="0.28" />
+    </linearGradient>
+
+    <!-- Orange Accent Gradient -->
+    <linearGradient id="njOrangeGrad" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#ec651d" />
+      <stop offset="55%" stop-color="#f77f32" />
+      <stop offset="100%" stop-color="#ff9b4f" />
+    </linearGradient>
+
+    <!-- Bell Blue Gradient -->
+    <linearGradient id="njBellGrad" x1="50%" y1="0%" x2="50%" y2="100%">
+      <stop offset="0%" stop-color="#2782d4" />
+      <stop offset="100%" stop-color="#115294" />
+    </linearGradient>
+
+    <!-- Signal Waves Left-to-Top Gradient (Blue -> Orange) -->
+    <linearGradient id="njWaveLeftGrad" x1="15%" y1="75%" x2="95%" y2="12%">
+      <stop offset="0%" stop-color="#165fa5" />
+      <stop offset="46%" stop-color="#2073bf" />
+      <stop offset="65%" stop-color="#e57734" />
+      <stop offset="100%" stop-color="#f6873d" />
+    </linearGradient>
+
+    <!-- Signal Waves Right Gradient (Blue) -->
+    <linearGradient id="njWaveRightGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#247fd0" />
+      <stop offset="100%" stop-color="#125699" />
+    </linearGradient>
+
+    <!-- Soft Drop Shadow for Depth -->
+    <filter id="njSoftShadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="2" stdDeviation="2.2" flood-color="#04152e" flood-opacity="0.35" />
+    </filter>
+  </defs>
+
+  <rect x="4" y="4" width="272" height="272" rx="56" fill="url(#njTileBg)" stroke="#334155" stroke-width="6" />
+
+  <g transform="translate(140, 140) scale(0.84) translate(-140, -126.5)">
+    <!-- Notification Bell & Signal Waves -->
+    <g id="notification-bell" filter="url(#njSoftShadow)">
+      <path d="M 91.0 44.0 A 56 56 0 0 1 156.2 18.5"
+            fill="none" stroke="url(#njWaveLeftGrad)" stroke-width="5.6" stroke-linecap="round" />
+      <path d="M 164.2 21.8 A 56 56 0 0 1 188.0 44.0"
+            fill="none" stroke="url(#njWaveRightGrad)" stroke-width="5.6" stroke-linecap="round" />
+      <path d="M 101.0 49.8 A 44.5 44.5 0 0 1 152.8 29.5"
+            fill="none" stroke="url(#njWaveLeftGrad)" stroke-width="5.4" stroke-linecap="round" />
+      <path d="M 159.2 32.1 A 44.5 44.5 0 0 1 178.0 49.8"
+            fill="none" stroke="url(#njWaveRightGrad)" stroke-width="5.4" stroke-linecap="round" />
+      <path d="M 110.9 55.5 A 33 33 0 0 1 149.3 40.5"
+            fill="none" stroke="url(#njWaveLeftGrad)" stroke-width="5.2" stroke-linecap="round" />
+      <path d="M 154.2 42.4 A 33 33 0 0 1 168.1 55.5"
+            fill="none" stroke="url(#njWaveRightGrad)" stroke-width="5.2" stroke-linecap="round" />
+      <path d="M 139.5 46.2
+               C 142.1 46.2 143.5 48.0 143.1 50.3
+               C 152.4 52.3 157.4 60.4 158.2 71.5
+               C 158.8 79.3 160.9 83.8 164.0 86.5
+               C 165.2 87.6 164.6 89.8 162.8 89.8
+               L 116.2 89.8
+               C 114.4 89.8 113.8 87.6 115.0 86.5
+               C 118.1 83.8 120.2 79.3 120.8 71.5
+               C 121.6 60.4 126.6 52.3 135.9 50.3
+               C 135.5 48.0 136.9 46.2 139.5 46.2 Z"
+            fill="url(#njBellGrad)" />
+      <path d="M 131.7 92.8 A 8.0 8.0 0 0 0 147.3 92.8 Z" fill="url(#njBellGrad)" />
+    </g>
+
+    <!-- Stylized N + Upward Growth Arrow -->
+    <g id="n-arrow-mark" filter="url(#njSoftShadow)">
+      <path d="M 65.5 222.0
+               L 92.4 174.2
+               C 94.3 170.8 98.4 170.8 100.3 174.2
+               L 112.2 195.2
+               L 96.8 222.0 Z"
+            fill="url(#njOrangeGrad)" />
+      <path d="M 160.2 108.0
+               L 192.2 108.0
+               L 164.6 157.8
+               C 162.7 161.2 158.3 161.2 156.4 157.8
+               L 142.4 137.8
+               L 158.8 109.8
+               Q 159.4 108.0 160.2 108.0 Z"
+            fill="url(#njOrangeGrad)" />
+      <path d="M 11.0 222.0
+               L 71.5 114.5
+               C 82.0 95.8 106.5 95.8 117.2 114.5
+               L 156.2 181.2
+               L 200.5 100.5
+               L 185.0 91.5
+               C 182.2 89.8 182.5 85.6 185.4 83.9
+               L 265.8 36.2
+               L 268.8 126.8
+               C 268.9 130.1 265.2 132.0 262.4 130.4
+               L 243.8 119.8
+               L 188.0 218.5
+               C 176.2 238.5 144.8 238.5 133.2 218.5
+               L 92.2 147.8
+               L 57.5 222.0 Z"
+            fill="url(#njBlueGrad)" />
+      <path d="M 11.0 222.0
+               L 71.5 114.5
+               C 82.0 95.8 106.5 95.8 117.2 114.5
+               L 156.2 181.2
+               L 200.5 100.5
+               L 185.0 91.5
+               C 182.2 89.8 182.5 85.6 185.4 83.9
+               L 265.8 36.2
+               L 268.8 126.8
+               C 268.9 130.1 265.2 132.0 262.4 130.4
+               L 243.8 119.8
+               L 188.0 218.5
+               C 176.2 238.5 144.8 238.5 133.2 218.5
+               L 92.2 147.8
+               L 57.5 222.0 Z"
+            fill="url(#njBlueEdge)" />
+    </g>
+  </g>
+</svg>
