@@ -639,7 +639,7 @@ function formatMarkNum(val) {
   const n = Number(val);
   if (!Number.isFinite(n)) return '0';
   if (Math.abs(n - Math.round(n)) < 1e-6) return String(Math.round(n));
-  if (Math.abs(n * 8 - Math.round(n * 8)) < 1e-6) return String(parseFloat(n.toFixed(3)));
+  if (Math.abs(n * 16 - Math.round(n * 16)) < 1e-6) return String(parseFloat(n.toFixed(4)));
   return String(parseFloat(n.toFixed(2)));
 }
 
@@ -648,6 +648,7 @@ function getMarkingScheme(category, subCategory = '', sectionKey = '', testMeta 
   const sub = String(subCategory || '').toLowerCase().trim();
   const sec = String(sectionKey || '').toLowerCase().trim();
   const titleHint = `${sub} ${(testMeta && (testMeta.testName || testMeta.title)) || selectedTestTitle || ''} ${selectedTestId || ''}`.toLowerCase();
+  const stage = typeof detectTestStage === 'function' ? detectTestStage(testMeta || titleHint, cat, sub) : '';
 
   const rules = EXAM_MARKING_RULES[cat];
   let scheme = rules && rules.default
@@ -658,7 +659,15 @@ function getMarkingScheme(category, subCategory = '', sectionKey = '', testMeta 
     scheme = { ...rules.subCategories[sub] };
   }
 
-  if ((cat === 'ssc_cgl' || cat === 'ssc_chsl') && rules.tier2 && /\b(tier[\s_-]*2|tier[\s_-]*ii|mains)\b/i.test(titleHint)) {
+  if (cat === 'banking' && stage === 'stage2' && (sub === 'rrb_clerk' || sub === 'rrb_po' || /\brrb[\s_-]*(?:clerk|po)\b/i.test(titleHint))) {
+    if (sec === 'reasoning' || sec === 'quant') {
+      scheme = { positive: 1.25, negative: 0.3125 };
+    } else if (sec === 'computer') {
+      scheme = { positive: 0.5, negative: 0.125 };
+    } else {
+      scheme = { positive: 1, negative: 0.25 };
+    }
+  } else if ((cat === 'ssc_cgl' || cat === 'ssc_chsl') && rules.tier2 && /\b(tier[\s_-]*2|tier[\s_-]*ii|mains)\b/i.test(titleHint)) {
     scheme = { ...rules.tier2 };
   } else if (cat === 'assam_police' && rules.si && /\b(si|sub[\s_-]*inspector)\b/i.test(titleHint)) {
     scheme = { ...rules.si };
@@ -994,10 +1003,10 @@ function getExamStructureConfig(category, subCategory = '', testMeta = null) {
     const isRrb = (sub === 'rrb_clerk' || sub === 'rrb_po' || /\brrb[\s_-]*(?:clerk|po)\b/i.test(titleHint));
     if (stage === 'stage2') {
       if (isRrb) {
-        mode = 'overall';
+        mode = 'sectional';
         overallSecs = 120 * 60;
-        allowSwitch = true;
-        chipTimeLabel = '120m Mains Combined';
+        allowSwitch = false;
+        chipTimeLabel = 'Sectional Mains (120m)';
       } else {
         mode = 'sectional';
         overallSecs = 160 * 60;
@@ -2226,7 +2235,7 @@ function initializeQuizState() {
 // ── CBT Language / Instructions / Workstation Helpers ───────────
 function applySectionOrderForLanguage(lang) {
   let base = [...loadedSectionOrder];
-  if (selectedCategory !== 'weekly_quiz' && selectedCategory !== 'assam_police' && selectedCategory !== 'banking') {
+  if (selectedCategory !== 'weekly_quiz' && selectedCategory !== 'assam_police') {
     const hasHindi = allQuestionsBySection['hindi'] && allQuestionsBySection['hindi'].length > 0;
     const hasEnglish = allQuestionsBySection['english'] && allQuestionsBySection['english'].length > 0;
     if (lang === 'hi' && hasHindi) {
@@ -2399,8 +2408,8 @@ function splitBankingPassageAndQuestion(rawText) {
   if (paragraphs.length >= 2) {
     const lastPara = paragraphs[paragraphs.length - 1];
     const firstBlock = paragraphs.slice(0, -1).join('\n\n');
-    const isSyllogism = /^(statements?|कथन)\b/i.test(text) && /\b(conclusions?|निष्कर्ष)\b/i.test(text);
-    if (!isSyllogism && (startsLikeDirections || (firstBlock.length >= 160 && /[?:।_]\s*$/.test(lastPara)))) {
+    const isSyllogism = /(?:^|\s)(?:statements?\b|कथन)/i.test(text) && /(?:conclusions?\b|निष्कर्ष)/i.test(text);
+    if (isSyllogism || startsLikeDirections || (firstBlock.length >= 160 && /[?:।_]\s*$/.test(lastPara))) {
       return { passage: firstBlock, question: lastPara };
     }
   }
@@ -3091,6 +3100,13 @@ function getSectionDurationSeconds(category, sectionKey, subCategory = selectedS
     const isRrb = (sub === 'rrb_clerk' || sub === 'rrb_po' || /\brrb[\s_-]*(?:clerk|po)\b/i.test(titleHint));
 
     if (stage === 'stage2') {
+      if (isRrb) {
+        if (sectionKey === 'reasoning') return 30 * 60;
+        if (sectionKey === 'quant') return 30 * 60;
+        if (sectionKey === 'gk') return 15 * 60;
+        if (sectionKey === 'english' || sectionKey === 'hindi') return 30 * 60;
+        if (sectionKey === 'computer') return 15 * 60;
+      }
       const isPoMains = (sub === 'ibps_po' || sub === 'sbi_po' || /\b(?:ibps|sbi)[\s_-]*po\b/i.test(titleHint));
       if (sectionKey === 'reasoning') return (isPoMains ? 50 : 45) * 60;
       if (sectionKey === 'quant') return 45 * 60;
@@ -3312,7 +3328,14 @@ function loadQuestion() {
   const showBilingual = (selectedMockTestLanguage === 'en_hi' && q.section !== 'english' && q.section !== 'hindi' && q.question && q.question['hi'] && q.question['hi'].trim() !== '');
   if (bilingualEl) {
     if (showBilingual) {
-      const hiSplit = !explicitPassage ? splitBankingPassageAndQuestion(q.question['hi']) : { passage: '', question: q.question['hi'] };
+      const explicitHiPassage = (q.passage && typeof q.passage === 'object' && q.passage['hi']) ? String(q.passage['hi']).trim() : '';
+      const hiSplit = !explicitPassage ? splitBankingPassageAndQuestion(q.question['hi']) : { passage: explicitHiPassage, question: q.question['hi'] };
+      const hiPassageStr = explicitHiPassage || hiSplit.passage || '';
+      if (passageTextEl && hiPassageStr && hiPassageStr !== passageStr) {
+        passageTextEl.innerHTML = formatMathText(passageStr ? `${passageStr}\n\n${hiPassageStr}` : hiPassageStr);
+        if (splitBody) splitBody.classList.add('has-passage-split');
+        if (passagePane) passagePane.classList.remove('hidden');
+      }
       let hiOut = hiSplit.question || q.question['hi'];
       if (structCfg.multiStatementFormat) hiOut = formatMultiStatementQuestion(hiOut);
       bilingualEl.innerHTML = formatMathText(hiOut);
