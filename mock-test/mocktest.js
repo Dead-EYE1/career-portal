@@ -2397,31 +2397,90 @@ function adjustQuestionFontSize(scale) {
   });
 }
 
+function findLastSentenceSplitIndex(text) {
+  let inStraightQuote = false;
+  let curlyDepth = 0;
+  let lastSplit = -1;
+  const abbrevRe = /\b(?:Mr|Mrs|Ms|Dr|Prof|St|Sr|Jr|No|Nos|Fig|Eq|Vol|Rs|etc|vs|viz|e\.g|i\.e)$/i;
+
+  for (let i = 0; i < text.length - 1; i++) {
+    const ch = text[i];
+    if (ch === '"' && text[i - 1] !== '\\') {
+      const wasOpen = inStraightQuote;
+      inStraightQuote = !inStraightQuote;
+      if (wasOpen && !inStraightQuote && curlyDepth === 0 && i > 0 && /[.!?।॥]/.test(text[i - 1]) && /\s/.test(text[i + 1])) {
+        lastSplit = i + 1;
+      }
+      continue;
+    }
+    if (ch === '“') {
+      curlyDepth++;
+      continue;
+    }
+    if (ch === '”') {
+      if (curlyDepth > 0) curlyDepth--;
+      if (!inStraightQuote && curlyDepth === 0 && i > 0 && /[.!?।॥]/.test(text[i - 1]) && /\s/.test(text[i + 1])) {
+        lastSplit = i + 1;
+      }
+      continue;
+    }
+    if (!inStraightQuote && curlyDepth === 0 && /[.!?।॥]/.test(ch) && /\s/.test(text[i + 1])) {
+      if (ch === '.') {
+        const beforeSlice = text.slice(Math.max(0, i - 10), i);
+        if (abbrevRe.test(beforeSlice)) continue;
+      }
+      lastSplit = i + 1;
+    }
+  }
+  return lastSplit;
+}
+
 function splitBankingPassageAndQuestion(rawText) {
   const text = String(rawText || '').trim();
   if (!text) return { passage: '', question: '' };
 
-  // Explicit multi-paragraph puzzle/DI/RC directions vs final question paragraph
   const paragraphs = text.split(/\n\s*\n+/).map(p => p.trim()).filter(Boolean);
-  const startsLikeDirections = /^(directions?|study the following|read the following|in each of the following|answer the questions|निम्नलिखित|निर्देश)/i.test(text);
+  const startsPassageHeader = /^(?:directions?(?:\s*\([^)]*\))?\s*[:\-]|passage(?:\s+for|\s*\([^)]*\))?\s*[:\-]?|comprehension(?:\s+passage)?\s*[:\-]?|cloze\s*test|read\s+the\s+(?:following\s+)?(?:passage|paragraph|extract|text|comprehension)|study\s+the\s+(?:following\s+)?(?:information|data|table|chart|graph|diagram|passage|arrangement|puzzle)|गद्यांश|अनुच्छेद|क्लोज\s*टेस्ट|निम्न\s*(?:गद्यांश|अनुच्छेद|निर्देश)|निर्देश(?:\s*\([^)]*\))?\s*[:\-])/i.test(text);
+  const startsLikeDirections = startsPassageHeader || /^(?:directions?|study the following|read the following|in each of the following|answer the questions|निम्नलिखित|निर्देश)/i.test(text);
+  const isSyllogism = /(?:^|\s)(?:statements?\b|कथन)/i.test(text) && /(?:conclusions?\b|निष्कर्ष)/i.test(text);
 
+  // 1. Explicit multi-paragraph (\n\n) puzzle / DI / RC / Cloze / Syllogism split (any ending punctuation)
   if (paragraphs.length >= 2) {
     const lastPara = paragraphs[paragraphs.length - 1];
     const firstBlock = paragraphs.slice(0, -1).join('\n\n');
-    const isSyllogism = /(?:^|\s)(?:statements?\b|कथन)/i.test(text) && /(?:conclusions?\b|निष्कर्ष)/i.test(text);
-    if (isSyllogism || startsLikeDirections || (firstBlock.length >= 160 && /[?:।_]\s*$/.test(lastPara))) {
+    if (isSyllogism || startsLikeDirections || (firstBlock.length >= 160 && /[.?!:।_"'”]\s*$/.test(lastPara))) {
       return { passage: firstBlock, question: lastPara };
     }
   }
 
-  // Single-newline block starting with "Study the following..." or "Directions..." ending with a separate question line
-  if (startsLikeDirections && text.length >= 240) {
+  // 2. Single-newline block ending with a separate question line (with or without '?')
+  if (startsLikeDirections && text.length >= 180) {
     const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
-    if (lines.length >= 3) {
+    if (lines.length >= 2) {
       const lastLine = lines[lines.length - 1];
       const prefixBlock = lines.slice(0, -1).join('\n');
-      if (prefixBlock.length >= 160 && /[?।]\s*$/.test(lastLine)) {
+      if ((startsPassageHeader && prefixBlock.length >= 80) || (lines.length >= 3 && prefixBlock.length >= 160)) {
         return { passage: prefixBlock, question: lastLine };
+      }
+    }
+  }
+
+  // 3. Single-paragraph passage with an explicit "प्रश्न:" / "Question:" / "Ques:" marker before the question
+  if (!isSyllogism && text.length >= 140) {
+    const qMarkerMatch = text.match(/([\s\S]+?[.!?।॥"'”])\s+((?:प्रश्न|Question|Ques)\s*[:\-]\s*[\s\S]+)$/i);
+    if (qMarkerMatch && qMarkerMatch[1].trim().length >= 80 && qMarkerMatch[2].trim().length >= 8) {
+      return { passage: qMarkerMatch[1].trim(), question: qMarkerMatch[2].trim() };
+    }
+  }
+
+  // 4. Single-paragraph passage/cloze-test packed onto one line: split last sentence onto the right side
+  if (startsPassageHeader && !isSyllogism && text.length >= 160) {
+    const splitIdx = findLastSentenceSplitIndex(text);
+    if (splitIdx > 0) {
+      const pPart = text.slice(0, splitIdx).trim();
+      const qPart = text.slice(splitIdx).trim();
+      if (pPart.length >= 80 && qPart.length >= 10) {
+        return { passage: pPart, question: qPart };
       }
     }
   }
