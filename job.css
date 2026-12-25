@@ -3975,6 +3975,58 @@ html.light-theme .theme-icon-moon {
   margin-top: 0;
 }
 
+.cutoff-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.cutoff-scope-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.cutoff-pill {
+  padding: 6px 12px;
+  border-radius: 50px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.cutoff-pill:hover {
+  border-color: var(--primary);
+  color: var(--text-primary);
+}
+
+.cutoff-pill.active {
+  background: rgba(139, 92, 246, 0.18);
+  border-color: var(--primary);
+  color: #c4b5fd;
+}
+
+.cutoff-state-search {
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text-primary);
+  font-size: 0.88rem;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.cutoff-state-search:focus {
+  border-color: var(--primary);
+}
+
 /* =============================================
    CONTACT MODAL
    ============================================= */

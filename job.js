@@ -57,7 +57,7 @@ function normaliseDate(items) {
   }));
 }
 
-import { fetchJobs, addSubscriber, addContactMessage } from './firebase.js?v=96';
+import { fetchJobs, addSubscriber, addContactMessage } from './firebase.js?v=97';
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged, signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
@@ -1053,7 +1053,8 @@ async function initApp() {
   }
 
   // Try cache-first render for instant display
-  const RESULT_DATA_URL = '/data/result-admit.json?v=96';
+  const RESULT_DATA_URL = '/data/result-admit.json?v=97';
+  try { localStorage.removeItem('nj_cache_/data/result-admit.json?v=96'); } catch(e) {}
   const cachedJobs = getCachedData('/data/jobs.json', CACHE_TTL);
   const cachedResultAdmit = getCachedData(RESULT_DATA_URL, CACHE_TTL);
   let jobsDataForSchema;
@@ -1693,3 +1694,29 @@ window.getButtonText = getButtonText;
 window.generatePostHTML = generatePostHTML;
 window.getJobHref = getJobHref;
 window.isoToDisplay = isoToDisplay;
+
+window.filterCutoffTables = function (query) {
+  const q = (query || '').toLowerCase().trim();
+  document.querySelectorAll('#cutoff-section .cutoff-table-block[data-searchable="true"]').forEach(block => {
+    block.querySelectorAll('tbody tr').forEach(tr => {
+      const firstCell = (tr.cells[0]?.textContent || '').toLowerCase();
+      tr.style.display = (!q || firstCell.includes(q)) ? '' : 'none';
+    });
+  });
+};
+
+window.filterCutoffScope = function (scope, btn) {
+  const wrap = btn?.closest('.cutoff-scope-pills');
+  if (wrap) {
+    wrap.querySelectorAll('.cutoff-pill').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+  }
+  document.querySelectorAll('#cutoff-section .cutoff-table-block').forEach(block => {
+    const bScope = block.getAttribute('data-scope') || 'all';
+    if (scope === 'all') {
+      block.style.display = '';
+    } else {
+      block.style.display = (bScope === scope || bScope === 'summary') ? '' : 'none';
+    }
+  });
+};

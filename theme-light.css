@@ -352,6 +352,23 @@
 .light-theme .prev-year-compare-card {
   background: #f8fafc;
 }
+
+.light-theme .cutoff-pill {
+  background: #f8fafc;
+  color: var(--text-secondary);
+}
+
+.light-theme .cutoff-pill.active {
+  background: #ede9fe;
+  color: #6d28d9;
+  border-color: #c4b5fd;
+}
+
+.light-theme .cutoff-state-search {
+  background: #ffffff;
+  color: var(--text-primary);
+  border-color: var(--border);
+}
 .light-theme .mocktest-cta-glow {
   background: radial-gradient(ellipse at center, rgba(16, 185, 129, 0.15) 0%, transparent 70%);
 }

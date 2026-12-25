@@ -126,8 +126,8 @@
   <noscript>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
   </noscript>
-  <link rel="stylesheet" href="/job.css?v=96">
-  <link rel="stylesheet" href="/theme-light.css?v=96">
+  <link rel="stylesheet" href="/job.css?v=97">
+  <link rel="stylesheet" href="/theme-light.css?v=97">
   <script>
     (function () {
       const savedTheme = localStorage.getItem('theme');
@@ -694,9 +694,9 @@
     </div>
   </div>
 
-  <script type="module" src="/job.js?v=96"></script>
+  <script type="module" src="/job.js?v=97"></script>
   <script type="module">
-    import { fetchJobById, fetchResultAdmitById } from '/firebase.js?v=96';
+    import { fetchJobById, fetchResultAdmitById } from '/firebase.js?v=97';
 
     async function initJobDetail() {
       if (!document.documentElement.classList.contains('job-detail-mode')) return;
@@ -837,16 +837,35 @@
             dates.next_stage_date ? `<tr><th>Next Stage / DME / DV</th><td>${dates.next_stage_date}</td></tr>` : ''
           ].filter(Boolean).join('');
 
+          const hasSearchableTables = (item.tables || []).some(t => t.searchable || (t.rows && t.rows.length > 8));
+          const hasGenderScopedTables = (item.tables || []).some(t => t.scope === 'male' || t.scope === 'female');
           const tablesHtml = (item.tables && item.tables.length > 0) ? `
-            <div class="job-section">
+            <div class="job-section" id="cutoff-section">
               <h3 class="job-section-title">C. Qualifying Stats &amp; Cut-Off Marks</h3>
+              ${(hasSearchableTables || hasGenderScopedTables) ? `
+                <div class="cutoff-controls">
+                  ${hasGenderScopedTables ? `
+                    <div class="cutoff-scope-pills" role="tablist" aria-label="Cut-off table filter">
+                      <button type="button" class="cutoff-pill active" onclick="filterCutoffScope('all', this)">All</button>
+                      <button type="button" class="cutoff-pill" onclick="filterCutoffScope('male', this)">Male (All States)</button>
+                      <button type="button" class="cutoff-pill" onclick="filterCutoffScope('female', this)">Female (All States)</button>
+                      ${(item.tables || []).some(t => t.scope === 'assam') ? `<button type="button" class="cutoff-pill" onclick="filterCutoffScope('assam', this)">Assam Detailed</button>` : ''}
+                    </div>
+                  ` : ''}
+                  ${hasSearchableTables ? `
+                    <input type="text" class="cutoff-state-search" placeholder="🔍 Filter state (e.g. Assam, Bihar, UP, Maharashtra)..." aria-label="Filter states in cut-off tables" oninput="filterCutoffTables(this.value)" />
+                  ` : ''}
+                </div>
+              ` : ''}
               ${item.tables.map((tbl, idx) => `
-                <p class="exam-sub-heading" ${idx > 0 ? 'style="margin-top: 24px;"' : ''}>📊 ${tbl.heading || 'Details'}</p>
-                <div class="responsive-table-wrapper">
-                  <table class="exam-pattern-table">
-                    <thead><tr>${(tbl.headers || []).map(h => `<th>${h}</th>`).join('')}</tr></thead>
-                    <tbody>${(tbl.rows || []).map(row => `<tr>${row.map(cell => `<td>${cell}</td>`).join('')}</tr>`).join('')}</tbody>
-                  </table>
+                <div class="cutoff-table-block" data-scope="${tbl.scope || 'all'}" data-searchable="${tbl.searchable ? 'true' : 'false'}">
+                  <p class="exam-sub-heading" ${idx > 0 ? 'style="margin-top: 24px;"' : ''}>📊 ${tbl.heading || 'Details'}</p>
+                  <div class="responsive-table-wrapper">
+                    <table class="exam-pattern-table">
+                      <thead><tr>${(tbl.headers || []).map(h => `<th>${h}</th>`).join('')}</tr></thead>
+                      <tbody>${(tbl.rows || []).map(row => `<tr>${row.map(cell => `<td>${cell}</td>`).join('')}</tr>`).join('')}</tbody>
+                    </table>
+                  </div>
                 </div>
               `).join('')}
               ${item.cutoff_note ? `<div class="exam-note-box"><strong>📌 Note:</strong> ${item.cutoff_note}</div>` : ''}

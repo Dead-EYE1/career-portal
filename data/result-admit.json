@@ -2,7 +2,7 @@
   "items": [
     {
       "id": "ssc-gd-pet-pst-result-2026",
-      "title": "SSC GD Constable PET/PST Result 2026 — Merit List & Assam Cut-Off Marks Out",
+      "title": "SSC GD Constable PET/PST Result 2026 — All-State Male & Female Cut-Offs, Merit List Out",
       "type": "Result",
       "tag": "Result",
       "category": "SSC",
@@ -32,6 +32,7 @@
       "tables": [
         {
           "heading": "PET/PST Qualifying & DME/DV Shortlist Summary (All India)",
+          "scope": "summary",
           "headers": ["Stage / Category", "Male", "Female", "Total"],
           "rows": [
             ["Shortlisted for PET / PST", "—", "—", "1,97,412"],
@@ -42,18 +43,104 @@
           ]
         },
         {
-          "heading": "Assam State Male Cut-Off Marks — DME Shortlisting (Out of 160)",
-          "headers": ["Category", "General Area (G)", "Border Area (B)"],
+          "heading": "All-India SSF Cut-Off Marks (Male PET/PST & DME Shortlist — Out of 160)",
+          "scope": "ssf",
+          "headers": ["Category", "PET/PST Shortlist (Male)", "DME/DV Stage (Male Approx.)"],
           "rows": [
-            ["UR (General)", "73.36656", "71.46404"],
-            ["OBC", "67.32381", "64.98976"],
-            ["EWS", "59.53579", "58.55211"],
-            ["SC", "71.24110", "69.27441"],
-            ["ST", "73.79857", "71.45352"]
+            ["UR (Unreserved)", "146.18", "~151.59"],
+            ["OBC", "145.56", "~150.20"],
+            ["EWS", "144.21", "~147.27"],
+            ["SC", "140.95", "~144.52"],
+            ["ST", "135.03", "~138.98"],
+            ["ESM", "100.52", "—"]
+          ]
+        },
+        {
+          "heading": "All-State Male Cut-Off Marks 2026 (General Area — Out of 160)",
+          "scope": "male",
+          "searchable": true,
+          "headers": ["State / UT", "UR", "OBC", "EWS", "SC", "ST"],
+          "rows": [
+            ["Rajasthan", "126.84", "125.42", "125.10", "114.80", "123.50"],
+            ["Uttar Pradesh", "126.14", "124.12", "124.67", "115.43", "114.28"],
+            ["Himachal Pradesh", "124.69", "123.31", "122.61", "120.04", "131.19"],
+            ["Bihar", "122.99", "122.72", "120.11", "108.68", "123.81"],
+            ["Haryana", "122.17", "121.95", "121.46", "116.74", "—"],
+            ["Madhya Pradesh", "120.98", "125.68", "101.04", "116.34", "115.42"],
+            ["Uttarakhand", "119.67", "116.60", "—", "—", "—"],
+            ["Jharkhand", "117.99", "119.57+", "112.70", "—", "—"],
+            ["Delhi", "114.12", "110.97", "101.94", "113.45", "103.25"],
+            ["Maharashtra", "99.40", "99.52", "90.43", "94.57", "96.54"],
+            ["Chhattisgarh", "96.99", "113.15", "69.27", "90.11", "88.96"],
+            ["Odisha", "95.02", "98.51", "77.01", "78.39", "78.60"],
+            ["West Bengal", "94.20", "91.07", "92.17", "71.70", "84.14"],
+            ["Andhra Pradesh", "90.76", "93.79", "71.77", "75.24", "78.41"],
+            ["Gujarat", "90.06", "88.18", "81.02", "88.54", "81.16"],
+            ["Punjab", "86.12", "85.24", "—", "—", "—"],
+            ["Jammu & Kashmir", "85.09", "44.69", "69.14", "84.83", "82.91"],
+            ["Karnataka", "82.79", "81.21", "87.24", "77.13", "77.26"],
+            ["Chandigarh", "77.89", "79.16", "52.63", "78.32", "—"],
+            ["Assam", "73.37", "67.32", "59.54", "71.24", "73.80"],
+            ["Tamil Nadu", "72.05", "76.84", "68.96", "40.00*", "67.64"],
+            ["Goa", "68.14", "55.58", "40.00*", "—", "45.24"],
+            ["Kerala", "65.03", "69.20", "—", "—", "—"],
+            ["Manipur", "64.42", "64.70", "—", "—", "61.06"],
+            ["Tripura", "61.78", "87.76", "—", "—", "49.88"],
+            ["Meghalaya", "61.45", "—", "—", "—", "42.23"],
+            ["Nagaland", "—", "—", "—", "—", "51.54"],
+            ["Arunachal Pradesh", "48.00*", "—", "—", "—", "43.68"],
+            ["Sikkim", "48.00*", "45.25", "40.00*", "—", "—"],
+            ["Mizoram (Border/Naxal)", "—", "—", "—", "42.62", "48.00*"],
+            ["Telangana", "40.20–82.01", "—", "—", "—", "—"]
+          ]
+        },
+        {
+          "heading": "All-State Female Cut-Off Marks 2026 (General Area — Out of 160)",
+          "scope": "female",
+          "searchable": true,
+          "headers": ["State / UT", "UR", "OBC", "EWS", "SC", "ST"],
+          "rows": [
+            ["Haryana", "128.42", "126.72", "129.34", "120.21", "—"],
+            ["Rajasthan", "127.60", "127.66", "121.55", "116.17", "118.92"],
+            ["Uttar Pradesh", "125.99", "125.95", "124.36", "119.29", "116.73"],
+            ["Madhya Pradesh", "124.70", "125.84", "118.28", "116.79", "~101.00"],
+            ["Himachal Pradesh", "121.70", "123.32", "120.04", "114.01", "131.20"],
+            ["Delhi", "120.90", "121.50", "115.67", "124.14", "105.49"],
+            ["Jharkhand", "118.84", "121.67", "112.70", "108.37", "110.96"],
+            ["Uttarakhand", "116.60", "111.41", "110.57", "107.61", "118.00"],
+            ["Bihar", "116.03", "116.79", "104.86", "97.43", "113.82"],
+            ["Kerala", "105.28", "111.07", "84.23", "97.14", "—"],
+            ["Chhattisgarh", "104.88", "119.86", "87.61", "105.88", "95.27"],
+            ["West Bengal", "103.53", "98.42", "83.79", "94.91", "93.09"],
+            ["Andhra Pradesh", "102.08", "102.57", "95.59", "90.36", "92.13"],
+            ["Punjab", "100.31", "99.90", "92.51", "95.68", "—"],
+            ["Odisha", "100.15", "105.55", "91.53", "87.94", "83.93"],
+            ["Maharashtra", "98.73", "97.82", "91.36", "97.60", "88.86"],
+            ["Gujarat", "91.40", "88.41", "83.94", "91.90", "82.36"],
+            ["Telangana", "91.36", "90.12", "104.71", "78.10", "84.75"],
+            ["Karnataka", "87.92", "87.43", "86.69", "84.36", "93.37"],
+            ["Tamil Nadu", "85.90", "86.08", "—", "40.00*", "78.30"],
+            ["Jammu & Kashmir", "73.17", "44.69", "69.15", "84.84", "82.91"],
+            ["Manipur", "72.31", "—", "—", "—", "68.88"],
+            ["Assam", "65.71", "64.63", "49.72", "65.09", "65.68"],
+            ["Arunachal Pradesh", "48.93", "—", "—", "—", "—"],
+            ["Meghalaya", "48.00*", "—", "—", "—", "47.19"]
+          ]
+        },
+        {
+          "heading": "Assam Detailed Area-Wise Cut-Off — Male & Female (General vs. Border Area)",
+          "scope": "assam",
+          "headers": ["Category", "Male General (G)", "Male Border (B)", "Female General (G)", "Female Border (B)"],
+          "rows": [
+            ["UR (Unreserved)", "73.36656", "71.46404", "65.70895", "57.23528"],
+            ["OBC", "67.32381", "64.98976", "64.62515", "63.16113"],
+            ["EWS", "59.53579", "58.55211", "49.72180", "46.94297"],
+            ["SC", "71.24110", "69.27441", "65.08719", "64.88838"],
+            ["ST", "73.79857", "71.45352", "65.68306", "63.87970"]
           ]
         }
       ],
-      "cutoff_note": "Assam Male cut-off marks shown above are normalized CBT scores (out of 160) for DME/DV shortlisting per the Dec 24, 2026 notice. Female category-wise cut-offs for Assam and complete state/force-wise tables are in Annexure-I of the official write-up PDF on ssc.gov.in.",
+      "cutoff_note": "Values shown are normalized CBT scores (out of 160). * Marks such as 48.00* (UR) or 40.00* (OBC/EWS/SC) represent SSC minimum qualifying floors where fewer candidates qualified than vacancies. Separate Border (B) and Naxal (N) cut-offs, Female SSF marks (~130–146+ range in recent cycles), and Ladakh/UT tables are inside the official Write-Up PDF (Notice HQ-C-3/2/2026-C-3) on ssc.gov.in.",
       "previous_year_notes": "Compare this 2026 PET/PST shortlist (47,295 for DME/DV) with SSC GD 2025 Final Result (53,690 vacancies; 50,047 selected) and 2024 Assam cut-off trends below.",
       "links": [
         { "label": "Official Result Portal — List-I (Female DME/DV)", "url": "https://ssc.gov.in/" },
