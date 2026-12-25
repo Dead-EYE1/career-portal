@@ -57,7 +57,7 @@ function normaliseDate(items) {
   }));
 }
 
-import { fetchJobs, addSubscriber, addContactMessage } from './firebase.js?v=95';
+import { fetchJobs, addSubscriber, addContactMessage } from './firebase.js?v=96';
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged, signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
@@ -103,7 +103,10 @@ async function fetchSectionData(url) {
     }
   }
 
-  // 2. Fetch original JSON logic (used for scholarship.json)
+  // 2. Fetch original JSON logic (used for result-admit.json)
+  if (url.startsWith('/data/result-admit.json')) {
+    try { localStorage.removeItem('nj_cache_/data/result-admit.json'); } catch(e) {}
+  }
   try {
     const res = await fetch(url);
     if (!res.ok) throw new Error("Network response was not ok");
@@ -288,7 +291,7 @@ window.shareOnWhatsApp = function (uid) {
     if (job.category) text += `🏛️ Category: ${job.category}\n`;
     if (job.date) text += `📅 Released: ${job.date}\n`;
     if (job.last_date) text += `⏰ Last Date: ${job.last_date}\n`;
-    text += `\n Check / Download: ${job.apply_link || url}\n`;
+    text += `\n ${isResult ? 'Full Result & Cut-Off' : 'Check Details'}: ${url}\n`;
   } else {
     text = `🚨 *${title}*\n\n`;
     if (job.posts) text += `👤 ${job.posts}\n`;
@@ -394,19 +397,66 @@ function renderPosts(listId, data) {
   container.innerHTML = generatePostHTML(data);
 }
 
+let allResultAdmitData = [];
+let activeResultFilter = 'latest-results';
+
+function filterResultAdmitItems(data, filterKey) {
+  if (!data || data.length === 0) return [];
+  const sortByDateDesc = (a, b) => {
+    const tA = new Date(a.raw_date || a.date || 0).getTime() || 0;
+    const tB = new Date(b.raw_date || b.date || 0).getTime() || 0;
+    return tB - tA;
+  };
+
+  let filtered = data;
+  if (filterKey === 'latest-results') {
+    filtered = data.filter(item => {
+      const isAdmit = (item.type || '').toLowerCase().includes('admit');
+      return !isAdmit && !item.is_previous_year;
+    });
+  } else if (filterKey === 'previous-results') {
+    filtered = data.filter(item => Boolean(item.is_previous_year));
+  } else if (filterKey === 'admit-cards') {
+    filtered = data.filter(item => (item.type || '').toLowerCase().includes('admit'));
+  }
+
+  return [...filtered].sort((a, b) => {
+    if (a.featured && !b.featured) return -1;
+    if (!a.featured && b.featured) return 1;
+    return sortByDateDesc(a, b);
+  });
+}
+
 function generateResultAdmitHTML(data) {
+  if (!data || data.length === 0) {
+    return `
+      <div class="empty-state" style="grid-column: 1 / -1; padding: 32px 16px; text-align: center;">
+        <div class="empty-state-icon" style="font-size: 2.4rem; margin-bottom: 10px;">📋</div>
+        <p style="font-size: 1rem; color: var(--text-color); margin-bottom: 6px;">No items in this category right now.</p>
+        <p class="empty-state-hint">Switch tabs above to view other results or admit cards.</p>
+      </div>
+    `;
+  }
+
   return data.map(item => {
     const isPastDeadline = item.raw_last_date ? isExpired(item.raw_last_date) : false;
     const expiredClass = isPastDeadline ? "expired-card" : "";
-    
+
     const isResult = (item.type || item.tag || '').toLowerCase().includes('result');
-    const icon = isResult ? "📜" : "🎫";
-    const badgeText = isPastDeadline ? "CLOSED" : (item.tag || (isResult ? "RESULT" : "ADMIT CARD"));
-    const badgeClass = isResult ? "badge-result" : "badge-admit";
-    const actionText = isPastDeadline ? "View Details" : (isResult ? "Check Result" : "Download Admit");
-    
+    const isPrev = Boolean(item.is_previous_year);
+    const icon = isPrev ? "🗂️" : (isResult ? "📜" : "🎫");
+    const yearSuffix = item.year ? ` • ${item.year}` : '';
+    const badgeText = isPastDeadline
+      ? "CLOSED"
+      : (isPrev ? `PREV YEAR${yearSuffix}` : `${(item.tag || (isResult ? 'RESULT' : 'ADMIT CARD')).toUpperCase()}${isResult ? yearSuffix : ''}`);
+    const badgeClass = isPrev ? "badge-prev-year" : (isResult ? "badge-result" : "badge-admit");
+    const cardClass = isPrev ? "prev-year-card" : "";
+    const actionText = isResult ? "View Result Details" : "View Admit Details";
+    const stats = item.summary_stats || {};
+    const highlightText = stats.shortlisted_next || stats.selected || stats.qualified || stats.vacancies || '';
+
     return `
-    <div class="scholar-card result-admit-card ${expiredClass}" data-uid="${item.uid}">
+    <div class="scholar-card result-admit-card ${cardClass} ${expiredClass}" data-uid="${item.uid}">
       <div class="scholar-card-header">
         <div class="scholar-icon-wrap">
           <span class="scholar-icon">${icon}</span>
@@ -414,17 +464,18 @@ function generateResultAdmitHTML(data) {
         <span class="scholar-badge ${badgeClass}">${badgeText}</span>
       </div>
       <div class="scholar-card-body">
-        <h3 class="scholar-title">${item.title}</h3>
+        <h3 class="scholar-title">${highlightExamKeywords(item.title)}</h3>
         <div class="scholar-meta">
           ${item.exam_name ? `<div class="s-meta-item"><span>📝</span> ${item.exam_name}</div>` : (item.education ? `<div class="s-meta-item"><span>📚</span> ${item.education}</div>` : '')}
           ${item.category ? `<div class="s-meta-item"><span>🏛️</span> ${item.category}</div>` : ''}
-          ${item.date ? `<div class="s-meta-item"><span>📅</span> Released: ${item.date}</div>` : ''}
+          ${highlightText ? `<div class="s-meta-item"><span>📊</span> <strong>${highlightText}</strong></div>` : ''}
+          ${item.date ? `<div class="s-meta-item"><span>📅</span> ${isPrev ? 'Declared' : 'Released'}: ${item.date}</div>` : ''}
           ${item.last_date ? `<div class="s-meta-item"><span>⏰</span> Last Date: <strong style="color:var(--primary);">${item.last_date}</strong></div>` : ''}
         </div>
       </div>
       <div class="scholar-card-footer">
-        <a href="${item.apply_link || '#'}" class="scholar-apply-btn" target="_blank" rel="noopener noreferrer">
-          ${actionText} →
+        <a href="${getJobHref(item.uid)}" class="scholar-apply-btn">
+          👁️ ${actionText} →
         </a>
         <button type="button" class="scholar-share-btn" onclick="shareOnWhatsApp('${item.uid}')" aria-label="Share on WhatsApp">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor">
@@ -437,9 +488,29 @@ function generateResultAdmitHTML(data) {
 }
 
 function renderResultAdmit(listId, data) {
+  allResultAdmitData = data || [];
   const container = document.getElementById(listId) || document.getElementById("result-admit-list") || document.getElementById("scholarship-list");
   if (!container) return;
-  container.innerHTML = generateResultAdmitHTML(data);
+  const filtered = filterResultAdmitItems(allResultAdmitData, activeResultFilter);
+  container.innerHTML = generateResultAdmitHTML(filtered);
+}
+
+function initResultSubTabs() {
+  const tabsWrap = document.getElementById('result-subtabs');
+  if (!tabsWrap) return;
+  const buttons = tabsWrap.querySelectorAll('.result-subtab');
+  buttons.forEach(btn => {
+    btn.addEventListener('click', () => {
+      buttons.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      activeResultFilter = btn.getAttribute('data-filter') || 'latest-results';
+      const container = document.getElementById('result-admit-list');
+      if (container) {
+        const filtered = filterResultAdmitItems(allResultAdmitData, activeResultFilter);
+        container.innerHTML = generateResultAdmitHTML(filtered);
+      }
+    });
+  });
 }
 const generateScholarshipHTML = generateResultAdmitHTML;
 const renderScholarships = renderResultAdmit;
@@ -982,8 +1053,9 @@ async function initApp() {
   }
 
   // Try cache-first render for instant display
+  const RESULT_DATA_URL = '/data/result-admit.json?v=96';
   const cachedJobs = getCachedData('/data/jobs.json', CACHE_TTL);
-  const cachedResultAdmit = getCachedData('/data/result-admit.json', CACHE_TTL) || getCachedData('/data/scholarship.json', CACHE_TTL);
+  const cachedResultAdmit = getCachedData(RESULT_DATA_URL, CACHE_TTL);
   let jobsDataForSchema;
 
   if (cachedJobs && cachedResultAdmit) {
@@ -993,7 +1065,7 @@ async function initApp() {
     // Refresh in background (non-blocking)
     Promise.all([
       fetchSectionData('/data/jobs.json'),
-      fetchSectionData('/data/result-admit.json')
+      fetchSectionData(RESULT_DATA_URL)
     ]).then(([freshJobs, freshResultAdmit]) => {
       const freshAdmitList = freshResultAdmit && freshResultAdmit.length > 0 ? freshResultAdmit : [];
       if (freshJobs.length > 0 || freshAdmitList.length > 0) {
@@ -1011,7 +1083,7 @@ async function initApp() {
     // No cache — fetch and wait
     const [rawJobs, rawResultAdmit] = await Promise.all([
       fetchSectionData('/data/jobs.json'),
-      fetchSectionData('/data/result-admit.json')
+      fetchSectionData(RESULT_DATA_URL)
     ]);
     jobsDataForSchema = processAndRender(rawJobs, rawResultAdmit);
   }
@@ -1027,6 +1099,7 @@ async function initApp() {
   initThemeToggle();
   initSearch();
   initJobTabs();
+  initResultSubTabs();
   initHomeAuth();
 
   // Handle direct hash navigation to archived section
@@ -1618,3 +1691,5 @@ window.getBadgeClass = getBadgeClass;
 window.getBadgeText = getBadgeText;
 window.getButtonText = getButtonText;
 window.generatePostHTML = generatePostHTML;
+window.getJobHref = getJobHref;
+window.isoToDisplay = isoToDisplay;

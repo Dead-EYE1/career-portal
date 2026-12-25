@@ -69,6 +69,31 @@ export async function fetchJobById(id) {
   }
 }
 
+export async function fetchResultAdmitData() {
+  const res = await fetch('/data/result-admit.json');
+  if (!res.ok) throw new Error('Failed to load result-admit data');
+  const json = await res.json();
+  return json.items || [];
+}
+
+export async function fetchResultAdmitById(id) {
+  try {
+    const cleanId = String(id || '').replace(/^res-/, '');
+    const items = await fetchResultAdmitData();
+    const item = items.find(entry => String(entry.id) === cleanId) || null;
+    if (!item) return { item: null, allItems: items };
+
+    const related = item.exam_series
+      ? items.filter(entry => entry.exam_series === item.exam_series && String(entry.id) !== cleanId)
+      : [];
+
+    return { item, related, allItems: items };
+  } catch (error) {
+    console.error("❌ Error fetching result/admit by ID:", error);
+    throw error;
+  }
+}
+
 export async function addSubscriber(email) {
   try {
     await addDoc(collection(db, 'subscribers'), {

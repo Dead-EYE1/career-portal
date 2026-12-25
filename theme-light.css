@@ -312,6 +312,46 @@
   color: #065f46;
   background: #d1fae5;
 }
+
+.light-theme .scholar-badge.badge-result {
+  background: #ede9fe;
+  color: #6d28d9;
+}
+
+.light-theme .scholar-badge.badge-prev-year,
+.light-theme .badge-prev-year {
+  background: #fef3c7;
+  color: #b45309;
+  border-color: #fcd34d;
+}
+
+.light-theme .scholar-badge.badge-admit {
+  background: #e0f2fe;
+  color: #0369a1;
+}
+
+.light-theme .result-subtab {
+  background: #ffffff;
+  color: var(--text-secondary);
+  border-color: var(--border);
+}
+
+.light-theme .result-subtab.active {
+  background: #ede9fe;
+  color: #6d28d9;
+  border-color: #c4b5fd;
+  box-shadow: 0 2px 8px rgba(109, 40, 217, 0.1);
+}
+
+.light-theme .prev-year-archive-banner {
+  background: #fffbeb;
+  border-color: #fde68a;
+  color: #78350f;
+}
+
+.light-theme .prev-year-compare-card {
+  background: #f8fafc;
+}
 .light-theme .mocktest-cta-glow {
   background: radial-gradient(ellipse at center, rgba(16, 185, 129, 0.15) 0%, transparent 70%);
 }

@@ -1,64 +1,320 @@
 {
   "items": [
     {
-      "id": 1,
+      "id": "ssc-gd-pet-pst-result-2026",
+      "title": "SSC GD Constable PET/PST Result 2026 — Merit List & Assam Cut-Off Marks Out",
+      "type": "Result",
+      "tag": "Result",
+      "category": "SSC",
+      "organization": "Staff Selection Commission (SSC)",
+      "year": "2026",
+      "is_previous_year": false,
+      "exam_series": "ssc-gd",
+      "notice_no": "HQ-C-3/2/2026-C-3",
+      "date": "2026-12-24",
+      "exam_name": "SSC Constable (GD) in CAPFs, SSF & Rifleman (Assam Rifles) 2026",
+      "apply_link": "https://ssc.gov.in/",
+      "featured": true,
+      "summary_stats": {
+        "shortlisted_for_stage": "1,97,412 Candidates (for PET/PST)",
+        "appeared": "1,22,465 Candidates",
+        "qualified": "66,899 Qualified (61,357 Male | 5,542 Female)",
+        "shortlisted_next": "47,295 Shortlisted for DME / DV (43,657 Male | 3,638 Female)",
+        "withheld": "1,254 Male | 52 Female",
+        "next_stage": "Detailed Medical Examination (DME) & Document Verification (DV) by CRPF"
+      },
+      "dates": {
+        "result_declared": "2026-12-24",
+        "exam_date": "CBE Result: Oct 12, 2026 | PET/PST Completed",
+        "scorecard_window": "Check Candidate Login on ssc.gov.in",
+        "next_stage_date": "DME / DV Schedule to be notified by CRPF"
+      },
+      "tables": [
+        {
+          "heading": "PET/PST Qualifying & DME/DV Shortlist Summary (All India)",
+          "headers": ["Stage / Category", "Male", "Female", "Total"],
+          "rows": [
+            ["Shortlisted for PET / PST", "—", "—", "1,97,412"],
+            ["Appeared in PET / PST", "—", "—", "1,22,465"],
+            ["Qualified in PET / PST", "61,357", "5,542", "66,899"],
+            ["Shortlisted for DME / DV", "43,657", "3,638", "47,295"],
+            ["Withheld Cases (List-III & IV)", "1,254", "52", "1,306"]
+          ]
+        },
+        {
+          "heading": "Assam State Male Cut-Off Marks — DME Shortlisting (Out of 160)",
+          "headers": ["Category", "General Area (G)", "Border Area (B)"],
+          "rows": [
+            ["UR (General)", "73.36656", "71.46404"],
+            ["OBC", "67.32381", "64.98976"],
+            ["EWS", "59.53579", "58.55211"],
+            ["SC", "71.24110", "69.27441"],
+            ["ST", "73.79857", "71.45352"]
+          ]
+        }
+      ],
+      "cutoff_note": "Assam Male cut-off marks shown above are normalized CBT scores (out of 160) for DME/DV shortlisting per the Dec 24, 2026 notice. Female category-wise cut-offs for Assam and complete state/force-wise tables are in Annexure-I of the official write-up PDF on ssc.gov.in.",
+      "previous_year_notes": "Compare this 2026 PET/PST shortlist (47,295 for DME/DV) with SSC GD 2025 Final Result (53,690 vacancies; 50,047 selected) and 2024 Assam cut-off trends below.",
+      "links": [
+        { "label": "Official Result Portal — List-I (Female DME/DV)", "url": "https://ssc.gov.in/" },
+        { "label": "Official Result Portal — List-II (Male DME/DV)", "url": "https://ssc.gov.in/" },
+        { "label": "Cut-Off Write-Up PDF (Notice HQ-C-3/2/2026-C-3)", "url": "https://ssc.gov.in/" },
+        { "label": "List-III & List-IV (Withheld Candidates)", "url": "https://ssc.gov.in/" }
+      ],
+      "steps": [
+        "Visit the official SSC website at ssc.gov.in and open the Result → Constable-GD section.",
+        "Open the Dec 24, 2026 notice for List of Candidates Shortlisted for DME/DV (HQ-C-3/2/2026-C-3).",
+        "Download List-I (Female) or List-II (Male) PDF along with the Cut-Off Write-Up PDF.",
+        "Press Ctrl + F inside the PDF to search your Roll Number or Name; keep documents ready for CRPF DME/DV call letters."
+      ],
+      "details": "<p>The Staff Selection Commission (SSC) officially declared the <strong>SSC GD Constable PET/PST Result 2026</strong> on <strong>December 24, 2026</strong>. Out of 1,22,465 candidates who appeared for the physical round, 66,899 qualified and <strong>47,295 candidates</strong> (43,657 Male and 3,638 Female) have been shortlisted for the Detailed Medical Examination (DME) and Document Verification (DV), which will be coordinated by CRPF.</p>"
+    },
+    {
+      "id": "ssc-gd-final-result-2025",
+      "title": "SSC GD Constable Final Result 2025 — Merit List, Vacancies & Selection Summary",
+      "type": "Result",
+      "tag": "Result",
+      "category": "SSC",
+      "organization": "Staff Selection Commission (SSC)",
+      "year": "2025",
+      "is_previous_year": true,
+      "exam_series": "ssc-gd",
+      "date": "2026-01-15",
+      "exam_name": "SSC Constable (GD) CAPFs, SSF, Assam Rifles & NCB Examination 2025",
+      "apply_link": "https://ssc.gov.in/",
+      "featured": true,
+      "summary_stats": {
+        "vacancies": "53,690 Total Posts (48,320 Male | 5,370 Female)",
+        "selected": "50,047 Provisionally Selected (45,115 Male | 4,932 Female)",
+        "next_stage": "Force Allocation (BSF, CISF, CRPF, SSB, ITBP, AR, SSF, NCB)"
+      },
+      "dates": {
+        "result_declared": "2026-01-15",
+        "exam_date": "2025 Recruitment Cycle Completed",
+        "scorecard_window": "February 16, 2026 to March 1, 2026"
+      },
+      "tables": [
+        {
+          "heading": "SSC GD 2025 Final Vacancies vs. Selected Candidates",
+          "headers": ["Category", "Male", "Female", "Total"],
+          "rows": [
+            ["Total Advertised Vacancies", "48,320", "5,370", "53,690"],
+            ["Provisionally Selected Candidates", "45,115", "4,932", "50,047"]
+          ]
+        }
+      ],
+      "cutoff_note": "State-wise, area-wise (General & Border districts for Assam), and force-wise final cut-off marks (UR, OBC, EWS, SC, ST, ESM) are published in the official SSC GD 2025 Final Result Write-Up PDF on ssc.gov.in.",
+      "links": [
+        { "label": "SSC GD 2025 Final Result Write-Up & Cut-Off", "url": "https://ssc.gov.in/" },
+        { "label": "List-I (Selected Female) & List-II (Selected Male)", "url": "https://ssc.gov.in/" },
+        { "label": "List-III & IV (Withheld / Debarred)", "url": "https://ssc.gov.in/" }
+      ],
+      "steps": [
+        "Go to ssc.gov.in and navigate to Result → Constable-GD.",
+        "Locate the Final Result notice for Constable (GD) in CAPFs, SSF, Rifleman (GD) in Assam Rifles and Sepoy in NCB Examination, 2025 (declared 15 Jan 2026).",
+        "Download the Write-Up PDF for state/force-wise cut-off marks and List-I / List-II to verify allotted Force code."
+      ],
+      "details": "<p>For aspirants comparing current 2026 cut-offs against last year's recruitment cycle, SSC declared the <strong>SSC GD Constable 2025 Final Result</strong> on <strong>January 15, 2026</strong>. Against 53,690 advertised vacancies, <strong>50,047 candidates</strong> were provisionally recommended for appointment across BSF, CISF, CRPF, SSB, ITBP, Assam Rifles, SSF, and NCB.</p>"
+    },
+    {
+      "id": "ssc-gd-final-result-2024",
+      "title": "SSC GD Constable 2024 Final Result & Assam Cut-Off Reference Archive",
+      "type": "Result",
+      "tag": "Result",
+      "category": "SSC",
+      "organization": "Staff Selection Commission (SSC)",
+      "year": "2024",
+      "is_previous_year": true,
+      "exam_series": "ssc-gd",
+      "date": "2024-12-13",
+      "exam_name": "SSC Constable (GD) in CAPFs, SSF & Rifleman (Assam Rifles) 2024",
+      "apply_link": "https://ssc.gov.in/",
+      "featured": false,
+      "summary_stats": {
+        "next_stage": "Historical Cut-Off Reference (Assam Border & General Districts)"
+      },
+      "dates": {
+        "result_declared": "2024-12-13",
+        "exam_date": "2024 Recruitment Cycle"
+      },
+      "tables": [
+        {
+          "heading": "Assam Border District Reference Cut-Offs — Male (2024 Cycle)",
+          "headers": ["Category", "CBT Shortlist (PET/PST Approx.)", "Final Merit Approx."],
+          "rows": [
+            ["UR (General)", "~50.06", "~68.0"],
+            ["OBC", "~43.97", "~63.0"],
+            ["SC", "~42.80", "~61.0"],
+            ["ST", "~44.82", "~61.0"],
+            ["EWS", "~40.01", "~58.0"]
+          ]
+        },
+        {
+          "heading": "Assam Border District Reference Cut-Offs — Female CBT Stage (2024 Cycle)",
+          "headers": ["Category", "CBT Shortlist Approx."],
+          "rows": [
+            ["UR (General)", "~73.32"],
+            ["OBC", "~63.64"],
+            ["SC", "~65.36"],
+            ["ST", "~73.32"],
+            ["EWS", "~44.66"]
+          ]
+        }
+      ],
+      "cutoff_note": "Values above are rounded Assam Border Area reference figures from the 2024 cycle. Exact decimal cut-offs per force (BSF, CISF, CRPF, Assam Rifles, SSB, ITBP) and General Area tables are published in the official SSC GD 2024 Write-Up PDFs on ssc.gov.in.",
+      "links": [
+        { "label": "View Official SSC GD Result Archives", "url": "https://ssc.gov.in/" }
+      ],
+      "steps": [
+        "Open ssc.gov.in → Result → Constable-GD archives.",
+        "Open the 2024 Final Result Write-Up PDF to inspect exact force-wise decimal cut-offs for Assam General (G) and Border (B) areas."
+      ],
+      "details": "<p>Historical benchmark for Assam candidates preparing for SSC GD 2026 DME/DV and upcoming 2027 cycles, showing CBT shortlisting vs. final merit progression in Assam Border districts.</p>"
+    },
+    {
+      "id": "assam-police-asi-ub-result-2026",
+      "title": "Assam Police ASI (UB) Final Select List & Scorecards 2026 Out",
+      "type": "Result",
+      "tag": "Result",
+      "category": "Assam Police",
+      "organization": "State Level Police Recruitment Board (SLPRB), Assam",
+      "year": "2026",
+      "is_previous_year": false,
+      "exam_series": "assam-police",
+      "date": "2026-12-16",
+      "exam_name": "Assam Police ASI (Unarmed Branch) Departmental Exam 2026",
+      "apply_link": "https://slprbassam.in/",
+      "featured": true,
+      "summary_stats": {
+        "next_stage": "Promotion Select List & Individual Scorecards Live"
+      },
+      "dates": {
+        "result_declared": "2026-12-16",
+        "exam_date": "November 22, 2026 (Written Exam)",
+        "scorecard_window": "Released December 18, 2026 on slprbassam.in"
+      },
+      "links": [
+        { "label": "Download ASI (UB) Final Select List PDF", "url": "https://slprbassam.in/" },
+        { "label": "Check Individual Scorecards on SLPRB", "url": "https://slprbassam.in/" }
+      ],
+      "steps": [
+        "Visit the official SLPRB Assam portal at slprbassam.in.",
+        "Click the notice for 'Final Select List for promotion to the rank of Assistant Sub-Inspector (UB) - 2026'.",
+        "Download the PDF and use Ctrl + F to check your Roll Number or Name, or log in to view your Dec 18 scorecard."
+      ],
+      "details": "<p>The State Level Police Recruitment Board (SLPRB), Assam declared the <strong>Final Select List</strong> on December 16, 2026 for the departmental promotion exam to Assistant Sub-Inspector (Unarmed Branch) held on November 22, 2026, followed by individual scorecards on December 18, 2026.</p>"
+    },
+    {
+      "id": "adre-result-2026",
       "title": "ADRE Grade 3 & Grade 4 Result 2026 — Merit List & Cut Off Marks Released",
       "type": "Result",
       "tag": "Result",
       "category": "Assam State",
+      "organization": "SLRC Assam / SEBA",
+      "year": "2026",
+      "is_previous_year": false,
+      "exam_series": "adre",
       "date": "2026-11-20",
       "exam_name": "ADRE Class III & IV Exam",
-      "apply_link": "https://slrcg3.sebaonline.org/"
+      "apply_link": "https://slrcg3.sebaonline.org/",
+      "links": [
+        { "label": "Check ADRE Grade III & IV Portal", "url": "https://slrcg3.sebaonline.org/" },
+        { "label": "SEBA Official Portal", "url": "https://sebaonline.org/" }
+      ],
+      "steps": [
+        "Open slrcg3.sebaonline.org or site.sebaonline.org.",
+        "Select your post category (Grade III or Grade IV) and log in with your Application Number and Password.",
+        "Download your scorecard, cut-off PDF, and document verification schedule."
+      ],
+      "details": "<p>State Level Recruitment Commission (SLRC), Assam released the merit list and category-wise cut-off details for ADRE Grade III and Grade IV posts.</p>"
     },
     {
-      "id": 2,
-      "title": "Assam Police Constable (AB/UB) Admit Card 2026 — PST/PET Call Letter Download",
-      "type": "Admit Card",
-      "tag": "Admit Card",
-      "category": "Assam Police",
-      "date": "2026-11-18",
-      "exam_name": "Assam Police SLPRB Recruitment",
-      "apply_link": "https://slprbassam.in/"
-    },
-    {
-      "id": 3,
+      "id": "ssc-cgl-tier1-result-2026",
       "title": "SSC CGL 2026 Tier-I Final Result & Cut-off Marks Declared",
       "type": "Result",
       "tag": "Result",
       "category": "SSC",
+      "organization": "Staff Selection Commission (SSC)",
+      "year": "2026",
+      "is_previous_year": false,
+      "exam_series": "ssc-cgl",
       "date": "2026-11-15",
       "exam_name": "SSC Combined Graduate Level 2026",
-      "apply_link": "https://ssc.gov.in/"
+      "apply_link": "https://ssc.gov.in/",
+      "links": [
+        { "label": "Download SSC CGL Tier-I Merit List & Cut-Off", "url": "https://ssc.gov.in/" }
+      ],
+      "steps": [
+        "Visit ssc.gov.in → Result → CGL tab.",
+        "Download the Tier-I qualified candidates PDF lists and category-wise cut-off write-up."
+      ],
+      "details": "<p>Staff Selection Commission declared the SSC CGL 2026 Tier-I result and cut-off marks for candidates shortlisted to Tier-II examination.</p>"
     },
     {
-      "id": 4,
-      "title": "SSC GD Constable Admit Card 2026 — CBT Exam Date & City Intimation Slip",
-      "type": "Admit Card",
-      "tag": "Admit Card",
-      "category": "SSC",
-      "date": "2026-11-12",
-      "exam_name": "SSC GD Constable 2026",
-      "apply_link": "https://ssc.gov.in/"
-    },
-    {
-      "id": 5,
+      "id": "apsc-cce-prelims-result-2026",
       "title": "APSC CCE (Prelims) Result 2026 — Qualified Candidates Roll Numbers List",
       "type": "Result",
       "tag": "Result",
       "category": "Assam",
+      "organization": "Assam Public Service Commission (APSC)",
+      "year": "2026",
+      "is_previous_year": false,
+      "exam_series": "apsc-cce",
       "date": "2026-11-05",
       "exam_name": "APSC Combined Competitive Examination",
-      "apply_link": "https://apsc.nic.in/"
+      "apply_link": "https://apsc.nic.in/",
+      "links": [
+        { "label": "Download APSC CCE Prelims Result PDF", "url": "https://apsc.nic.in/" }
+      ],
+      "steps": [
+        "Visit apsc.nic.in and navigate to Latest Updates / Results.",
+        "Open the APSC CCE Preliminary Examination Result PDF and search your Roll Number."
+      ],
+      "details": "<p>Assam Public Service Commission (APSC) published the roll number list of candidates qualified in the CCE Preliminary Examination for admission to CCE Mains.</p>"
     },
     {
-      "id": 6,
+      "id": "assam-police-constable-admit-2026",
+      "title": "Assam Police Constable (AB/UB) Admit Card 2026 — PST/PET Call Letter Download",
+      "type": "Admit Card",
+      "tag": "Admit Card",
+      "category": "Assam Police",
+      "organization": "SLPRB Assam",
+      "year": "2026",
+      "is_previous_year": false,
+      "exam_series": "assam-police",
+      "date": "2026-11-18",
+      "exam_name": "Assam Police SLPRB Recruitment",
+      "apply_link": "https://slprbassam.in/",
+      "links": [
+        { "label": "Download PST/PET Admit Card (SLPRB)", "url": "https://slprbassam.in/" }
+      ],
+      "steps": [
+        "Visit slprbassam.in and select the Admit Card Download Portal.",
+        "Enter your Application Number, Name, and Date of Birth to download your PST/PET call letter."
+      ],
+      "details": "<p>Download SLPRB Assam Police Constable (AB/UB) PST/PET call letter using your application credentials on the official SLPRB portal.</p>"
+    },
+    {
+      "id": "ibps-po-clerk-mains-admit-2026",
       "title": "IBPS PO / Clerk Mains Admit Card 2026 — Online Exam Call Letter Out",
       "type": "Admit Card",
       "tag": "Admit Card",
       "category": "Banking",
+      "organization": "Institute of Banking Personnel Selection (IBPS)",
+      "year": "2026",
+      "is_previous_year": false,
+      "exam_series": "ibps",
       "date": "2026-10-28",
       "exam_name": "IBPS CRP PO/MT & Clerical",
-      "apply_link": "https://www.ibps.in/"
+      "apply_link": "https://www.ibps.in/",
+      "links": [
+        { "label": "Download IBPS Mains Call Letter", "url": "https://www.ibps.in/" }
+      ],
+      "steps": [
+        "Visit ibps.in and choose CRP PO/MT or CRP Clerks.",
+        "Log in using your Registration No. and Password / Date of Birth to print the Main Exam call letter."
+      ],
+      "details": "<p>Institute of Banking Personnel Selection (IBPS) issued online Main Examination call letters on ibps.in.</p>"
     }
   ]
 }

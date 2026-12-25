@@ -126,8 +126,8 @@
   <noscript>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
   </noscript>
-  <link rel="stylesheet" href="/job.css?v=95">
-  <link rel="stylesheet" href="/theme-light.css?v=95">
+  <link rel="stylesheet" href="/job.css?v=96">
+  <link rel="stylesheet" href="/theme-light.css?v=96">
   <script>
     (function () {
       const savedTheme = localStorage.getItem('theme');
@@ -480,6 +480,12 @@
         <div class="section-header">
           <h2 class="section-title">📋 Result & Admit Card</h2>
         </div>
+        <div class="result-subtabs" id="result-subtabs" role="tablist" aria-label="Result and Admit Card Categories">
+          <button type="button" class="result-subtab active" data-filter="latest-results">📜 Latest Results</button>
+          <button type="button" class="result-subtab" data-filter="previous-results">🗂️ Previous Year Results</button>
+          <button type="button" class="result-subtab" data-filter="admit-cards">🎫 Admit Cards</button>
+          <button type="button" class="result-subtab" data-filter="all">All Updates</button>
+        </div>
         <div class="posts-list scholarship-grid result-admit-grid" id="result-admit-list">
           <div class="skeleton-card">
             <div class="skeleton-line w60"></div>
@@ -688,9 +694,9 @@
     </div>
   </div>
 
-  <script type="module" src="/job.js?v=95"></script>
+  <script type="module" src="/job.js?v=96"></script>
   <script type="module">
-    import { fetchJobById } from '/firebase.js?v=95';
+    import { fetchJobById, fetchResultAdmitById } from '/firebase.js?v=96';
 
     async function initJobDetail() {
       if (!document.documentElement.classList.contains('job-detail-mode')) return;
@@ -718,7 +724,255 @@
         return;
       }
 
+      const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' || window.location.protocol === 'file:';
+      const mocktestHref = isLocal ? '/mock-test/mocktest.html' : '/rankkendra';
+      const fmtDate = (val) => (typeof window.isoToDisplay === 'function' ? window.isoToDisplay(val) : val) || val;
+      const getDetailHref = (targetUid) => (typeof window.getJobHref === 'function' ? window.getJobHref(targetUid) : (isLocal ? `/?id=${targetUid}` : `/post/${targetUid}`));
+
+      function applyDetailSeo(canonicalUid, canonicalUrl, pageTitle, pageDesc, ldGraph) {
+        document.title = pageTitle;
+        if (robotsMeta) robotsMeta.setAttribute('content', 'index, follow, max-image-preview:large');
+
+        const canonicalEl = document.getElementById('canonical-link');
+        if (canonicalEl) canonicalEl.setAttribute('href', canonicalUrl);
+        const descMeta = document.querySelector('meta[name="description"]');
+        if (descMeta) descMeta.setAttribute('content', pageDesc);
+
+        const ogType = document.getElementById('og-type');
+        if (ogType) ogType.setAttribute('content', 'article');
+        const ogTitle = document.getElementById('og-title');
+        if (ogTitle) ogTitle.setAttribute('content', pageTitle);
+        const ogDesc = document.getElementById('og-description');
+        if (ogDesc) ogDesc.setAttribute('content', pageDesc);
+        const ogUrl = document.getElementById('og-url');
+        if (ogUrl) ogUrl.setAttribute('content', canonicalUrl);
+        const twTitle = document.getElementById('twitter-title');
+        if (twTitle) twTitle.setAttribute('content', pageTitle);
+        const twDesc = document.getElementById('twitter-description');
+        if (twDesc) twDesc.setAttribute('content', pageDesc);
+
+        const defaultLd = document.getElementById('default-ld-json');
+        if (defaultLd) defaultLd.remove();
+        const existingJobSchema = document.getElementById('job-schema-script');
+        if (existingJobSchema) existingJobSchema.remove();
+        const existingDetailSchema = document.getElementById('job-detail-schema-script');
+        if (existingDetailSchema) existingDetailSchema.remove();
+
+        const ldScript = document.createElement('script');
+        ldScript.id = 'job-detail-schema-script';
+        ldScript.type = 'application/ld+json';
+        ldScript.text = JSON.stringify({ "@context": "https://schema.org", "@graph": ldGraph });
+        document.head.appendChild(ldScript);
+      }
+
       try {
+        // ---- BRANCH 1: RESULT & ADMIT CARD DETAIL MODE (res-*) ----
+        if (uid.startsWith('res-')) {
+          const { item, related } = await fetchResultAdmitById(uid);
+
+          if (!item) {
+            if (robotsMeta) robotsMeta.setAttribute('content', 'noindex, nofollow');
+            detailContainer.innerHTML = '<p class="empty-state">Result or Admit Card not found. It may have been removed.</p>';
+            return;
+          }
+
+          const canonicalUid = `res-${item.id}`;
+          const canonicalUrl = `https://www.newjobupdates.in/post/${canonicalUid}`;
+          const isResult = (item.type || item.tag || '').toLowerCase().includes('result');
+          const isPrev = Boolean(item.is_previous_year);
+          const pageTitle = `${item.title} | NJ Hub`;
+          const pageDesc = `${item.title} — View ${isResult ? 'merit list PDFs, Assam/state cut-off marks, and qualifying stats' : 'admit card download steps and exam dates'} at NJ Hub.`;
+
+          window.__activeJobDetail = {
+            ...item,
+            uid: canonicalUid,
+            section: "Result & Admit",
+            date: fmtDate(item.date)
+          };
+
+          applyDetailSeo(canonicalUid, canonicalUrl, pageTitle, pageDesc, [
+            {
+              "@type": "BreadcrumbList",
+              "itemListElement": [
+                { "@type": "ListItem", "position": 1, "name": "NJ Hub", "item": "https://www.newjobupdates.in/" },
+                { "@type": "ListItem", "position": 2, "name": "Result & Admit Card", "item": "https://www.newjobupdates.in/#result-admit-section" },
+                { "@type": "ListItem", "position": 3, "name": item.title, "item": canonicalUrl }
+              ]
+            },
+            {
+              "@type": "Article",
+              "headline": item.title,
+              "url": canonicalUrl,
+              "description": pageDesc,
+              "datePublished": item.date || new Date().toISOString().split('T')[0],
+              "publisher": { "@id": "https://www.newjobupdates.in/#organization" }
+            }
+          ]);
+
+          const badgeClass = isPrev ? "badge-prev-year" : (isResult ? "badge-result" : "badge-admit");
+          const badgeText = isPrev
+            ? `PREVIOUS YEAR • ${item.year || 'ARCHIVE'}`
+            : `${(item.tag || (isResult ? 'RESULT' : 'ADMIT CARD')).toUpperCase()}${item.year ? ' • ' + item.year : ''}`;
+          const stats = item.summary_stats || {};
+          const dates = item.dates || {};
+
+          const summaryRows = [
+            item.organization ? `<tr><th>Conducting Authority</th><td>${item.organization}</td></tr>` : '',
+            item.exam_name ? `<tr><th>Examination Name</th><td>${item.exam_name}</td></tr>` : '',
+            item.notice_no ? `<tr><th>Notice / Advt. No.</th><td>${item.notice_no}</td></tr>` : '',
+            stats.vacancies ? `<tr><th>Total Vacancies</th><td>${stats.vacancies}</td></tr>` : '',
+            stats.shortlisted_for_stage ? `<tr><th>Shortlisted for Stage</th><td>${stats.shortlisted_for_stage}</td></tr>` : '',
+            stats.appeared ? `<tr><th>Candidates Appeared</th><td>${stats.appeared}</td></tr>` : '',
+            stats.qualified ? `<tr><th>Total Qualified</th><td>${stats.qualified}</td></tr>` : '',
+            stats.shortlisted_next ? `<tr><th>Shortlisted for Next Stage</th><td><strong class="highlight-text">${stats.shortlisted_next}</strong></td></tr>` : '',
+            stats.selected ? `<tr><th>Provisionally Selected</th><td><strong class="highlight-text">${stats.selected}</strong></td></tr>` : '',
+            stats.withheld ? `<tr><th>Withheld Cases</th><td>${stats.withheld}</td></tr>` : '',
+            stats.next_stage ? `<tr><th>Next Selection Stage</th><td>${stats.next_stage}</td></tr>` : ''
+          ].filter(Boolean).join('');
+
+          const dateRows = [
+            (dates.result_declared || item.date) ? `<tr><th>${isResult ? 'Result Declared Date' : 'Release Date'}</th><td><strong class="highlight-text">${fmtDate(dates.result_declared || item.date)}</strong></td></tr>` : '',
+            dates.exam_date ? `<tr><th>Exam / Stage Date</th><td>${dates.exam_date}</td></tr>` : '',
+            dates.scorecard_window ? `<tr><th>Marks / Scorecard Window</th><td>${dates.scorecard_window}</td></tr>` : '',
+            dates.next_stage_date ? `<tr><th>Next Stage / DME / DV</th><td>${dates.next_stage_date}</td></tr>` : ''
+          ].filter(Boolean).join('');
+
+          const tablesHtml = (item.tables && item.tables.length > 0) ? `
+            <div class="job-section">
+              <h3 class="job-section-title">C. Qualifying Stats &amp; Cut-Off Marks</h3>
+              ${item.tables.map((tbl, idx) => `
+                <p class="exam-sub-heading" ${idx > 0 ? 'style="margin-top: 24px;"' : ''}>📊 ${tbl.heading || 'Details'}</p>
+                <div class="responsive-table-wrapper">
+                  <table class="exam-pattern-table">
+                    <thead><tr>${(tbl.headers || []).map(h => `<th>${h}</th>`).join('')}</tr></thead>
+                    <tbody>${(tbl.rows || []).map(row => `<tr>${row.map(cell => `<td>${cell}</td>`).join('')}</tr>`).join('')}</tbody>
+                  </table>
+                </div>
+              `).join('')}
+              ${item.cutoff_note ? `<div class="exam-note-box"><strong>📌 Note:</strong> ${item.cutoff_note}</div>` : ''}
+            </div>
+          ` : '';
+
+          const sortedRelated = (related || []).sort((a, b) => Number(b.year || 0) - Number(a.year || 0));
+          const relatedHtml = (sortedRelated.length > 0 || item.previous_year_notes) ? `
+            <div class="job-section">
+              <h3 class="job-section-title">${item.tables && item.tables.length > 0 ? 'D' : 'C'}. Previous Year &amp; Related Cycle Results</h3>
+              ${item.previous_year_notes ? `<p class="job-other-details" style="margin-top: 0; margin-bottom: 14px;">${item.previous_year_notes}</p>` : ''}
+              ${sortedRelated.length > 0 ? `
+                <div class="prev-year-compare-grid">
+                  ${sortedRelated.map(rel => {
+                    const relStats = rel.summary_stats || {};
+                    const relHighlight = relStats.selected || relStats.shortlisted_next || relStats.vacancies || fmtDate(rel.date);
+                    return `
+                      <a href="${getDetailHref(`res-${rel.id}`)}" class="prev-year-compare-card">
+                        <div class="prev-year-compare-top">
+                          <span class="post-badge ${rel.is_previous_year ? 'badge-prev-year' : 'badge-result'}">${rel.is_previous_year ? 'PREV YEAR' : 'LATEST'} • ${rel.year || ''}</span>
+                          <span class="prev-year-arrow">Open →</span>
+                        </div>
+                        <div class="prev-year-compare-title">${rel.title}</div>
+                        ${relHighlight ? `<div class="prev-year-compare-meta">📊 ${relHighlight}</div>` : ''}
+                      </a>
+                    `;
+                  }).join('')}
+                </div>
+              ` : ''}
+            </div>
+          ` : '';
+
+          let secCode = 'C';
+          if (item.tables && item.tables.length > 0) secCode = 'D';
+          if (sortedRelated.length > 0 || item.previous_year_notes) secCode = String.fromCharCode(secCode.charCodeAt(0) + 1);
+          const linksLetter = secCode;
+          const stepsLetter = String.fromCharCode(secCode.charCodeAt(0) + 1);
+
+          const actionLinks = (item.links && item.links.length > 0)
+            ? item.links
+            : (item.apply_link ? [{ label: isResult ? 'Open Official Result Portal' : 'Download Admit Card', url: item.apply_link }] : []);
+
+          const linksHtml = actionLinks.map((lnk, i) => `
+            <a href="${lnk.url}" class="apply-btn ${i > 0 ? 'secondary' : ''}" target="_blank" rel="noopener noreferrer">${lnk.label}</a>
+          `).join('');
+
+          const stepsHtml = (item.steps && item.steps.length > 0) ? `
+            <ol class="result-steps-list">
+              ${item.steps.map(s => `<li>${s}</li>`).join('')}
+            </ol>
+          ` : '';
+
+          const safeResultDetails = window.wrapTablesInResponsiveDiv(item.details || '');
+
+          const resultPageHtml = `
+            <div class="job-detail-page-header">
+              <span class="post-badge ${badgeClass} job-detail-header-badge">${badgeText}</span>
+              <h1 class="post-title job-detail-title">${item.title}</h1>
+              <div class="post-meta job-detail-meta">
+                <span>📅 ${fmtDate(item.date) || 'Latest Update'}</span>
+                ${item.exam_name ? `<span>📝 ${item.exam_name}</span>` : ''}
+                <span class="post-meta-tag">🏷️ ${item.category || 'Update'}</span>
+              </div>
+            </div>
+
+            ${isPrev ? `<div class="prev-year-archive-banner">🗂️ <strong>Previous Year Archive (${item.year || 'Past Cycle'}):</strong> Use these official stats and Assam cut-offs as a benchmark to compare against the latest 2026 recruitment cycle.</div>` : ''}
+
+            <div class="structured-job-content">
+              <div class="job-section">
+                <h3 class="job-section-title">A. ${isResult ? 'Result Highlights &amp; Summary' : 'Admit Card Highlights'}</h3>
+                <table class="job-details-table">${summaryRows}</table>
+              </div>
+
+              <div class="job-section">
+                <h3 class="job-section-title">B. Important Dates</h3>
+                <table class="job-details-table">${dateRows}</table>
+              </div>
+
+              ${tablesHtml}
+              ${relatedHtml}
+
+              <div class="job-section action-section">
+                <h3 class="job-section-title">${linksLetter}. Official Merit Lists &amp; Direct Links</h3>
+                <div class="job-links-grid result-links-grid">
+                  ${linksHtml || '<a href="#" class="apply-btn disabled" onclick="event.preventDefault();">Link Not Available</a>'}
+                </div>
+
+                <div class="share-buttons-row job-share-actions">
+                  <button type="button" class="action-share-btn whatsapp" onclick="shareOnWhatsApp('${canonicalUid}')" title="Share on WhatsApp">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.888-.788-1.487-1.761-1.663-2.06-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51a12.8 12.8 0 0 0-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>
+                    Share on WhatsApp
+                  </button>
+                  <button type="button" class="action-share-btn copy" onclick="copyJobLink('${canonicalUid}', this)" title="Copy Link">
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                    Copy Link
+                  </button>
+                </div>
+              </div>
+
+              ${(stepsHtml || safeResultDetails) ? `
+              <div class="job-section">
+                <h3 class="job-section-title">${stepsLetter}. How to Check &amp; Overview</h3>
+                ${stepsHtml}
+                ${safeResultDetails ? `<div class="extended-details-content">${safeResultDetails}</div>` : ''}
+              </div>
+              ` : ''}
+
+              <div class="mocktest-cta-section">
+                <div class="mocktest-cta-glow"></div>
+                <a href="${mocktestHref}" class="mocktest-cta-btn" id="mocktest-cta-btn">
+                  <span class="mocktest-cta-icon">📝</span>
+                  <span class="mocktest-cta-text">
+                    <span class="mocktest-cta-main">Practice on RankKendra by NJ Hub</span>
+                    <span class="mocktest-cta-sub">Prepare for ${item.category || 'your next exam'} — Free CBT Mock Tests</span>
+                  </span>
+                  <span class="mocktest-cta-arrow">→</span>
+                </a>
+              </div>
+            </div>
+          `;
+
+          detailContainer.innerHTML = resultPageHtml;
+          return;
+        }
+
+        // ---- BRANCH 2: STANDARD JOB DETAIL MODE (job-*) ----
         const job = await fetchJobById(uid);
 
         if (!job) {
@@ -746,74 +1000,40 @@
           apply_link: applyLinkVal
         };
 
-        document.title = pageTitle;
-        if (robotsMeta) robotsMeta.setAttribute('content', 'index, follow, max-image-preview:large');
-
-        const canonicalEl = document.getElementById('canonical-link');
-        if (canonicalEl) canonicalEl.setAttribute('href', canonicalUrl);
-
-        const descMeta = document.querySelector('meta[name="description"]');
-        if (descMeta) descMeta.setAttribute('content', pageDesc);
-
-        const ogType = document.getElementById('og-type');
-        if (ogType) ogType.setAttribute('content', 'article');
-        const ogTitle = document.getElementById('og-title');
-        if (ogTitle) ogTitle.setAttribute('content', pageTitle);
-        const ogDesc = document.getElementById('og-description');
-        if (ogDesc) ogDesc.setAttribute('content', pageDesc);
-        const ogUrl = document.getElementById('og-url');
-        if (ogUrl) ogUrl.setAttribute('content', canonicalUrl);
-        const twTitle = document.getElementById('twitter-title');
-        if (twTitle) twTitle.setAttribute('content', pageTitle);
-        const twDesc = document.getElementById('twitter-description');
-        if (twDesc) twDesc.setAttribute('content', pageDesc);
-
-        const defaultLd = document.getElementById('default-ld-json');
-        if (defaultLd) defaultLd.remove();
-        const existingJobSchema = document.getElementById('job-schema-script');
-        if (existingJobSchema) existingJobSchema.remove();
-
         const parsedPosted = postDateVal || new Date().toISOString().split('T')[0];
         const parsedValid = lastDateVal || new Date(Date.now() + 30 * 86400000).toISOString().split('T')[0];
-        const jobSchema = {
-          "@context": "https://schema.org",
-          "@graph": [
-            {
-              "@type": "BreadcrumbList",
-              "itemListElement": [
-                { "@type": "ListItem", "position": 1, "name": "NJ Hub", "item": "https://www.newjobupdates.in/" },
-                { "@type": "ListItem", "position": 2, "name": job.title, "item": canonicalUrl }
-              ]
+
+        applyDetailSeo(canonicalUid, canonicalUrl, pageTitle, pageDesc, [
+          {
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+              { "@type": "ListItem", "position": 1, "name": "NJ Hub", "item": "https://www.newjobupdates.in/" },
+              { "@type": "ListItem", "position": 2, "name": job.title, "item": canonicalUrl }
+            ]
+          },
+          {
+            "@type": "JobPosting",
+            "title": job.title,
+            "url": canonicalUrl,
+            "description": pageDesc,
+            "datePosted": parsedPosted,
+            "validThrough": parsedValid,
+            "employmentType": job.employmentType || "FULL_TIME",
+            "hiringOrganization": {
+              "@type": "Organization",
+              "name": orgName || job.tag || "NJ Hub",
+              "sameAs": "https://www.newjobupdates.in/"
             },
-            {
-              "@type": "JobPosting",
-              "title": job.title,
-              "url": canonicalUrl,
-              "description": pageDesc,
-              "datePosted": parsedPosted,
-              "validThrough": parsedValid,
-              "employmentType": job.employmentType || "FULL_TIME",
-              "hiringOrganization": {
-                "@type": "Organization",
-                "name": orgName || job.tag || "NJ Hub",
-                "sameAs": "https://www.newjobupdates.in/"
-              },
-              "jobLocation": {
-                "@type": "Place",
-                "address": {
-                  "@type": "PostalAddress",
-                  "addressRegion": job.location || "Assam",
-                  "addressCountry": "IN"
-                }
+            "jobLocation": {
+              "@type": "Place",
+              "address": {
+                "@type": "PostalAddress",
+                "addressRegion": job.location || "Assam",
+                "addressCountry": "IN"
               }
             }
-          ]
-        };
-        const ldScript = document.createElement('script');
-        ldScript.id = 'job-detail-schema-script';
-        ldScript.type = 'application/ld+json';
-        ldScript.text = JSON.stringify(jobSchema);
-        document.head.appendChild(ldScript);
+          }
+        ]);
 
         const isPastDeadline = rawLastDate ? window.isExpired(rawLastDate) : false;
         const safeDetails = window.wrapTablesInResponsiveDiv(job.other_details);
@@ -932,8 +1152,6 @@
           `;
         }
 
-        const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' || window.location.protocol === 'file:';
-        const mocktestHref = isLocal ? '/mock-test/mocktest.html' : '/rankkendra';
         const shareUid = job.uid || canonicalUid;
 
         const html = `
