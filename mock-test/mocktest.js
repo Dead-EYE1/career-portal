@@ -4795,7 +4795,7 @@ async function loadTestsDynamically(category, subCategory) {
           const emptyMsg = (showStageTabs && activeStageFilter === 'stage2')
             ? `No ${stageMeta.stage2Label} tests added yet. Try ${stageMeta.stage1Label} or All Tests.`
             : 'No tests available for this section.';
-          listContainer.innerHTML = `<div style="grid-column: span 2; text-align: center; color: var(--text-secondary); padding: 20px;">${emptyMsg}</div>`;
+          listContainer.innerHTML = `<div style="grid-column: 1 / -1; text-align: center; color: var(--text-secondary); padding: 20px;">${emptyMsg}</div>`;
           return;
         }
 

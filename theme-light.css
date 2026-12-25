@@ -414,11 +414,14 @@
 }
 
 .light-theme .rk-coverflow-all {
-  color: #b45309;
+  background: linear-gradient(135deg, #f59e0b, #d97706);
+  color: #0f172a !important;
+  box-shadow: 0 4px 12px rgba(217, 119, 6, 0.24);
 }
 
 .light-theme .rk-coverflow-all:hover {
-  color: #92400e;
+  background: linear-gradient(135deg, #fbbf24, #f59e0b);
+  color: #0f172a !important;
 }
 
 .light-theme .rk-hc-card {
