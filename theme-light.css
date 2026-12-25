@@ -396,3 +396,63 @@
 .light-theme .seo-faq-card {
   background: #f8fafc;
 }
+
+/* =============================================
+   RANKKENDRA 3D COVERFLOW CAROUSEL (LIGHT)
+   ============================================= */
+.light-theme .rk-coverflow-section {
+  background:
+    radial-gradient(circle at 12% 10%, rgba(16, 185, 129, 0.1), transparent 40%),
+    radial-gradient(circle at 88% 15%, rgba(245, 158, 11, 0.12), transparent 40%),
+    linear-gradient(180deg, #ffffff 0%, #f8fafc 100%);
+  border-color: #e2e8f0;
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.07);
+}
+
+.light-theme .rk-coverflow-heading {
+  color: #0f172a;
+}
+
+.light-theme .rk-coverflow-all {
+  color: #b45309;
+}
+
+.light-theme .rk-coverflow-all:hover {
+  color: #92400e;
+}
+
+.light-theme .rk-hc-card {
+  border-color: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 18px 36px rgba(15, 23, 42, 0.18), 0 4px 12px rgba(15, 23, 42, 0.08);
+}
+
+.light-theme .rk-hc-card[data-offset="0"] {
+  border-color: #10b981;
+  box-shadow: 0 24px 50px rgba(15, 23, 42, 0.24), 0 6px 16px rgba(15, 23, 42, 0.12);
+}
+
+.light-theme .rk-hc-arrow {
+  background: rgba(255, 255, 255, 0.94);
+  border-color: rgba(15, 23, 42, 0.12);
+  color: #0f172a;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.14);
+}
+
+.light-theme .rk-hc-arrow:hover {
+  background: #f59e0b;
+  color: #0f172a;
+  border-color: #f59e0b;
+}
+
+.light-theme .rk-hc-dot {
+  background: #cbd5e1;
+}
+
+.light-theme .rk-hc-dot.is-active {
+  background: #0f172a;
+}
+
+.light-theme .rk-hc-toast {
+  background: #0f172a;
+  color: #ffffff;
+}

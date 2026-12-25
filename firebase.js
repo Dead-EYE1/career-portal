@@ -1,5 +1,5 @@
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-import { getFirestore, collection, getDocs, doc, getDoc, query, orderBy, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+import { getFirestore, collection, getDocs, doc, getDoc, query, orderBy, where, addDoc, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 
 const firebaseConfig = {
   apiKey: "AIzaSyAh1dbSY0lLbYAZSzfPPpTlru3OmeZ3p_E",
@@ -69,19 +69,98 @@ export async function fetchJobById(id) {
   }
 }
 
-export async function fetchResultAdmitData() {
+function normalizeResultAdmitDoc(raw, idFallback = '') {
+  if (!raw) return null;
+  let tables = raw.tables;
+  if (typeof tables === 'string') {
+    try { tables = JSON.parse(tables); } catch (e) { tables = []; }
+  }
+  const normalizedTables = Array.isArray(tables)
+    ? tables.map(tbl => ({
+        ...tbl,
+        headers: Array.isArray(tbl.headers) ? tbl.headers : [],
+        rows: Array.isArray(tbl.rows)
+          ? tbl.rows.map(row => (Array.isArray(row) ? row : (row && Array.isArray(row.cells) ? row.cells : [])))
+          : []
+      }))
+    : [];
+
+  return {
+    ...raw,
+    id: String(raw.id || idFallback || ''),
+    tables: normalizedTables
+  };
+}
+
+async function fetchStaticResultAdmitFallback() {
   const res = await fetch('/data/result-admit.json');
   if (!res.ok) throw new Error('Failed to load result-admit data');
   const json = await res.json();
-  return json.items || [];
+  return (json.items || []).map(item => normalizeResultAdmitDoc(item, item.id)).filter(Boolean);
+}
+
+export async function fetchResultAdmitData() {
+  try {
+    const colRef = collection(db, 'result_admit');
+    const querySnapshot = await getDocs(colRef);
+
+    const items = [];
+    querySnapshot.forEach(document => {
+      const normalized = normalizeResultAdmitDoc({ id: document.id, ...document.data() }, document.id);
+      if (normalized) items.push(normalized);
+    });
+
+    if (items.length > 0) {
+      items.sort((a, b) => {
+        const tA = new Date(a.date || 0).getTime() || 0;
+        const tB = new Date(b.date || 0).getTime() || 0;
+        return tB - tA;
+      });
+      return items;
+    }
+  } catch (error) {
+    console.warn("⚠️ Falling back to static result-admit.json:", error);
+  }
+
+  return fetchStaticResultAdmitFallback();
 }
 
 export async function fetchResultAdmitById(id) {
+  const cleanId = String(id || '').replace(/^res-/, '');
+  if (!cleanId) return { item: null, related: [] };
+
   try {
-    const cleanId = String(id || '').replace(/^res-/, '');
-    const items = await fetchResultAdmitData();
+    const docRef = doc(db, 'result_admit', cleanId);
+    const docSnap = await getDoc(docRef);
+
+    if (docSnap.exists()) {
+      const item = normalizeResultAdmitDoc({ id: docSnap.id, ...docSnap.data() }, docSnap.id);
+      let related = [];
+
+      if (item && item.exam_series) {
+        const relQuery = query(
+          collection(db, 'result_admit'),
+          where('exam_series', '==', item.exam_series)
+        );
+        const relSnap = await getDocs(relQuery);
+        relSnap.forEach(relDoc => {
+          if (String(relDoc.id) !== cleanId) {
+            const normalizedRel = normalizeResultAdmitDoc({ id: relDoc.id, ...relDoc.data() }, relDoc.id);
+            if (normalizedRel) related.push(normalizedRel);
+          }
+        });
+      }
+
+      return { item, related };
+    }
+  } catch (error) {
+    console.warn("⚠️ Falling back to static result-admit.json for detail lookup:", error);
+  }
+
+  try {
+    const items = await fetchStaticResultAdmitFallback();
     const item = items.find(entry => String(entry.id) === cleanId) || null;
-    if (!item) return { item: null, allItems: items };
+    if (!item) return { item: null, related: [], allItems: items };
 
     const related = item.exam_series
       ? items.filter(entry => entry.exam_series === item.exam_series && String(entry.id) !== cleanId)

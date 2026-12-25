@@ -57,7 +57,7 @@ function normaliseDate(items) {
   }));
 }
 
-import { fetchJobs, addSubscriber, addContactMessage } from './firebase.js?v=97';
+import { fetchJobs, fetchResultAdmitData, addSubscriber, addContactMessage } from './firebase.js?v=98';
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged, signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 
@@ -103,10 +103,26 @@ async function fetchSectionData(url) {
     }
   }
 
-  // 2. Fetch original JSON logic (used for result-admit.json)
-  if (url.startsWith('/data/result-admit.json')) {
-    try { localStorage.removeItem('nj_cache_/data/result-admit.json'); } catch(e) {}
+  // 2. Fetch from Firestore for Result & Admit Card items (with JSON fallback inside firebase.js)
+  if (url === 'result_admit' || url.startsWith('/data/result-admit.json')) {
+    try {
+      localStorage.removeItem('nj_cache_/data/result-admit.json');
+      localStorage.removeItem('nj_cache_/data/result-admit.json?v=96');
+      localStorage.removeItem('nj_cache_/data/result-admit.json?v=97');
+    } catch(e) {}
+    try {
+      const items = await fetchResultAdmitData();
+      try {
+        localStorage.setItem('nj_cache_' + url, JSON.stringify({ ts: Date.now(), items }));
+      } catch(e) { /* localStorage full or unavailable */ }
+      return items;
+    } catch (error) {
+      console.error("❌ Error fetching Result & Admit items:", error);
+      return [];
+    }
   }
+
+  // 3. Generic JSON fetch fallback
   try {
     const res = await fetch(url);
     if (!res.ok) throw new Error("Network response was not ok");
@@ -648,14 +664,259 @@ function initNewsletter() {
   });
 }
 
-// ---- NAV ACTIVE STATE ----
-function initNavLinks() {
-  // Fix local development links if running without Vercel rewrites (e.g. Live Server on localhost / 127.0.0.1)
+// ---- LOCAL MOCKTEST LINK REWRITE & NAV ACTIVE STATE ----
+function rewriteLocalMocktestLinks() {
   if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' || window.location.protocol === 'file:') {
-    document.querySelectorAll('a[href="/rankkendra"], a[href="/mocktest"], a[href="/mocktest.html"]').forEach(a => {
-      a.href = '/mock-test/mocktest.html';
+    document.querySelectorAll('a[href^="/rankkendra"], a[href="/mocktest"], a[href="/mocktest.html"]').forEach(a => {
+      const rawHref = a.getAttribute('href') || '';
+      const qIndex = rawHref.indexOf('?');
+      const hIndex = rawHref.indexOf('#');
+      let suffix = '';
+      if (qIndex !== -1) suffix = rawHref.slice(qIndex);
+      else if (hIndex !== -1) suffix = rawHref.slice(hIndex);
+      a.href = '/mock-test/mocktest.html' + suffix;
     });
   }
+}
+
+function initRankKendraCoverflow() {
+  rewriteLocalMocktestLinks();
+
+  const root = document.querySelector('#rk-coverflow-section .rk-coverflow-section');
+  if (!root || root.dataset.rkInit === '1') return;
+  root.dataset.rkInit = '1';
+
+  const cards = Array.from(root.querySelectorAll('.rk-hc-card'));
+  const dots = Array.from(root.querySelectorAll('.rk-hc-dot'));
+  const prevBtn = root.querySelector('.rk-hc-prev');
+  const nextBtn = root.querySelector('.rk-hc-next');
+  const stage = root.querySelector('.rk-coverflow-stage');
+  const total = cards.length;
+  if (!total) return;
+
+  // Start on SSC CGL (data-offset="0" in HTML) or middle card
+  let active = cards.findIndex(c => c.getAttribute('data-offset') === '0');
+  if (active < 0) active = total === 2 ? 0 : Math.floor(total / 2);
+
+  const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const autoplay = root.dataset.autoplay === '1' && total > 1 && !reducedMotion;
+  const speedMs = Math.max(2, Math.min(15, parseInt(root.dataset.speed || '4', 10) || 4)) * 1000;
+  let timer = null;
+  let paused = false;
+
+  function getOffset(index, current) {
+    if (total === 1) return 0;
+    let diff = index - current;
+    if (total >= 3) {
+      const half = Math.floor(total / 2);
+      if (diff > half) diff -= total;
+      if (diff < -half) diff += total;
+    }
+    return diff;
+  }
+
+  function render() {
+    cards.forEach((card, i) => {
+      const offset = getOffset(i, active);
+      const isActive = offset === 0;
+      if (offset < -3 || offset > 3) {
+        card.setAttribute('data-offset', 'hidden');
+        card.setAttribute('aria-hidden', 'true');
+      } else {
+        card.setAttribute('data-offset', String(offset));
+        card.setAttribute('aria-hidden', isActive ? 'false' : 'true');
+      }
+      card.querySelectorAll('a, button').forEach(el => {
+        if (isActive) el.removeAttribute('tabindex');
+        else el.setAttribute('tabindex', '-1');
+      });
+    });
+
+    dots.forEach((dot, i) => {
+      const isActive = i === active;
+      dot.classList.toggle('is-active', isActive);
+      dot.setAttribute('aria-current', isActive ? 'true' : 'false');
+    });
+  }
+
+  function goTo(index) {
+    active = ((index % total) + total) % total;
+    render();
+  }
+
+  function stopTimer() {
+    if (timer) {
+      window.clearInterval(timer);
+      timer = null;
+    }
+  }
+
+  function startTimer() {
+    if (!autoplay || paused || document.hidden) return;
+    stopTimer();
+    timer = window.setInterval(() => goTo(active + 1), speedMs);
+  }
+
+  function restartTimer() {
+    stopTimer();
+    startTimer();
+  }
+
+  cards.forEach((card, i) => {
+    card.addEventListener('click', (e) => {
+      if (i !== active) {
+        e.preventDefault();
+        goTo(i);
+        restartTimer();
+      }
+    });
+  });
+
+  if (prevBtn) {
+    prevBtn.addEventListener('click', () => {
+      goTo(active - 1);
+      restartTimer();
+    });
+  }
+
+  if (nextBtn) {
+    nextBtn.addEventListener('click', () => {
+      goTo(active + 1);
+      restartTimer();
+    });
+  }
+
+  dots.forEach((dot, i) => {
+    dot.addEventListener('click', () => {
+      goTo(i);
+      restartTimer();
+    });
+  });
+
+  root.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowLeft') {
+      e.preventDefault();
+      goTo(active - 1);
+      restartTimer();
+    } else if (e.key === 'ArrowRight') {
+      e.preventDefault();
+      goTo(active + 1);
+      restartTimer();
+    }
+  });
+
+  if (stage && total > 1) {
+    let startX = 0;
+    let startY = 0;
+    let tracking = false;
+    let didSwipe = false;
+
+    stage.addEventListener('pointerdown', (e) => {
+      if (e.button !== 0 && e.pointerType === 'mouse') return;
+      if (e.target.closest('button')) return;
+      tracking = true;
+      didSwipe = false;
+      startX = e.clientX;
+      startY = e.clientY;
+    });
+    stage.addEventListener('pointerup', (e) => {
+      if (!tracking) return;
+      tracking = false;
+      const dx = e.clientX - startX;
+      const dy = e.clientY - startY;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy)) {
+        didSwipe = true;
+        goTo(dx < 0 ? active + 1 : active - 1);
+        restartTimer();
+        window.setTimeout(() => { didSwipe = false; }, 120);
+      }
+    });
+    stage.addEventListener('pointercancel', () => {
+      tracking = false;
+    });
+    stage.addEventListener('click', (e) => {
+      if (didSwipe) {
+        e.preventDefault();
+        e.stopPropagation();
+        didSwipe = false;
+      }
+    }, true);
+  }
+
+  root.addEventListener('mouseenter', () => {
+    paused = true;
+    stopTimer();
+  });
+  root.addEventListener('mouseleave', () => {
+    paused = false;
+    startTimer();
+  });
+  root.addEventListener('focusin', () => {
+    paused = true;
+    stopTimer();
+  });
+  root.addEventListener('focusout', (e) => {
+    if (!root.contains(e.relatedTarget)) {
+      paused = false;
+      startTimer();
+    }
+  });
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) stopTimer();
+    else startTimer();
+  });
+
+  const toast = root.querySelector('.rk-hc-toast');
+  let toastTimer = null;
+  function showToast(msg) {
+    if (!toast) return;
+    toast.textContent = msg;
+    toast.classList.add('is-visible');
+    if (toastTimer) window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => toast.classList.remove('is-visible'), 2000);
+  }
+
+  root.querySelectorAll('.rk-hc-share').forEach((btn) => {
+    btn.addEventListener('click', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const card = btn.closest('.rk-hc-card');
+      const cardIndex = cards.indexOf(card);
+      if (cardIndex !== active && total > 1) {
+        goTo(cardIndex);
+        restartTimer();
+        return;
+      }
+      const shareUrl = btn.dataset.url || window.location.href;
+      const shareTitle = btn.dataset.title || document.title;
+      if (navigator.share) {
+        navigator.share({ title: shareTitle, url: shareUrl }).catch(() => {});
+      } else if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(shareUrl)
+          .then(() => showToast('Link copied!'))
+          .catch(() => showToast('Copy failed'));
+      } else {
+        const tmp = document.createElement('input');
+        tmp.value = shareUrl;
+        document.body.appendChild(tmp);
+        tmp.select();
+        try {
+          document.execCommand('copy');
+          showToast('Link copied!');
+        } catch (err) {
+          showToast('Copy failed');
+        }
+        document.body.removeChild(tmp);
+      }
+    });
+  });
+
+  render();
+  startTimer();
+}
+
+function initNavLinks() {
+  rewriteLocalMocktestLinks();
 
   const links = document.querySelectorAll(".nav-link");
   links.forEach(link => {
@@ -1053,10 +1314,13 @@ async function initApp() {
   }
 
   // Try cache-first render for instant display
-  const RESULT_DATA_URL = '/data/result-admit.json?v=97';
-  try { localStorage.removeItem('nj_cache_/data/result-admit.json?v=96'); } catch(e) {}
+  const RESULT_DATA_KEY = 'result_admit';
+  try {
+    localStorage.removeItem('nj_cache_/data/result-admit.json?v=96');
+    localStorage.removeItem('nj_cache_/data/result-admit.json?v=97');
+  } catch(e) {}
   const cachedJobs = getCachedData('/data/jobs.json', CACHE_TTL);
-  const cachedResultAdmit = getCachedData(RESULT_DATA_URL, CACHE_TTL);
+  const cachedResultAdmit = getCachedData(RESULT_DATA_KEY, CACHE_TTL);
   let jobsDataForSchema;
 
   if (cachedJobs && cachedResultAdmit) {
@@ -1066,7 +1330,7 @@ async function initApp() {
     // Refresh in background (non-blocking)
     Promise.all([
       fetchSectionData('/data/jobs.json'),
-      fetchSectionData(RESULT_DATA_URL)
+      fetchSectionData(RESULT_DATA_KEY)
     ]).then(([freshJobs, freshResultAdmit]) => {
       const freshAdmitList = freshResultAdmit && freshResultAdmit.length > 0 ? freshResultAdmit : [];
       if (freshJobs.length > 0 || freshAdmitList.length > 0) {
@@ -1084,7 +1348,7 @@ async function initApp() {
     // No cache — fetch and wait
     const [rawJobs, rawResultAdmit] = await Promise.all([
       fetchSectionData('/data/jobs.json'),
-      fetchSectionData(RESULT_DATA_URL)
+      fetchSectionData(RESULT_DATA_KEY)
     ]);
     jobsDataForSchema = processAndRender(rawJobs, rawResultAdmit);
   }
@@ -1720,3 +1984,10 @@ window.filterCutoffScope = function (scope, btn) {
     }
   });
 };
+
+// Initialize 3D RankKendra coverflow immediately (without waiting on jobs.json)
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initRankKendraCoverflow);
+} else {
+  initRankKendraCoverflow();
+}

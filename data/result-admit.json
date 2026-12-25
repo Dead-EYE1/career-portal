@@ -267,7 +267,7 @@
       "organization": "State Level Police Recruitment Board (SLPRB), Assam",
       "year": "2026",
       "is_previous_year": false,
-      "exam_series": "assam-police",
+      "exam_series": "assam-police-asi-ub",
       "date": "2026-12-16",
       "exam_name": "Assam Police ASI (Unarmed Branch) Departmental Exam 2026",
       "apply_link": "https://slprbassam.in/",
@@ -304,6 +304,7 @@
       "date": "2026-11-20",
       "exam_name": "ADRE Class III & IV Exam",
       "apply_link": "https://slrcg3.sebaonline.org/",
+      "previous_year_notes": "Compare 2026 updates against the ADRE 2.0 (2024–2025) Grade III & Grade IV final results (~12,673 posts) and written cut-offs below.",
       "links": [
         { "label": "Check ADRE Grade III & IV Portal", "url": "https://slrcg3.sebaonline.org/" },
         { "label": "SEBA Official Portal", "url": "https://sebaonline.org/" }
@@ -328,6 +329,7 @@
       "date": "2026-11-15",
       "exam_name": "SSC Combined Graduate Level 2026",
       "apply_link": "https://ssc.gov.in/",
+      "previous_year_notes": "Compare SSC CGL 2026 Tier-I against SSC CGL 2025 Final Result (15,118 shortlisted) and SSC CGL 2024 (18,174 vacancies) cut-off benchmarks below.",
       "links": [
         { "label": "Download SSC CGL Tier-I Merit List & Cut-Off", "url": "https://ssc.gov.in/" }
       ],
@@ -350,6 +352,7 @@
       "date": "2026-11-05",
       "exam_name": "APSC Combined Competitive Examination",
       "apply_link": "https://apsc.nic.in/",
+      "previous_year_notes": "Benchmark your Prelims target against APSC CCE 2024 (288 posts) and APSC CCE 2023 (235 posts, official Prelims GS cut-offs) below.",
       "links": [
         { "label": "Download APSC CCE Prelims Result PDF", "url": "https://apsc.nic.in/" }
       ],
@@ -368,10 +371,11 @@
       "organization": "SLPRB Assam",
       "year": "2026",
       "is_previous_year": false,
-      "exam_series": "assam-police",
+      "exam_series": "assam-police-constable",
       "date": "2026-11-18",
       "exam_name": "Assam Police SLPRB Recruitment",
       "apply_link": "https://slprbassam.in/",
+      "previous_year_notes": "Review the previous 2025 Assam Police Constable (AB/UB) Final Result (5,563+ posts) archive linked below for selection and merit reference.",
       "links": [
         { "label": "Download PST/PET Admit Card (SLPRB)", "url": "https://slprbassam.in/" }
       ],
@@ -394,6 +398,7 @@
       "date": "2026-10-28",
       "exam_name": "IBPS CRP PO/MT & Clerical",
       "apply_link": "https://www.ibps.in/",
+      "previous_year_notes": "Compare target scores with the IBPS Clerk XIV (Assam state-wise) & IBPS PO XIV 2024–25 final allotment cut-offs linked below.",
       "links": [
         { "label": "Download IBPS Mains Call Letter", "url": "https://www.ibps.in/" }
       ],
@@ -402,6 +407,597 @@
         "Log in using your Registration No. and Password / Date of Birth to print the Main Exam call letter."
       ],
       "details": "<p>Institute of Banking Personnel Selection (IBPS) issued online Main Examination call letters on ibps.in.</p>"
+    },
+    {
+      "id": "adre-2-final-result-2025",
+      "title": "ADRE 2.0 Grade 3 & Grade 4 Final Result 2025 — Cut-Off Marks & 12,673 Vacancies Summary",
+      "type": "Result",
+      "tag": "Result",
+      "category": "Assam State",
+      "organization": "SLRC Assam / SEBA",
+      "year": "2025",
+      "is_previous_year": true,
+      "exam_series": "adre",
+      "date": "2025-10-15",
+      "exam_name": "Assam Direct Recruitment Examination (ADRE 2.0) Class III & IV",
+      "apply_link": "https://slrcg3.sebaonline.org/",
+      "featured": true,
+      "summary_stats": {
+        "vacancies": "~12,673 Total Posts (~7,650 Grade III | ~5,023 Grade IV)",
+        "next_stage": "Final Merit Lists Declared (Grade III: Oct 10, 2025 | Grade IV: Oct 15, 2025)"
+      },
+      "dates": {
+        "result_declared": "2025-10-15",
+        "exam_date": "Grade III: Sept 15, 22, 29, 2024 | Grade IV: Oct 20 & 27, 2024",
+        "scorecard_window": "Written Results & Cut-Offs released March 7, 2025 on SEBA / SLRC portals"
+      },
+      "tables": [
+        {
+          "heading": "ADRE Grade 3 Written Test Cut-Off Marks — HSSLC (12th Level, Out of 150)",
+          "headers": ["Category", "HSSLC (General Stream)", "HSSLC (Science Stream)"],
+          "rows": [
+            ["UR (Unreserved)", "119.50", "126.25"],
+            ["OBC / MOBC", "113.50", "123.75"],
+            ["SC", "110.00", "118.75"],
+            ["ST(P)", "107.25", "117.50"],
+            ["ST(H)", "94.25", "103.25"]
+          ]
+        },
+        {
+          "heading": "ADRE Grade 3 Written Test Cut-Off Marks — Bachelor's Degree Level (Out of 175)",
+          "headers": ["Category", "Bachelor's (Plain)", "Bachelor's + Computer", "Bachelor's + Stenography & Comp."],
+          "rows": [
+            ["UR (Unreserved)", "137.75", "117.00", "112.50"],
+            ["OBC / MOBC", "130.50", "109.50", "105.25"],
+            ["SC", "127.25", "104.00", "100.50"],
+            ["ST(P)", "124.25", "101.00", "103.50"],
+            ["ST(H)", "112.50", "88.50", "83.00"]
+          ]
+        }
+      ],
+      "cutoff_note": "ADRE 2.0 cut-offs vary by post-code, educational tier, Paper-I/II (Grade IV HSLC vs Class VIII), and Reserved for Women (RFW) horizontal quotas. Check post-wise merit PDFs on slrcg3.sebaonline.org and slrcg4.sebaonline.org.",
+      "links": [
+        { "label": "ADRE Grade III Portal (SLRC / SEBA)", "url": "https://slrcg3.sebaonline.org/" },
+        { "label": "ADRE Grade IV Portal (SLRC / SEBA)", "url": "https://slrcg4.sebaonline.org/" },
+        { "label": "Assam State Portal (assam.gov.in)", "url": "https://www.assam.gov.in/" }
+      ],
+      "steps": [
+        "Visit slrcg3.sebaonline.org (Grade III) or slrcg4.sebaonline.org (Grade IV).",
+        "Log in with your Application Number and Password / Date of Birth.",
+        "Check your written score, category cut-off threshold, and final post-allocation merit status."
+      ],
+      "details": "<p>The State Level Recruitment Commission (SLRC), Assam declared the <strong>ADRE 2.0 Final Results</strong> in <strong>October 2025</strong> (Grade III on October 10, 2025 and Grade IV on October 15, 2025) after releasing written exam scores and category-wise cut-offs on March 7, 2025 across roughly 12,673 state government posts.</p>"
+    },
+    {
+      "id": "assam-police-constable-final-result-2025",
+      "title": "Assam Police Constable (AB/UB) Final Result 2025 — 5,563+ Posts Merit List & Cut-Off Guide",
+      "type": "Result",
+      "tag": "Result",
+      "category": "Assam Police",
+      "organization": "State Level Police Recruitment Board (SLPRB), Assam",
+      "year": "2025",
+      "is_previous_year": true,
+      "exam_series": "assam-police-constable",
+      "date": "2025-10-10",
+      "exam_name": "Assam Police Constable (AB/UB) & Associated Posts Recruitment",
+      "apply_link": "https://slprbassam.in/",
+      "featured": true,
+      "summary_stats": {
+        "vacancies": "5,563+ Constable (AB/UB) & Associated Posts",
+        "next_stage": "Final Merit Lists & District-Wise Cut-Off PDFs Released (Oct 10–11, 2025)"
+      },
+      "dates": {
+        "result_declared": "2025-10-10",
+        "exam_date": "PST/PET, Common Written Test (CWT-2025) & Trade/Viva Stages Completed",
+        "scorecard_window": "Check Candidate Login on slprbassam.in"
+      },
+      "tables": [
+        {
+          "heading": "Assam Police Constable Selection & Evaluation Structure",
+          "headers": ["Post Cadre", "Selection Components", "Cut-Off Publication Format"],
+          "rows": [
+            ["Constable (UB) — Unarmed Branch", "PST/PET + Common Written Test (CWT) + NCC/Extra-Curricular", "District-wise, Gender-wise & Category-wise PDF"],
+            ["Constable (AB) — Armed Branch", "PST/PET Performance Marks + CWT + Special Skills/NCC", "District-wise, Gender-wise & Category-wise PDF"]
+          ]
+        }
+      ],
+      "cutoff_note": "SLPRB publishes separate district-wise cut-off PDFs for every Assam district across Male and Female rosters (UR, OBC/MOBC, SC, ST(P), ST(H), Tea Tribes & Adivasi). Download your district's exact cut-off sheet from slprbassam.in.",
+      "links": [
+        { "label": "SLPRB Assam Final Result & Cut-Off Portal", "url": "https://slprbassam.in/" }
+      ],
+      "steps": [
+        "Visit the official SLPRB Assam portal at slprbassam.in.",
+        "Open the 'Results' section and select Constable (AB/UB) Final Result 2025.",
+        "Log in using your Application Number, Name, and Date of Birth, or open the District-Wise Cut-Off PDF."
+      ],
+      "details": "<p>SLPRB Assam declared the <strong>Assam Police Constable (AB/UB) Final Result</strong> on <strong>October 10–11, 2025</strong> covering 5,563+ vacancies across Assam districts after completing PST/PET, Common Written Test (CWT), and document verification.</p>"
+    },
+    {
+      "id": "assam-police-si-final-result-2025",
+      "title": "Assam Police Sub-Inspector (SI UB/AB) Final Result 2025 & CWT Cut-Off Marks",
+      "type": "Result",
+      "tag": "Result",
+      "category": "Assam Police",
+      "organization": "State Level Police Recruitment Board (SLPRB), Assam",
+      "year": "2025",
+      "is_previous_year": true,
+      "exam_series": "assam-police-si",
+      "date": "2025-10-10",
+      "exam_name": "Assam Police Sub-Inspector (UB), SI (AB Commando) & SI (Communication APRO)",
+      "apply_link": "https://slprbassam.in/",
+      "featured": false,
+      "summary_stats": {
+        "vacancies": "203 Posts (144 SI UB | 51 SI AB Commando | 7 APRO | 1 Civil Defence)",
+        "next_stage": "Final Selection Declared October 10, 2025"
+      },
+      "dates": {
+        "result_declared": "2025-10-10",
+        "exam_date": "January 5, 2025 (Written Exam CWT) | CWT Cut-Offs: March 6, 2025",
+        "scorecard_window": "Individual Scorecards via Candidate Login on slprbassam.in"
+      },
+      "tables": [
+        {
+          "heading": "Assam Police SI (UB) CWT-2025 Written Cut-Off Marks (Out of 100 — 5x Shortlist)",
+          "headers": ["Category", "Male Cut-Off (Out of 100)", "Female Cut-Off (Out of 100)"],
+          "rows": [
+            ["UR (Unreserved)", "65.50", "55.00"],
+            ["OBC / MOBC", "62.00", "51.00"],
+            ["SC", "60.50", "48.00"],
+            ["ST(P)", "58.50", "49.00"],
+            ["ST(H)", "42.50", "37.50"],
+            ["OBC (Tea Tribes & Adivasi)", "55.50", "46.00"]
+          ]
+        }
+      ],
+      "cutoff_note": "Table above shows the official CWT-2025 written shortlisting cut-offs (out of 100) released March 6, 2025 for PST/PET (5x vacancies). Final merit combined Written Test (100) + PET (40) + Viva-Voce (5) + NCC (5) = 150 marks.",
+      "links": [
+        { "label": "Check Assam Police SI Result on SLPRB", "url": "https://slprbassam.in/" }
+      ],
+      "steps": [
+        "Go to slprbassam.in and navigate to the Results / Latest Notices section.",
+        "Log in with your Application Number, Full Name, and Date of Birth to view your final SI scorecard."
+      ],
+      "details": "<p>The State Level Police Recruitment Board (SLPRB), Assam declared the <strong>Sub-Inspector (UB/AB/APRO) Final Result</strong> on <strong>October 10, 2025</strong> for 203 vacancies (including 144 SI UB and 51 SI AB Commando posts).</p>"
+    },
+    {
+      "id": "apsc-cce-final-result-2024",
+      "title": "APSC CCE 2024 Final Result — 288 Recommended Candidates & Prelims Cut-Off Trends",
+      "type": "Result",
+      "tag": "Result",
+      "category": "Assam",
+      "organization": "Assam Public Service Commission (APSC)",
+      "year": "2024",
+      "is_previous_year": true,
+      "exam_series": "apsc-cce",
+      "date": "2026-02-16",
+      "exam_name": "APSC Combined Competitive Examination (CCE) 2024",
+      "apply_link": "https://apsc.nic.in/",
+      "featured": false,
+      "summary_stats": {
+        "vacancies": "288 Posts (ACS, APS & Allied Services)",
+        "selected": "288 Recommended Candidates (Final Result)",
+        "next_stage": "Final Merit List Declared February 16, 2026"
+      },
+      "dates": {
+        "result_declared": "2026-02-16",
+        "exam_date": "APSC CCE 2024 Cycle (Prelims, Mains & Interview Completed)"
+      },
+      "tables": [
+        {
+          "heading": "APSC CCE 2024 Prelims Reference Cut-Off Range (GS Paper-I)",
+          "headers": ["Category", "Observed / Estimated Prelims Range"],
+          "rows": [
+            ["UR / Open Category", "70 – 75 Marks"],
+            ["OBC / MOBC", "53 – 57 Marks"],
+            ["SC", "49 – 54 Marks"],
+            ["ST(P)", "48 – 53 Marks"],
+            ["ST(H)", "41 – 45 Marks"]
+          ]
+        }
+      ],
+      "cutoff_note": "Exact official category-wise Mains and Interview cut-off PDFs for APSC CCE 2024 are archived under Notifications / Results on apsc.nic.in.",
+      "links": [
+        { "label": "APSC Official Results & Cut-Off Archive", "url": "https://apsc.nic.in/" }
+      ],
+      "steps": [
+        "Visit apsc.nic.in and open Latest Updates / Results.",
+        "Open the Final Result of Combined Competitive Examination (CCE) 2024 PDF and search your Roll Number with Ctrl + F."
+      ],
+      "details": "<p>The Assam Public Service Commission (APSC) declared the <strong>APSC CCE 2024 Final Result</strong> on <strong>February 16, 2026</strong>, recommending 288 candidates across Assam Civil Service (ACS), Assam Police Service (APS), and allied state cadres.</p>"
+    },
+    {
+      "id": "apsc-cce-final-result-2023",
+      "title": "APSC CCE 2023 Final Result & Official Prelims GS Cut-Off Marks (235 Posts)",
+      "type": "Result",
+      "tag": "Result",
+      "category": "Assam",
+      "organization": "Assam Public Service Commission (APSC)",
+      "year": "2023",
+      "is_previous_year": true,
+      "exam_series": "apsc-cce",
+      "date": "2024-12-05",
+      "exam_name": "APSC Combined Competitive Examination (CCE) 2023",
+      "apply_link": "https://apsc.nic.in/",
+      "featured": false,
+      "summary_stats": {
+        "vacancies": "235 Total Posts (45 ACS Jr. Grade, 35 APS & Allied Services)",
+        "selected": "235 Candidates Recommended",
+        "next_stage": "Final Result Declared December 5, 2024"
+      },
+      "dates": {
+        "result_declared": "2024-12-05",
+        "exam_date": "Prelims: March 26, 2023 | Interviews: November 13–29, 2024"
+      },
+      "tables": [
+        {
+          "heading": "APSC CCE 2023 Official Prelims GS Paper-I Cut-Off Marks",
+          "headers": ["Category", "Male Cut-Off", "Female Cut-Off"],
+          "rows": [
+            ["UR / Open Category", "74.5", "71.0"],
+            ["OBC / MOBC", "54.5", "54.5"],
+            ["SC", "50.5", "50.5"],
+            ["ST(P)", "49.5", "49.5"],
+            ["ST(H)", "38.5", "38.5"]
+          ]
+        }
+      ],
+      "cutoff_note": "Values above reflect the official APSC CCE 2023 Prelims GS Paper-I qualifying marks. Check apsc.nic.in for full Mains & Final Interview scorecards.",
+      "links": [
+        { "label": "APSC CCE Results & Cut-Offs (apsc.nic.in)", "url": "https://apsc.nic.in/" }
+      ],
+      "steps": [
+        "Go to apsc.nic.in → Results / Latest Updates.",
+        "Open the APSC CCE 2023 Final Merit List & Prelims Cut-Off PDFs."
+      ],
+      "details": "<p>APSC declared the <strong>CCE 2023 Final Result</strong> on <strong>December 5, 2024</strong>, recommending 235 candidates (including 45 ACS Jr. Grade and 35 APS officers) following interviews held from November 13 to November 29, 2024.</p>"
+    },
+    {
+      "id": "ssc-cgl-final-result-2025",
+      "title": "SSC CGL 2025 Final Result & Tier-I Cut-Off Marks — 15,118 Shortlisted",
+      "type": "Result",
+      "tag": "Result",
+      "category": "SSC",
+      "organization": "Staff Selection Commission (SSC)",
+      "year": "2025",
+      "is_previous_year": true,
+      "exam_series": "ssc-cgl",
+      "date": "2026-05-14",
+      "exam_name": "SSC Combined Graduate Level (CGL) Examination 2025",
+      "apply_link": "https://ssc.gov.in/",
+      "featured": true,
+      "summary_stats": {
+        "vacancies": "~14,582–15,130 Group B & C Posts",
+        "selected": "15,118 Candidates Shortlisted in Final Merit List",
+        "next_stage": "Final Marks Uploaded June 17, 2026"
+      },
+      "dates": {
+        "result_declared": "2026-05-14",
+        "exam_date": "Tier-I: Aug–Oct 2025 (Result Dec 18, 2025) | Tier-II: Jan 18–19, 2026",
+        "scorecard_window": "Tier-II Final Marks & Keys released June 17, 2026 on ssc.gov.in"
+      },
+      "tables": [
+        {
+          "heading": "SSC CGL 2025 Tier-I Normalized Cut-Off Marks (Out of 200)",
+          "headers": ["Category", "List-3 (All Other Graduate Posts)", "List-1 (JSO)", "List-2 (Stat. Investigator Gr-II)"],
+          "rows": [
+            ["UR (Unreserved)", "136.40215", "153.46108", "152.47231"],
+            ["OBC", "130.36617", "153.46108", "150.51402"],
+            ["EWS", "127.41630", "151.58638", "152.14666"],
+            ["SC", "115.02843", "137.29518", "137.16184"],
+            ["ST", "106.38576", "136.40211", "130.16987"]
+          ]
+        }
+      ],
+      "cutoff_note": "Tier-I marks out of 200 were used for Tier-II shortlisting across List-1 (JSO), List-2 (Statistical Investigator Gr-II), and List-3 (All Other Posts). Final post-wise allocation cut-offs are inside the May 14, 2026 Final Result Write-Up PDF on ssc.gov.in.",
+      "links": [
+        { "label": "SSC CGL 2025 Final Result & Write-Up (ssc.gov.in)", "url": "https://ssc.gov.in/" }
+      ],
+      "steps": [
+        "Visit ssc.gov.in and navigate to Result → CGL.",
+        "Open the May 14, 2026 Final Result merit lists and Write-Up PDF to view post-wise cut-offs."
+      ],
+      "details": "<p>The Staff Selection Commission declared the <strong>SSC CGL 2025 Final Result</strong> on <strong>May 14, 2026</strong>, recommending 15,118 candidates for Group B and Group C posts across Central Government ministries and departments.</p>"
+    },
+    {
+      "id": "ssc-cgl-final-result-2024",
+      "title": "SSC CGL 2024 Final Result & Tier-I Cut-Off Marks — 18,174 Vacancies",
+      "type": "Result",
+      "tag": "Result",
+      "category": "SSC",
+      "organization": "Staff Selection Commission (SSC)",
+      "year": "2024",
+      "is_previous_year": true,
+      "exam_series": "ssc-cgl",
+      "date": "2025-03-13",
+      "exam_name": "SSC Combined Graduate Level (CGL) Examination 2024",
+      "apply_link": "https://ssc.gov.in/",
+      "featured": false,
+      "summary_stats": {
+        "vacancies": "18,174 Revised Group B & C Vacancies",
+        "next_stage": "Final Merit List & Post-Wise Cut-Offs Declared March 13, 2025"
+      },
+      "dates": {
+        "result_declared": "2025-03-13",
+        "exam_date": "Tier-I: Sept 9–26, 2024 (Result Dec 5, 2024) | Tier-II: Jan 18–31, 2025"
+      },
+      "tables": [
+        {
+          "heading": "SSC CGL 2024 Tier-I Cut-Off Marks — List-3 (All Other Posts, Out of 200)",
+          "headers": ["Category", "Tier-I Cut-Off (Normalized)", "Candidates Qualified (List-3)"],
+          "rows": [
+            ["UR (Unreserved)", "152.97275", "23,746"],
+            ["OBC", "146.23291", "50,191"],
+            ["EWS", "141.81963", "23,746"],
+            ["SC", "126.42554", "31,131"],
+            ["ST", "111.85930", "16,019"]
+          ]
+        }
+      ],
+      "cutoff_note": "Post-wise and category-wise final Tier-II cut-offs across 18,174 revised vacancies were published in the March 13, 2025 Final Result Write-Up on ssc.gov.in.",
+      "links": [
+        { "label": "SSC CGL 2024 Final Result Archives (ssc.gov.in)", "url": "https://ssc.gov.in/" }
+      ],
+      "steps": [
+        "Open ssc.gov.in → Result → CGL archives.",
+        "Download the March 13, 2025 Final Result Write-Up PDF for exact post-code Tier-II cut-offs."
+      ],
+      "details": "<p>SSC declared the <strong>SSC CGL 2024 Final Result</strong> on <strong>March 13, 2025</strong> against 18,174 revised Group B and Group C vacancies following Tier-II conducted in January 2025.</p>"
+    },
+    {
+      "id": "ssc-chsl-final-result-2024",
+      "title": "SSC CHSL 2024 Final Result & Tier-I Cut-Off Marks — 3,712 Vacancies",
+      "type": "Result",
+      "tag": "Result",
+      "category": "SSC",
+      "organization": "Staff Selection Commission (SSC)",
+      "year": "2024",
+      "is_previous_year": true,
+      "exam_series": "ssc-chsl",
+      "date": "2025-02-18",
+      "exam_name": "SSC Combined Higher Secondary (10+2) Level Examination 2024",
+      "apply_link": "https://ssc.gov.in/",
+      "featured": false,
+      "summary_stats": {
+        "vacancies": "~3,712 Vacancies (LDC, JSA, PA/SA, DEO)",
+        "selected": "3,421 Candidates Provisionally Recommended",
+        "next_stage": "Final Result Declared February 18, 2025"
+      },
+      "dates": {
+        "result_declared": "2025-02-18",
+        "exam_date": "Tier-I: July 1–11, 2024 (Result Sept 6, 2024) | Tier-II: Nov 18, 2024",
+        "scorecard_window": "Final Marks & Scorecards uploaded March 2025 on ssc.gov.in"
+      },
+      "tables": [
+        {
+          "heading": "SSC CHSL 2024 Tier-I Cut-Off Marks — LDC / JSA (Out of 200)",
+          "headers": ["Category", "Cut-Off Marks", "Candidates Qualified"],
+          "rows": [
+            ["UR (Unreserved)", "157.36168", "6,362"],
+            ["OBC", "156.61665", "10,887"],
+            ["EWS", "150.51731", "6,656"],
+            ["SC", "139.68408", "7,003"],
+            ["ST", "129.44568", "2,950"]
+          ]
+        },
+        {
+          "heading": "SSC CHSL 2024 Tier-I Cut-Off Marks — DEO / DEO Grade 'A'",
+          "headers": ["Category", "Cut-Off Marks", "Candidates Qualified"],
+          "rows": [
+            ["UR (Unreserved)", "176.27042", "408"],
+            ["OBC", "176.27042", "486"],
+            ["EWS", "176.27042", "192"],
+            ["SC", "166.67647", "276"],
+            ["ST", "165.07894", "65"]
+          ]
+        }
+      ],
+      "cutoff_note": "Final selection is determined strictly by Tier-II (Section I + Section II out of 360) plus qualifying Computer Knowledge Test (out of 45: UR 13.5, OBC/EWS 11.25, SC/ST 9) and Typing/DEST.",
+      "links": [
+        { "label": "SSC CHSL Result Portal (ssc.gov.in)", "url": "https://ssc.gov.in/" }
+      ],
+      "steps": [
+        "Visit ssc.gov.in and navigate to Result → CHSL.",
+        "Download the February 18, 2025 Final Result Write-Up and post-wise cut-off PDF."
+      ],
+      "details": "<p>SSC declared the <strong>SSC CHSL 2024 Final Result</strong> on <strong>February 18, 2025</strong>, provisionally selecting 3,421 candidates across ~3,712 LDC, JSA, and DEO posts.</p>"
+    },
+    {
+      "id": "ssc-mts-final-result-2024",
+      "title": "SSC MTS & Havaldar 2024 Final Result & Assam State Cut-Off Marks (11,518 Vacancies)",
+      "type": "Result",
+      "tag": "Result",
+      "category": "SSC",
+      "organization": "Staff Selection Commission (SSC)",
+      "year": "2024",
+      "is_previous_year": true,
+      "exam_series": "ssc-mts",
+      "date": "2025-03-12",
+      "exam_name": "SSC Multi Tasking (Non-Technical) Staff & Havaldar (CBIC & CBN) 2024",
+      "apply_link": "https://ssc.gov.in/",
+      "featured": false,
+      "summary_stats": {
+        "vacancies": "11,518 Total Posts (8,079 MTS | 3,439 Havaldar)",
+        "selected": "11,518 Candidates Shortlisted for Appointment",
+        "next_stage": "Final Result Declared March 12, 2025"
+      },
+      "dates": {
+        "result_declared": "2025-03-12",
+        "exam_date": "CBE: Sept–Nov 2024 | Havaldar PET/PST: Feb 2025",
+        "scorecard_window": "Final Answer Key: March 26, 2025 | Scorecards: March 28, 2025"
+      },
+      "tables": [
+        {
+          "heading": "Assam Final Cut-Off Marks — MTS 2024 (18–25 Age Group, Out of 150)",
+          "headers": ["Category", "Assam Final Cut-Off (Session-II)", "Total Assam Vacancies"],
+          "rows": [
+            ["UR (Unreserved)", "126.43", "119 (All Categories Combined)"],
+            ["OBC", "124.81", "—"],
+            ["EWS", "122.49", "—"],
+            ["SC", "123.77", "—"],
+            ["ST", "117.29", "—"]
+          ]
+        }
+      ],
+      "cutoff_note": "Final MTS ranking is based solely on normalized Session-II scores (General Awareness & English out of 150) after qualifying Session-I (UR 30%, OBC/EWS 25%, Others 20%).",
+      "links": [
+        { "label": "SSC MTS Result & State Cut-Off PDF (ssc.gov.in)", "url": "https://ssc.gov.in/" }
+      ],
+      "steps": [
+        "Open ssc.gov.in → Result → Others / MTS.",
+        "Open the March 12, 2025 Final Result Write-Up to compare state-wise cut-offs across all 18–25 and 18–27 age groups."
+      ],
+      "details": "<p>The Staff Selection Commission declared the <strong>SSC MTS &amp; Havaldar 2024 Final Result</strong> on <strong>March 12, 2025</strong>, recommending 11,518 candidates across 8,079 MTS and 3,439 Havaldar vacancies nationwide, including 119 posts in Assam (18–25 age group).</p>"
+    },
+    {
+      "id": "rrb-ntpc-guwahati-cbt1-result-2025",
+      "title": "RRB NTPC Graduate (CEN 05/2024) CBT-1 Result & RRB Guwahati Cut-Off Marks",
+      "type": "Result",
+      "tag": "Result",
+      "category": "Railways",
+      "organization": "Railway Recruitment Board (RRB Guwahati)",
+      "year": "2024-25",
+      "is_previous_year": true,
+      "exam_series": "rrb-ntpc",
+      "date": "2025-09-19",
+      "exam_name": "RRB NTPC Graduate Level (CEN 05/2024) & Historical CEN 01/2019 Archive",
+      "apply_link": "https://www.rrbguwahati.gov.in/",
+      "featured": false,
+      "summary_stats": {
+        "next_stage": "CBT-1 Graduate Level Result & Guwahati Zone Cut-Offs Declared Sept 19, 2025"
+      },
+      "dates": {
+        "result_declared": "2025-09-19",
+        "exam_date": "CEN 05/2024 Graduate CBT-1 Completed"
+      },
+      "tables": [
+        {
+          "heading": "RRB Guwahati NTPC Graduate (CEN 05/2024) CBT-1 Cut-Off (Category 1 Reference)",
+          "headers": ["Category", "CBT-1 Normalized Cut-Off (Approx.)"],
+          "rows": [
+            ["UR (Unreserved)", "~83.13"],
+            ["OBC", "~81.36"],
+            ["EWS", "~80.25"],
+            ["SC", "~74.39"],
+            ["ST", "~70.30"]
+          ]
+        },
+        {
+          "heading": "RRB Guwahati Previous Cycle Benchmark (CEN 01/2019 CBT-1 vs CBT-2)",
+          "headers": ["Category", "CBT-1 (Out of 100)", "CBT-2 Range Across Levels (Out of 120)"],
+          "rows": [
+            ["UR (Unreserved)", "~66.44", "59.91 – 79.29+"],
+            ["OBC", "~57.11", "48.31 – 74.00+"],
+            ["SC", "~52.53", "40.02 – 67.00+"],
+            ["ST", "~52.91", "48.31 – 69.00+"]
+          ]
+        }
+      ],
+      "cutoff_note": "RRB Guwahati cut-offs vary by individual post category (Level 2, 3, 5, 6) and CEN cycle. Check exact post-code PDFs on rrbguwahati.gov.in.",
+      "links": [
+        { "label": "RRB Guwahati Official Portal (Results)", "url": "https://www.rrbguwahati.gov.in/" }
+      ],
+      "steps": [
+        "Visit rrbguwahati.gov.in and check Latest Notices / Results.",
+        "Open the CEN 05/2024 or CEN 06/2024 CBT-1 Result & Cut-Off PDF and search your Roll Number."
+      ],
+      "details": "<p>Railway Recruitment Board (RRB) Guwahati released the <strong>CEN 05/2024 Graduate Level NTPC CBT-1 Result</strong> and zone-wise cut-offs on <strong>September 19, 2025</strong>, alongside historical CEN 01/2019 Guwahati benchmarks for aspiring Railway candidates in Assam &amp; Northeast India.</p>"
+    },
+    {
+      "id": "ibps-clerk-po-final-result-2025",
+      "title": "IBPS Clerk XIV & IBPS PO XIV Final Result (2024–25) — Assam & National Cut-Offs",
+      "type": "Result",
+      "tag": "Result",
+      "category": "Banking",
+      "organization": "Institute of Banking Personnel Selection (IBPS)",
+      "year": "2024-25",
+      "is_previous_year": true,
+      "exam_series": "ibps",
+      "date": "2025-04-01",
+      "exam_name": "IBPS CRP Clerks XIV & CRP PO/MT XIV (2024–25 Cycle)",
+      "apply_link": "https://www.ibps.in/",
+      "featured": false,
+      "summary_stats": {
+        "next_stage": "Provisional Allotment & Final Cut-Offs Released April 1, 2025"
+      },
+      "dates": {
+        "result_declared": "2025-04-01",
+        "exam_date": "2024–25 Prelims, Mains & PO Interview Cycle Completed"
+      },
+      "tables": [
+        {
+          "heading": "IBPS Clerk XIV (2024–25) Final Allotment Cut-Off — Assam (Out of 100)",
+          "headers": ["Category", "Assam Final Cut-Off (Out of 100)"],
+          "rows": [
+            ["UR (Unreserved)", "37.13 (Highest Allotted: 61.50)"],
+            ["OBC (NCL)", "33.25"],
+            ["EWS", "24.63"],
+            ["SC", "32.75"],
+            ["ST", "27.63"]
+          ]
+        },
+        {
+          "heading": "IBPS PO XIV (2024–25) Pan-India Final Allotment Cut-Off (Out of 100)",
+          "headers": ["Category", "Final Cut-Off (Mains + Interview)"],
+          "rows": [
+            ["UR (Unreserved)", "42.69 (Highest: 58.47)"],
+            ["OBC (NCL)", "40.18 (Highest: 49.42)"],
+            ["EWS", "39.93 (Highest: 48.53)"],
+            ["SC", "35.91 (Highest: 48.64)"],
+            ["ST", "33.69 (Highest: 44.64)"]
+          ]
+        }
+      ],
+      "cutoff_note": "IBPS Clerk final scores are normalized out of 100 from Mains alone (state-wise); IBPS PO final cut-offs combine Mains + Interview out of 100 on an all-India basis.",
+      "links": [
+        { "label": "IBPS Official Provisional Allotment Portal", "url": "https://www.ibps.in/" }
+      ],
+      "steps": [
+        "Visit ibps.in and select CRP Clerks or CRP PO/MT.",
+        "Open the Combined Result & Provisional Allotment link and log in with Registration No. and Password / DOB."
+      ],
+      "details": "<p>IBPS declared the <strong>CRP Clerk XIV &amp; PO XIV Final Results</strong> on <strong>April 1, 2025</strong>, publishing Assam state-wise Clerk provisional allotment scores and pan-India PO final cut-offs.</p>"
+    },
+    {
+      "id": "assam-tet-gt-pgt-result-2025",
+      "title": "Assam TET cum Recruitment Test (GT & PGT) Final Result 2025 & Qualifying Cut-Offs",
+      "type": "Result",
+      "tag": "Result",
+      "category": "Assam State",
+      "organization": "Directorate of Secondary Education / ASSEB, Assam",
+      "year": "2025",
+      "is_previous_year": true,
+      "exam_series": "assam-tet",
+      "date": "2025-10-17",
+      "exam_name": "Assam TET cum Recruitment Test (GT & PGT) & LP/UP TET Benchmark",
+      "apply_link": "https://madhyamik.assam.gov.in/",
+      "featured": false,
+      "summary_stats": {
+        "next_stage": "Final GT & PGT Merit List Released October 17, 2025"
+      },
+      "dates": {
+        "result_declared": "2025-10-17",
+        "exam_date": "January 19, 2025 (GT Results: June 23, 2025)"
+      },
+      "tables": [
+        {
+          "heading": "Assam TET Official Qualifying Marks Structure (LP / UP / Secondary Reference)",
+          "headers": ["Category", "Total Qualifying Score (Out of 150)", "Language-I Minimum (Out of 30)"],
+          "rows": [
+            ["UR / General", "60% (90 Marks)", "60% (18 Marks)"],
+            ["SC / ST(P) / ST(H) / OBC / MOBC / PWD", "55% (83 Marks)", "50% (15 Marks)"]
+          ]
+        }
+      ],
+      "cutoff_note": "Candidates must qualify both total aggregate marks and the Language-I minimum threshold simultaneously. District/subject-wise merit lists for GT & PGT are published on madhyamik.assam.gov.in.",
+      "links": [
+        { "label": "Directorate of Secondary Education (madhyamik.assam.gov.in)", "url": "https://madhyamik.assam.gov.in/" },
+        { "label": "SSA Assam Portal (ssa.assam.gov.in)", "url": "https://ssa.assam.gov.in/" }
+      ],
+      "steps": [
+        "Visit madhyamik.assam.gov.in (for GT/PGT) or ssa.assam.gov.in (for LP/UP TET).",
+        "Log in using your Application Number and Password / Date of Birth to download your scorecard or final merit list."
+      ],
+      "details": "<p>The Directorate of Secondary Education, Assam released the <strong>Assam TET cum Recruitment Test (GT &amp; PGT) Final Merit List</strong> on <strong>October 17, 2025</strong> following the exam conducted on January 19, 2025 and initial GT score releases on June 23, 2025.</p>"
     }
   ]
 }
