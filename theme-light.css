@@ -456,3 +456,89 @@
   background: #0f172a;
   color: #ffffff;
 }
+
+/* =============================================
+   JOB & RESULT DETAIL OVERRIDES (LIGHT THEME)
+   ============================================= */
+.light-theme .job-back-pill {
+  background: #ffffff;
+  border-color: var(--border);
+  color: var(--text-primary);
+  box-shadow: var(--shadow-sm);
+}
+
+.light-theme .job-back-pill:hover {
+  color: var(--primary);
+  border-color: var(--primary);
+}
+
+.light-theme .job-crumb-tag {
+  background: #e0f2fe;
+  border-color: #bae6fd;
+  color: #0369a1;
+}
+
+.light-theme .job-detail-page-header {
+  background:
+    radial-gradient(circle at 92% 10%, rgba(16, 185, 129, 0.08), transparent 45%),
+    radial-gradient(circle at 8% 90%, rgba(2, 132, 199, 0.08), transparent 45%),
+    #ffffff;
+}
+
+.light-theme .job-meta-chip {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+  color: #475569;
+}
+
+.light-theme .job-meta-chip.is-tag {
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+  color: #047857;
+}
+
+.light-theme .job-quick-fact-card.is-accent {
+  background: linear-gradient(135deg, #fffbeb, #ffffff 75%);
+  border-color: #fcd34d;
+}
+
+.light-theme .job-quick-fact-card.is-accent .job-qf-value {
+  color: #b45309;
+}
+
+.light-theme .job-qa-icon.wa {
+  background: #dcfce7;
+  border-color: #86efac;
+  color: #15803d;
+}
+
+.light-theme .job-qa-icon.wa:hover {
+  background: #16a34a;
+  color: #ffffff;
+}
+
+.light-theme .job-qa-icon.cp:hover {
+  color: var(--primary);
+}
+
+.light-theme .job-sec-badge {
+  background: #e0f2fe;
+  border-color: #bae6fd;
+  color: #0369a1;
+}
+
+.light-theme .expired-banner {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #b91c1c;
+}
+
+.light-theme .expired-banner a {
+  color: #991b1b;
+}
+
+@media (max-width: 640px) {
+  .light-theme .job-details-table tr {
+    background: #f8fafc;
+  }
+}

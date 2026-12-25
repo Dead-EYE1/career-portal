@@ -126,8 +126,8 @@
   <noscript>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
   </noscript>
-  <link rel="stylesheet" href="/job.css?v=98">
-  <link rel="stylesheet" href="/theme-light.css?v=98">
+  <link rel="stylesheet" href="/job.css?v=99">
+  <link rel="stylesheet" href="/theme-light.css?v=99">
   <script>
     (function () {
       const savedTheme = localStorage.getItem('theme');
@@ -606,12 +606,6 @@
     <section class="content-area" id="content-area">
 
       <div id="home-view">
-      <section class="seo-hero-intro" aria-label="NJ Hub Portal Overview">
-        <h1 class="seo-hero-title">NJ Hub — Assam &amp; Central Govt Jobs, Results &amp; Free Mock Tests</h1>
-        <p class="seo-hero-desc">
-          Welcome to <strong>NJ Hub (New Job Updates — www.newjobupdates.in)</strong>. Get daily verified recruitment notifications for Central Government, Banking, Railways, SSC, UPSC, and Assam State exams (APSC, ADRE, Assam Police), plus admit cards, results, and free <strong>RankKendra</strong> online CBT mock exams.
-        </p>
-      </section>
 
       <div class="join-banner mobile-top-join" id="mobile-top-join-banner">
         <a href="https://whatsapp.com/channel/0029VbCL2TO9Bb60qlR7KA0r" target="_blank" rel="noopener noreferrer"
@@ -772,6 +766,13 @@
             <p>Bookmark <strong>www.newjobupdates.in</strong>, join the official NJ Hub WhatsApp Channel, or subscribe with your email in the footer for daily job notifications.</p>
           </article>
         </div>
+      </section>
+
+      <section class="seo-hero-intro" aria-label="NJ Hub Portal Overview">
+        <h1 class="seo-hero-title">NJ Hub — Assam &amp; Central Govt Jobs, Results &amp; Free Mock Tests</h1>
+        <p class="seo-hero-desc">
+          Welcome to <strong>NJ Hub (New Job Updates — www.newjobupdates.in)</strong>. Get daily verified recruitment notifications for Central Government, Banking, Railways, SSC, UPSC, and Assam State exams (APSC, ADRE, Assam Police), plus admit cards, results, and free <strong>RankKendra</strong> online CBT mock exams.
+        </p>
       </section>
       </div>
 
@@ -982,6 +983,67 @@
       const fmtDate = (val) => (typeof window.isoToDisplay === 'function' ? window.isoToDisplay(val) : val) || val;
       const getDetailHref = (targetUid) => (typeof window.getJobHref === 'function' ? window.getJobHref(targetUid) : (isLocal ? `/?id=${targetUid}` : `/post/${targetUid}`));
 
+      function buildDetailHeaderHtml({ backHref, backLabel, categoryLabel, badgeClass, badgeText, title, metaItems }) {
+        return `
+          <nav class="job-detail-breadcrumb" aria-label="Breadcrumb">
+            <a href="${backHref}" class="job-back-pill">← ${backLabel}</a>
+            ${categoryLabel ? `<span class="job-crumb-tag">${categoryLabel}</span>` : ''}
+          </nav>
+          <div class="job-detail-page-header">
+            <div class="job-detail-header-top">
+              <span class="post-badge ${badgeClass} job-detail-header-badge">${badgeText}</span>
+            </div>
+            <h1 class="post-title job-detail-title">${title}</h1>
+            <div class="post-meta job-detail-meta">
+              ${metaItems.filter(Boolean).join('')}
+            </div>
+          </div>
+        `;
+      }
+
+      function buildQuickOverviewHtml({ facts, primaryUrl, primaryLabel, jumpToLinks, shareUid }) {
+        const cleanFacts = (facts || []).filter(f => f && f.value);
+        const factsHtml = cleanFacts.length > 0 ? `
+          <div class="job-quick-facts">
+            ${cleanFacts.map(f => `
+              <div class="job-quick-fact-card ${f.accent ? 'is-accent' : ''}">
+                <span class="job-qf-label">${f.label}</span>
+                <span class="job-qf-value">${f.value}</span>
+              </div>
+            `).join('')}
+          </div>
+        ` : '';
+
+        const primaryBtn = jumpToLinks
+          ? `<a href="#detail-important-links" class="job-qa-primary"><span>${primaryLabel}</span> <span aria-hidden="true">↓</span></a>`
+          : (primaryUrl
+              ? `<a href="${primaryUrl}" class="job-qa-primary" target="_blank" rel="noopener noreferrer"><span>${primaryLabel}</span> <span aria-hidden="true">→</span></a>`
+              : `<a href="#detail-important-links" class="job-qa-primary is-secondary"><span>View Important Links</span> <span aria-hidden="true">↓</span></a>`);
+
+        return `
+          <div class="job-quick-overview">
+            ${factsHtml}
+            <div class="job-quick-actions">
+              ${primaryBtn}
+              <div class="job-qa-share-group">
+                <button type="button" class="job-qa-icon wa" onclick="shareOnWhatsApp('${shareUid}')" title="Share on WhatsApp" aria-label="Share on WhatsApp">
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.888-.788-1.487-1.761-1.663-2.06-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51a12.8 12.8 0 0 0-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>
+                  <span>Share</span>
+                </button>
+                <button type="button" class="job-qa-icon cp" onclick="copyJobLink('${shareUid}', this)" title="Copy Link" aria-label="Copy link">
+                  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+                  <span>Copy</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        `;
+      }
+
+      function buildSectionTitle(letter, label) {
+        return `<h3 class="job-section-title"><span class="job-sec-badge">${letter}</span><span>${label}</span></h3>`;
+      }
+
       function applyDetailSeo(canonicalUid, canonicalUrl, pageTitle, pageDesc, ldGraph) {
         document.title = pageTitle;
         if (robotsMeta) robotsMeta.setAttribute('content', 'index, follow, max-image-preview:large');
@@ -1094,7 +1156,7 @@
           const hasGenderScopedTables = (item.tables || []).some(t => t.scope === 'male' || t.scope === 'female');
           const tablesHtml = (item.tables && item.tables.length > 0) ? `
             <div class="job-section" id="cutoff-section">
-              <h3 class="job-section-title">C. Qualifying Stats &amp; Cut-Off Marks</h3>
+              ${buildSectionTitle('C', 'Qualifying Stats &amp; Cut-Off Marks')}
               ${(hasSearchableTables || hasGenderScopedTables) ? `
                 <div class="cutoff-controls">
                   ${hasGenderScopedTables ? `
@@ -1134,7 +1196,7 @@
             });
           const relatedHtml = (sortedRelated.length > 0 || item.previous_year_notes) ? `
             <div class="job-section">
-              <h3 class="job-section-title">${item.tables && item.tables.length > 0 ? 'D' : 'C'}. Previous Year &amp; Related Cycle Results</h3>
+              ${buildSectionTitle(item.tables && item.tables.length > 0 ? 'D' : 'C', 'Previous Year &amp; Related Cycle Results')}
               ${item.previous_year_notes ? `<p class="job-other-details" style="margin-top: 0; margin-bottom: 14px;">${item.previous_year_notes}</p>` : ''}
               ${sortedRelated.length > 0 ? `
                 <div class="prev-year-compare-grid">
@@ -1181,36 +1243,56 @@
           ` : '';
 
           const safeResultDetails = window.wrapTablesInResponsiveDiv(item.details || '');
+          const resultReleaseDate = fmtDate(dates.result_declared || item.date) || 'Latest Update';
+          const resultStatusCount = stats.selected || stats.shortlisted_next || stats.qualified || stats.vacancies || '';
+          const resultStatusLabel = stats.selected ? 'Selected' : (stats.shortlisted_next ? 'Shortlisted' : (stats.qualified ? 'Qualified' : 'Vacancies'));
 
           const resultPageHtml = `
-            <div class="job-detail-page-header">
-              <span class="post-badge ${badgeClass} job-detail-header-badge">${badgeText}</span>
-              <h1 class="post-title job-detail-title">${item.title}</h1>
-              <div class="post-meta job-detail-meta">
-                <span>📅 ${fmtDate(item.date) || 'Latest Update'}</span>
-                ${item.exam_name ? `<span>📝 ${item.exam_name}</span>` : ''}
-                <span class="post-meta-tag">🏷️ ${item.category || 'Update'}</span>
-              </div>
-            </div>
+            ${buildDetailHeaderHtml({
+              backHref: '/#result-admit-section',
+              backLabel: 'Result &amp; Admit Cards',
+              categoryLabel: item.category || (isResult ? 'Result' : 'Admit Card'),
+              badgeClass,
+              badgeText,
+              title: item.title,
+              metaItems: [
+                `<span class="job-meta-chip">📅 ${resultReleaseDate}</span>`,
+                item.exam_name ? `<span class="job-meta-chip">📝 ${item.exam_name}</span>` : '',
+                `<span class="job-meta-chip is-tag">🏷️ ${item.category || 'Update'}</span>`
+              ]
+            })}
 
             ${isPrev ? `<div class="prev-year-archive-banner">🗂️ <strong>Previous Year Archive (${item.year || 'Past Cycle'}):</strong> Use these official stats and Assam cut-offs as a benchmark to compare against the latest 2026 recruitment cycle.</div>` : ''}
 
+            ${buildQuickOverviewHtml({
+              facts: [
+                { label: isResult ? 'Result Date' : 'Release Date', value: resultReleaseDate, accent: true },
+                resultStatusCount ? { label: resultStatusLabel, value: resultStatusCount } : null,
+                item.organization ? { label: 'Authority', value: item.organization } : null,
+                (stats.next_stage || dates.next_stage_date) ? { label: 'Next Stage', value: stats.next_stage || dates.next_stage_date } : null
+              ],
+              primaryUrl: actionLinks[0]?.url || '',
+              primaryLabel: actionLinks.length > 1 ? `View ${actionLinks.length} Official Links` : (actionLinks[0]?.label || (isResult ? 'Open Result Portal' : 'Download Admit Card')),
+              jumpToLinks: actionLinks.length > 1 || !actionLinks[0]?.url,
+              shareUid: canonicalUid
+            })}
+
             <div class="structured-job-content">
               <div class="job-section">
-                <h3 class="job-section-title">A. ${isResult ? 'Result Highlights &amp; Summary' : 'Admit Card Highlights'}</h3>
+                ${buildSectionTitle('A', isResult ? 'Result Highlights &amp; Summary' : 'Admit Card Highlights')}
                 <table class="job-details-table">${summaryRows}</table>
               </div>
 
               <div class="job-section">
-                <h3 class="job-section-title">B. Important Dates</h3>
+                ${buildSectionTitle('B', 'Important Dates')}
                 <table class="job-details-table">${dateRows}</table>
               </div>
 
               ${tablesHtml}
               ${relatedHtml}
 
-              <div class="job-section action-section">
-                <h3 class="job-section-title">${linksLetter}. Official Merit Lists &amp; Direct Links</h3>
+              <div class="job-section action-section" id="detail-important-links">
+                ${buildSectionTitle(linksLetter, 'Official Merit Lists &amp; Direct Links')}
                 <div class="job-links-grid result-links-grid">
                   ${linksHtml || '<a href="#" class="apply-btn disabled" onclick="event.preventDefault();">Link Not Available</a>'}
                 </div>
@@ -1229,7 +1311,7 @@
 
               ${(stepsHtml || safeResultDetails) ? `
               <div class="job-section">
-                <h3 class="job-section-title">${stepsLetter}. How to Check &amp; Overview</h3>
+                ${buildSectionTitle(stepsLetter, 'How to Check &amp; Overview')}
                 ${stepsHtml}
                 ${safeResultDetails ? `<div class="extended-details-content">${safeResultDetails}</div>` : ''}
               </div>
@@ -1424,7 +1506,7 @@
 
           return `
             <div class="job-section">
-              <h3 class="job-section-title">F. Exam Details</h3>
+              ${buildSectionTitle('F', 'Exam Details')}
               ${markingHtml}
               ${patternHtml}
               ${syllabusHtml}
@@ -1436,22 +1518,39 @@
         const shareUid = job.uid || canonicalUid;
 
         const html = `
-          <div class="job-detail-page-header">
-            <span class="post-badge ${badgeClass} job-detail-header-badge">${badgeText}</span>
-            <h1 class="post-title job-detail-title">${job.title}</h1>
-            <div class="post-meta job-detail-meta">
-              <span>📅 ${job.apply_date || postDateVal || 'TBA'}</span>
-              ${job.posts ? `<span>👤 ${job.posts}</span>` : ""}
-              <span class="post-meta-tag">🏷️ ${job.tag || 'Update'}</span>
-            </div>
-          </div>
+          ${buildDetailHeaderHtml({
+            backHref: '/',
+            backLabel: 'All Govt Jobs',
+            categoryLabel: job.tag || job.section || 'Job Notification',
+            badgeClass,
+            badgeText,
+            title: job.title,
+            metaItems: [
+              `<span class="job-meta-chip">📅 ${job.apply_date || postDateVal || 'TBA'}</span>`,
+              job.posts ? `<span class="job-meta-chip">👤 ${job.posts}</span>` : '',
+              `<span class="job-meta-chip is-tag">🏷️ ${job.tag || 'Update'}</span>`
+            ]
+          })}
 
           ${isPastDeadline ? `<div class="expired-banner">⚠️ This application window closed on <strong>${lastDateVal || 'the deadline'}</strong>. <a href="/">Click here to view latest live jobs</a>.</div>` : ''}
+
+          ${buildQuickOverviewHtml({
+            facts: [
+              lastDateVal ? { label: isPastDeadline ? 'Closed On' : 'Last Date', value: lastDateVal, accent: true } : null,
+              job.posts ? { label: 'Total Posts', value: job.posts } : null,
+              job.salary ? { label: 'Pay / Salary', value: job.salary } : (job.education ? { label: 'Qualification', value: job.education } : null),
+              job.location ? { label: 'Location', value: job.location } : (orgName ? { label: 'Organization', value: orgName } : null)
+            ],
+            primaryUrl: applyLinkVal,
+            primaryLabel: isPastDeadline ? 'View Official Notice' : 'Apply Online Direct Link',
+            jumpToLinks: !applyLinkVal,
+            shareUid
+          })}
 
           <div class="structured-job-content">
 
             <div class="job-section">
-              <h3 class="job-section-title">A. Key Highlights & Overview</h3>
+              ${buildSectionTitle('A', 'Key Highlights &amp; Overview')}
               <table class="job-details-table">
                 ${orgName ? `<tr><th>Organization</th><td>${orgName}</td></tr>` : ''}
                 <tr><th>Post Names / Designation</th><td>${job.title}</td></tr>
@@ -1463,7 +1562,7 @@
 
             ${(job.education || job.age_limit || job.domicile || job.other_details) ? `
             <div class="job-section">
-              <h3 class="job-section-title">B. Eligibility Criteria</h3>
+              ${buildSectionTitle('B', 'Eligibility Criteria')}
               ${(job.education || job.age_limit || job.domicile) ? `
               <table class="job-details-table">
                 ${job.education ? `<tr><th>Educational Qualification</th><td>${job.education}</td></tr>` : ''}
@@ -1476,7 +1575,7 @@
             ` : ''}
 
             <div class="job-section">
-              <h3 class="job-section-title">C. Important Dates</h3>
+              ${buildSectionTitle('C', 'Important Dates')}
               <table class="job-details-table">
                 ${postDateVal ? `<tr><th>Notification Date</th><td>${postDateVal}</td></tr>` : ''}
                 ${job.apply_date ? `<tr><th>Online Application Start</th><td>${job.apply_date}</td></tr>` : ''}
@@ -1488,7 +1587,7 @@
 
             ${(job.application_fee || job.fee_details || job.payment_mode) ? `
             <div class="job-section">
-              <h3 class="job-section-title">D. Application Fee & Payment</h3>
+              ${buildSectionTitle('D', 'Application Fee &amp; Payment')}
               ${(job.fee_details || job.payment_mode || job.application_fee) ? `
               <table class="job-details-table">
                 ${(job.fee_details || job.application_fee) ? `<tr><th>Fee Breakdown</th><td>${job.fee_details || job.application_fee}</td></tr>` : ''}
@@ -1500,7 +1599,7 @@
 
             ${(job.selection_process || safeMainDetails) ? `
             <div class="job-section">
-              <h3 class="job-section-title">E. Selection Process</h3>
+              ${buildSectionTitle('E', 'Selection Process')}
               ${job.selection_process ? `
               <table class="job-details-table">
                 <tr><th>Phases Involved</th><td>${job.selection_process}</td></tr>
@@ -1512,8 +1611,8 @@
 
             ${buildExamDetailsSection(job.exam_details)}
 
-            <div class="job-section action-section">
-              <h3 class="job-section-title">${job.exam_details ? 'G' : 'F'}. Important Links</h3>
+            <div class="job-section action-section" id="detail-important-links">
+              ${buildSectionTitle(job.exam_details ? 'G' : 'F', 'Important Links')}
               <div class="job-links-grid">
                   ${applyLinkVal ? `<a href="${applyLinkVal}" class="apply-btn" target="_blank" rel="noopener noreferrer">Apply Online Direct Link</a>` : '<a href="#" class="apply-btn disabled" onclick="event.preventDefault();">Link Not Available</a>'}
               </div>

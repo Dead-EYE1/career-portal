@@ -78,10 +78,44 @@
   border-color: var(--accent);
 }
 
+.light-theme .hub-card {
+  background: #ffffff;
+  border-color: #e2e8f0;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+.light-theme .hub-card:hover {
+  background: #f8fafc;
+}
+.light-theme .hub-card[data-cat="ssc"] { --hub-pill-color: #b45309; }
+.light-theme .hub-card[data-cat="state"] { --hub-pill-color: #047857; }
+.light-theme .hub-card[data-cat="banking"] { --hub-pill-color: #6d28d9; }
+.light-theme .hub-card[data-cat="railways"] { --hub-pill-color: #0369a1; }
+.light-theme .hub-card[data-cat="upsc"] { --hub-pill-color: #be123c; }
+.light-theme .hub-card[data-cat="teaching"] { --hub-pill-color: #0f766e; }
+.light-theme .hub-card[data-cat="defence"] { --hub-pill-color: #4338ca; }
+.light-theme .hub-card[data-cat="other"] { --hub-pill-color: #475569; }
 .light-theme .hub-pill {
-  background: rgba(16, 185, 129, 0.1);
-  border-color: rgba(16, 185, 129, 0.24);
-  color: var(--accent);
+  background: var(--hub-tint);
+  border-color: var(--hub-border);
+  color: var(--hub-pill-color);
+}
+@media (max-width: 519px) {
+  .light-theme .category-group-panel .category-card {
+    background: #ffffff;
+    border-color: #e2e8f0;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+  }
+}
+@media (max-width: 480px) {
+  .light-theme .sub-card {
+    background: #ffffff;
+    border-color: #e2e8f0;
+    box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+  }
+  .light-theme .sub-card .sub-icon {
+    background: rgba(5, 150, 105, 0.08);
+    border-color: rgba(5, 150, 105, 0.2);
+  }
 }
 
 .light-theme .result-palette-panel {

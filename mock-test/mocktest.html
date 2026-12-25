@@ -91,8 +91,8 @@
   <noscript>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
   </noscript>
-  <link rel="stylesheet" href="/mock-test/mocktest.css?v=95" />
-  <link rel="stylesheet" href="/mock-test/theme-light.css?v=95" />
+  <link rel="stylesheet" href="/mock-test/mocktest.css?v=96" />
+  <link rel="stylesheet" href="/mock-test/theme-light.css?v=96" />
   <script>
     (function () {
       const savedTheme = localStorage.getItem('mocktest_theme');
@@ -358,58 +358,74 @@
 
       <!-- 8 Clean Top-Level Categories -->
       <div class="category-hub-grid" id="category-hub-grid">
-        <button type="button" class="category-card hub-card" onclick="openCategoryGroup('ssc')">
-          <span class="hub-pill">5 Exams</span>
-          <span class="icon">🏛️</span>
+        <button type="button" class="category-card hub-card" data-cat="ssc" onclick="openCategoryGroup('ssc')">
+          <div class="hub-card-top">
+            <span class="icon">🏛️</span>
+            <span class="hub-pill">5 Exams</span>
+          </div>
           <span class="name">SSC Exams</span>
           <span class="desc">CGL, CHSL, MTS, GD</span>
         </button>
 
-        <button type="button" class="category-card hub-card" onclick="openCategoryGroup('state')">
-          <span class="hub-pill">2 Exams</span>
-          <span class="icon">🏔️</span>
+        <button type="button" class="category-card hub-card" data-cat="state" onclick="openCategoryGroup('state')">
+          <div class="hub-card-top">
+            <span class="icon">🏔️</span>
+            <span class="hub-pill">2 Exams</span>
+          </div>
           <span class="name">State Exams</span>
           <span class="desc">ADRE &amp; Assam Police</span>
         </button>
 
-        <button type="button" class="category-card hub-card" onclick="selectCategory('banking', this)">
-          <span class="hub-pill">10 Exams</span>
-          <span class="icon">🏦</span>
+        <button type="button" class="category-card hub-card" data-cat="banking" onclick="selectCategory('banking', this)">
+          <div class="hub-card-top">
+            <span class="icon">🏦</span>
+            <span class="hub-pill">10 Exams</span>
+          </div>
           <span class="name">Banking Exams</span>
           <span class="desc">IBPS, RRB, SBI, RBI</span>
         </button>
 
-        <button type="button" class="category-card hub-card" onclick="selectCategory('railways', this)">
-          <span class="hub-pill">6 Exams</span>
-          <span class="icon">🚃</span>
-          <span class="name">Railway Exam</span>
+        <button type="button" class="category-card hub-card" data-cat="railways" onclick="selectCategory('railways', this)">
+          <div class="hub-card-top">
+            <span class="icon">🚃</span>
+            <span class="hub-pill">6 Exams</span>
+          </div>
+          <span class="name">Railway Exams</span>
           <span class="desc">NTPC, Group D, ALP</span>
         </button>
 
-        <button type="button" class="category-card hub-card" onclick="openCategoryGroup('upsc_psc')">
-          <span class="hub-pill">8 Exams</span>
-          <span class="icon">⚖️</span>
+        <button type="button" class="category-card hub-card" data-cat="upsc" onclick="openCategoryGroup('upsc_psc')">
+          <div class="hub-card-top">
+            <span class="icon">⚖️</span>
+            <span class="hub-pill">8 Exams</span>
+          </div>
           <span class="name">UPSC &amp; State PSC</span>
           <span class="desc">CSE, CDS, NDA, APSC</span>
         </button>
 
-        <button type="button" class="category-card hub-card" onclick="selectCategory('assam_tet', this)">
-          <span class="hub-pill">4 Exams</span>
-          <span class="icon">🎓</span>
+        <button type="button" class="category-card hub-card" data-cat="teaching" onclick="selectCategory('assam_tet', this)">
+          <div class="hub-card-top">
+            <span class="icon">🎓</span>
+            <span class="hub-pill">4 Exams</span>
+          </div>
           <span class="name">Teaching Exams</span>
           <span class="desc">Assam TET &amp; CTET</span>
         </button>
 
-        <button type="button" class="category-card hub-card" onclick="selectCategory('agniveer', this)">
-          <span class="hub-pill">4 Exams</span>
-          <span class="icon">🛡️</span>
+        <button type="button" class="category-card hub-card" data-cat="defence" onclick="selectCategory('agniveer', this)">
+          <div class="hub-card-top">
+            <span class="icon">🛡️</span>
+            <span class="hub-pill">4 Exams</span>
+          </div>
           <span class="name">Defence Exams</span>
           <span class="desc">Agniveer, NDA, CDS</span>
         </button>
 
-        <button type="button" class="category-card hub-card" onclick="selectCategory('weekly_quiz', this)">
-          <span class="hub-pill">5 Quizzes</span>
-          <span class="icon">📚</span>
+        <button type="button" class="category-card hub-card" data-cat="other" onclick="selectCategory('weekly_quiz', this)">
+          <div class="hub-card-top">
+            <span class="icon">📚</span>
+            <span class="hub-pill">5 Quizzes</span>
+          </div>
           <span class="name">Other Exams</span>
           <span class="desc">Weekly Quizzes</span>
         </button>
