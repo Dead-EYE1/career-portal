@@ -2291,7 +2291,7 @@ function formatMathText(rawText) {
   let str = String(rawText || '');
   if (!str) return '';
 
-  // Protect URLs and calendar dates before escaping and math formatting
+  // Protect LaTeX/MathJax blocks, URLs, and calendar dates before escaping and math formatting
   const protectedTokens = [];
   const holdToken = (val) => {
     const idx = protectedTokens.length;
@@ -2299,6 +2299,7 @@ function formatMathText(rawText) {
     return `\u0000MTK${idx}\u0000`;
   };
 
+  str = str.replace(/\$\$[\s\S]*?\$\$|\\\[[\s\S]*?\\\]|\\\([\s\S]*?\\\)|\$(?!\s)[^$\n]*?\S\$|\$\S\$/g, (m) => holdToken(cbtEscapeHtml(m)));
   str = str.replace(/https?:\/\/[^\s<>()]+/gi, (m) => holdToken(cbtEscapeHtml(m)));
   str = str.replace(/\b(?:\d{1,2}\/\d{1,2}\/\d{2,4}|\d{4}\/\d{1,2}\/\d{1,2})\b/g, (m) => holdToken(cbtEscapeHtml(m)));
 
@@ -2327,7 +2328,7 @@ function formatMathText(rawText) {
     .replace(/\\sqrt\s*\{([^{}]+)\}/g, '√($1)')
     .replace(/\\sqrt\b/g, '√');
 
-  // Roots, relational operators, and pi in math contexts
+  // Roots, relational operators, theta, deg, and pi in math contexts
   str = str
     .replace(/\bcbrt\s*\(\s*([^()]+)\s*\)/gi, (_, inner) => `∛(${inner.trim()})`)
     .replace(/\bsqrt\s*\(\s*(\d+(?:\.\d+)?|[a-zA-Z])\s*\)/gi, '√$1')
@@ -2339,6 +2340,8 @@ function formatMathText(rawText) {
     .replace(/!=|&lt;&gt;/g, '≠')
     .replace(/~=/g, '≈')
     .replace(/\+-|\+\/-/g, '±')
+    .replace(/\btheta\b/gi, 'θ')
+    .replace(/(\d+(?:\.\d+)?)\s*\bdeg\b/gi, '$1°')
     .replace(/(^|[\s(=+\-×÷√])pi(?=$|[\s)*\/^=+\-×÷,?.])/g, '$1π')
     .replace(/(\d)pi\b/g, '$1π');
 
@@ -2358,7 +2361,11 @@ function formatMathText(rawText) {
     const cleanExp = exp.trim().replace(/\s*\*\s*/g, '×').replace(/-/g, '−');
     return `${base}${holdSup(cleanExp)}`;
   });
-  str = str.replace(/([a-zA-Z0-9\)\]\?πθαβγδ])\s*\^\s*(-?(?:\d+(?:\.\d+)?|[a-zA-Z]|\?))(?![a-zA-Z0-9])/g, (_, base, exp) => {
+  str = str.replace(/([a-zA-Z0-9\)\]\?πθαβγδ])\s*\^\s*(-?\d+(?:\.\d+)?)/g, (_, base, exp) => {
+    const cleanExp = exp.replace(/-/g, '−');
+    return `${base}${holdSup(cleanExp)}`;
+  });
+  str = str.replace(/([a-zA-Z0-9\)\]\?πθαβγδ])\s*\^\s*(-?(?:[a-zA-Z]|\?))(?![a-zA-Z0-9])/g, (_, base, exp) => {
     const cleanExp = exp.replace(/-/g, '−');
     return `${base}${holdSup(cleanExp)}`;
   });
