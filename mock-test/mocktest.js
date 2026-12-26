@@ -2365,6 +2365,144 @@ function cbtEscapeHtml(str) {
   }[ch]));
 }
 
+function extractLeftTightFracOperand(str, slashIdx, simpleLeftRe) {
+  if (slashIdx <= 0 || /\s/.test(str[slashIdx - 1])) return null;
+  let end = slashIdx;
+  let suffix = '';
+  const supTailMatch = str.slice(0, end).match(/(?:\u0000MSUP\d+\u0000|[²³°])$/);
+  if (supTailMatch) {
+    const beforeSup = end - supTailMatch[0].length;
+    if (beforeSup > 0 && (str[beforeSup - 1] === ')' || str[beforeSup - 1] === ']')) {
+      suffix = supTailMatch[0];
+      end = beforeSup;
+    }
+  }
+  const closeCh = str[end - 1];
+  if (closeCh === ')' || closeCh === ']') {
+    let parenDepth = 0;
+    let bracketDepth = 0;
+    for (let i = end - 1; i >= 0; i--) {
+      const ch = str[i];
+      if (ch === '\n' || ch === '<' || ch === '>') return null;
+      if (ch === ')') parenDepth++;
+      else if (ch === '(') {
+        parenDepth--;
+        if (parenDepth < 0) return null;
+      } else if (ch === ']') bracketDepth++;
+      else if (ch === '[') {
+        bracketDepth--;
+        if (bracketDepth < 0) return null;
+      }
+      if (parenDepth === 0 && bracketDepth === 0) {
+        const beforeOpen = str.slice(0, i);
+        const fnMatch = closeCh === ')'
+          ? beforeOpen.match(/((?:\d+(?:\.\d+)?)?(?:sin|cos|tan|cot|sec|cosec|csc|log|ln)(?:\u0000MSUP\d+\u0000|[²³])?\s*|[√∛])$/i)
+          : null;
+        if (fnMatch) {
+          const fnStart = i - fnMatch[1].length;
+          return {
+            start: fnStart,
+            raw: str.slice(fnStart, slashIdx),
+            display: str.slice(fnStart, slashIdx)
+          };
+        }
+        return {
+          start: i,
+          raw: str.slice(i, slashIdx),
+          display: suffix ? str.slice(i, slashIdx) : str.slice(i + 1, end - 1).trim()
+        };
+      }
+    }
+    return null;
+  }
+  const prefixSlice = str.slice(0, slashIdx);
+  const m = prefixSlice.match(simpleLeftRe);
+  if (!m) return null;
+  return {
+    start: slashIdx - m[2].length,
+    raw: m[2],
+    display: m[2]
+  };
+}
+
+function extractRightTightFracOperand(str, slashIdx, simpleRightRe) {
+  const afterSlash = slashIdx + 1;
+  if (afterSlash >= str.length || /\s/.test(str[afterSlash])) return null;
+  const rest = str.slice(afterSlash);
+  const fnOpenMatch = rest.match(/^((?:\d+(?:\.\d+)?)?(?:sin|cos|tan|cot|sec|cosec|csc|log|ln)(?:\u0000MSUP\d+\u0000|[²³])?\s*|[√∛])?([(\[])/i);
+  if (fnOpenMatch && (fnOpenMatch[1] || fnOpenMatch[2] === '(' || fnOpenMatch[2] === '[')) {
+    const fnPrefix = fnOpenMatch[1] || '';
+    const openIdx = afterSlash + fnPrefix.length;
+    let parenDepth = 0;
+    let bracketDepth = 0;
+    for (let i = openIdx; i < str.length; i++) {
+      const ch = str[i];
+      if (ch === '\n' || ch === '<' || ch === '>') return null;
+      if (ch === '(') parenDepth++;
+      else if (ch === ')') {
+        parenDepth--;
+        if (parenDepth < 0) return null;
+      } else if (ch === '[') bracketDepth++;
+      else if (ch === ']') {
+        bracketDepth--;
+        if (bracketDepth < 0) return null;
+      }
+      if (parenDepth === 0 && bracketDepth === 0) {
+        let end = i + 1;
+        let suffix = '';
+        const supTailMatch = str.slice(end).match(/^(?:\u0000MSUP\d+\u0000|[²³°])/);
+        if (supTailMatch) {
+          suffix = supTailMatch[0];
+          end += suffix.length;
+        }
+        if (end < str.length && /[\/\w.]/.test(str[end])) return null;
+        return {
+          end,
+          raw: str.slice(afterSlash, end),
+          display: (fnPrefix || suffix) ? str.slice(afterSlash, end) : str.slice(openIdx + 1, i).trim()
+        };
+      }
+    }
+    return null;
+  }
+  const m = rest.match(simpleRightRe);
+  if (!m) return null;
+  const end = afterSlash + m[1].length;
+  return { end, raw: m[1], display: m[1] };
+}
+
+function formatTightFractions(str, simpleAtomSrc, nonMathPairRe) {
+  const simpleLeftRe = new RegExp(`(^|[^\\/\\w.\\u0000])(${simpleAtomSrc})$`);
+  const simpleRightRe = new RegExp(`^(${simpleAtomSrc})(?![\\/\\w.])`);
+  let out = '';
+  let cursor = 0;
+  let i = 0;
+  while (i < str.length) {
+    if (str[i] === '<') {
+      const closeTag = str.indexOf('>', i);
+      if (closeTag !== -1) {
+        i = closeTag + 1;
+        continue;
+      }
+    }
+    if (str[i] === '/' && i > cursor && i + 1 < str.length && !/\s/.test(str[i - 1]) && !/\s/.test(str[i + 1])) {
+      const left = extractLeftTightFracOperand(str.slice(cursor), i - cursor, simpleLeftRe);
+      const right = extractRightTightFracOperand(str, i, simpleRightRe);
+      if (left && right && !nonMathPairRe.test(`${left.raw}/${right.raw}`)) {
+        const absLeftStart = cursor + left.start;
+        out += str.slice(cursor, absLeftStart);
+        out += `<span class="math-frac"><span class="math-frac-num">${left.display}</span><span class="math-frac-den">${right.display}</span></span>`;
+        cursor = right.end;
+        i = right.end;
+        continue;
+      }
+    }
+    i++;
+  }
+  out += str.slice(cursor);
+  return out;
+}
+
 /** Formats ASCII math expressions into clean HTML symbols (÷, ×, −, √, superscripts) safely. */
 function formatMathText(rawText) {
   let str = String(rawText || '');
@@ -2463,16 +2601,11 @@ function formatMathText(rawText) {
   // Protect FY / academic year ratios like 2024/25 cleanly before tight fraction formatting
   str = str.replace(/\b((?:19|20)\d{2}\/\d{2})\b/g, (m) => holdToken(m));
 
-  // Tight (no-space) Numerator/Denominator -> stacked fraction like MathJax \frac (Q6 style), preserving units/abbreviations
-  const trigAtom = '(?:\\d+(?:\\.\\d+)?)?(?:sin|cos|tan|cot|sec|cosec|csc|log|ln)(?=\\u0000MSUP\\d+\\u0000|[²³\\s(0-9θ])(?:\\u0000MSUP\\d+\\u0000|[²³])?\\s*(?:\\([^()\\n]{1,20}\\)|\\d+(?:\\.\\d+)?°?|[a-z](?![a-zA-Z])|θ|π)';
-  const fracAtom = `(?:${trigAtom}|\\([^()\\n]{1,32}\\)(?:\\u0000MSUP\\d+\\u0000|[²³°])?|[√∛](?:\\([^()\\n]{1,24}\\)|\\d+(?:\\.\\d+)?(?:[a-z](?![a-zA-Z]))?|[a-z](?![a-zA-Z])|π)(?:\\u0000MSUP\\d+\\u0000|[²³°])?|\\d+(?:\\.\\d+)?(?:[√∛](?:\\d+(?:\\.\\d+)?|[a-z](?![a-zA-Z]))|[a-z](?![a-zA-Z]))?(?:\\u0000MSUP\\d+\\u0000|[²³°])?|[πθαβγ](?:\\u0000MSUP\\d+\\u0000|[²³°])?|[a-z](?![a-zA-Z])(?:\\u0000MSUP\\d+\\u0000|[²³°])?)`;
-  const tightFracRe = new RegExp(`(^|[^\\/\\w.\\u0000])(${fracAtom})\\/(${fracAtom})(?![\\/\\w.])`, 'g');
+  // Tight (no-space) Numerator/Denominator -> stacked fraction like MathJax \frac (Q6 & Q17 style), preserving units/abbreviations
+  const trigAtom = '(?:\\d+(?:\\.\\d+)?)?(?:sin|cos|tan|cot|sec|cosec|csc|log|ln)(?=\\u0000MSUP\\d+\\u0000|[²³\\s(0-9θ])(?:\\u0000MSUP\\d+\\u0000|[²³])?\\s*(?:\\d+(?:\\.\\d+)?°?|[a-z](?![a-zA-Z])|θ|π)';
+  const simpleFracAtom = `(?:${trigAtom}|[√∛](?:\\d+(?:\\.\\d+)?(?:[a-z](?![a-zA-Z]))?|[a-z](?![a-zA-Z])|π)(?:\\u0000MSUP\\d+\\u0000|[²³°])?|\\d+(?:\\.\\d+)?(?:[√∛](?:\\d+(?:\\.\\d+)?|[a-z](?![a-zA-Z]))|[a-z](?![a-zA-Z]))?(?:\\u0000MSUP\\d+\\u0000|[²³°])?|[πθαβγ](?:\\u0000MSUP\\d+\\u0000|[²³°])?|[a-z](?![a-zA-Z])(?:\\u0000MSUP\\d+\\u0000|[²³°])?)`;
   const nonMathPairRe = /^(?:m\/s(?:\u0000MSUP\d+\u0000)?|p\/a|a\/c|c\/o|s\/o|d\/o|w\/o|n\/a)$/i;
-  str = str.replace(tightFracRe, (full, prefix, num, den) => {
-    if (nonMathPairRe.test(`${num}/${den}`)) return full;
-    const stripParens = (s) => (/^\([^()]{1,32}\)$/.test(s) ? s.slice(1, -1).trim() : s);
-    return `${prefix}<span class="math-frac"><span class="math-frac-num">${stripParens(num)}</span><span class="math-frac-den">${stripParens(den)}</span></span>`;
-  });
+  str = formatTightFractions(str, simpleFracAtom, nonMathPairRe);
 
   // Restore superscripts and protected tokens
   str = str.replace(/\u0000MSUP(\d+)\u0000/g, (_, idx) => supTokens[Number(idx)] || '');

@@ -6115,6 +6115,7 @@ sup.math-sup {
   align-items: center;
   justify-content: center;
   vertical-align: middle;
+  max-width: 100%;
   font-size: 0.88em;
   line-height: 1.15;
   margin: 0 4px;
@@ -6125,13 +6126,11 @@ sup.math-sup {
   width: 100%;
   text-align: center;
   padding: 0 4px 2px;
-  white-space: nowrap;
 }
 
 .math-frac-den {
   padding: 2px 4px 0;
   text-align: center;
-  white-space: nowrap;
 }
 
 /* Two-part exam stage tabs and card badges */
