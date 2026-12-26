@@ -772,6 +772,7 @@ const EXAM_STRUCTURE_RULES = {
     themeClass: 'cbt-theme-banking',
     timingMode: 'sectional',
     overallDurationSeconds: 60 * 60,
+    sectionDurationSeconds: 20 * 60,
     allowModeSwitch: false,
     chipTimeLabel: '25m Reas / 20m Math'
   },
@@ -780,6 +781,7 @@ const EXAM_STRUCTURE_RULES = {
     timingMode: 'sectional',
     overallDurationSeconds: 60 * 60,
     tier2DurationSeconds: 120 * 60,
+    sectionDurationSeconds: 15 * 60,
     allowModeSwitch: true,
     chipTimeLabel: '15m / Section'
   },
@@ -788,6 +790,7 @@ const EXAM_STRUCTURE_RULES = {
     timingMode: 'sectional',
     overallDurationSeconds: 60 * 60,
     tier2DurationSeconds: 120 * 60,
+    sectionDurationSeconds: 15 * 60,
     allowModeSwitch: true,
     chipTimeLabel: '15m / Section'
   },
@@ -795,6 +798,7 @@ const EXAM_STRUCTURE_RULES = {
     themeClass: 'cbt-theme-ssc',
     timingMode: 'sectional',
     overallDurationSeconds: 120 * 60,
+    sectionDurationSeconds: 15 * 60,
     allowModeSwitch: true,
     chipTimeLabel: '15m / Section'
   },
@@ -802,6 +806,7 @@ const EXAM_STRUCTURE_RULES = {
     themeClass: 'cbt-theme-ssc',
     timingMode: 'sectional',
     overallDurationSeconds: 60 * 60,
+    sectionDurationSeconds: 15 * 60,
     allowModeSwitch: true,
     chipTimeLabel: '15m / Section'
   },
@@ -809,6 +814,7 @@ const EXAM_STRUCTURE_RULES = {
     themeClass: 'cbt-theme-ssc',
     timingMode: 'session',
     overallDurationSeconds: 90 * 60,
+    sectionDurationSeconds: 15 * 60,
     sessions: [
       { name: 'Session I', sections: ['reasoning', 'quant'], seconds: 45 * 60 },
       { name: 'Session II', sections: ['gk', 'english', 'hindi'], seconds: 45 * 60 }
@@ -821,6 +827,7 @@ const EXAM_STRUCTURE_RULES = {
     timingMode: 'overall',
     overallDurationSeconds: 90 * 60,
     alpDurationSeconds: 60 * 60,
+    sectionDurationSeconds: 15 * 60,
     allowModeSwitch: true,
     chipTimeLabel: '90m Combined'
   },
@@ -828,6 +835,7 @@ const EXAM_STRUCTURE_RULES = {
     themeClass: 'cbt-theme-upsc',
     timingMode: 'overall',
     overallDurationSeconds: 120 * 60,
+    sectionDurationSeconds: 15 * 60,
     allowModeSwitch: false,
     multiStatementFormat: true,
     chipTimeLabel: '120m Combined'
@@ -836,6 +844,7 @@ const EXAM_STRUCTURE_RULES = {
     themeClass: 'cbt-theme-upsc',
     timingMode: 'overall',
     overallDurationSeconds: 120 * 60,
+    sectionDurationSeconds: 15 * 60,
     allowModeSwitch: false,
     multiStatementFormat: true,
     chipTimeLabel: '120m Combined'
@@ -845,6 +854,7 @@ const EXAM_STRUCTURE_RULES = {
     timingMode: 'overall',
     overallDurationSeconds: 120 * 60,
     graduateDurationSeconds: 150 * 60,
+    sectionDurationSeconds: 15 * 60,
     allowModeSwitch: true,
     multiStatementFormat: true,
     chipTimeLabel: '120m Combined'
@@ -853,6 +863,7 @@ const EXAM_STRUCTURE_RULES = {
     themeClass: 'cbt-theme-state',
     timingMode: 'overall',
     overallDurationSeconds: 120 * 60,
+    sectionDurationSeconds: 15 * 60,
     allowModeSwitch: true,
     chipTimeLabel: '120m Combined'
   },
@@ -860,6 +871,7 @@ const EXAM_STRUCTURE_RULES = {
     themeClass: 'cbt-theme-state',
     timingMode: 'overall',
     overallDurationSeconds: 150 * 60,
+    sectionDurationSeconds: 15 * 60,
     allowModeSwitch: true,
     chipTimeLabel: '150m Combined'
   },
@@ -868,6 +880,7 @@ const EXAM_STRUCTURE_RULES = {
     timingMode: 'overall',
     overallDurationSeconds: 60 * 60,
     navyMrDurationSeconds: 30 * 60,
+    sectionDurationSeconds: 15 * 60,
     allowModeSwitch: true,
     chipTimeLabel: '60m Combined'
   },
@@ -875,6 +888,7 @@ const EXAM_STRUCTURE_RULES = {
     themeClass: 'cbt-theme-banking',
     timingMode: 'overall',
     overallDurationSeconds: 10 * 60,
+    sectionDurationSeconds: 10 * 60,
     allowModeSwitch: false,
     chipTimeLabel: '10 Minutes'
   },
@@ -882,6 +896,7 @@ const EXAM_STRUCTURE_RULES = {
     themeClass: 'cbt-theme-banking',
     timingMode: 'overall',
     overallDurationSeconds: 60 * 60,
+    sectionDurationSeconds: 15 * 60,
     allowModeSwitch: true,
     chipTimeLabel: '60m Combined'
   }
@@ -979,6 +994,9 @@ function getExamStructureConfig(category, subCategory = '', testMeta = null) {
   const stage = detectTestStage(testMeta || titleHint, cat, sub);
 
   const rule = EXAM_STRUCTURE_RULES[cat] || EXAM_STRUCTURE_RULES.others;
+  const defaultSectionSecs = Number(rule.sectionDurationSeconds) > 0
+    ? Number(rule.sectionDurationSeconds)
+    : (cat === 'banking' ? 20 * 60 : cat === 'weekly_quiz' ? 10 * 60 : 15 * 60);
   let mode = rule.timingMode;
   let overallSecs = rule.overallDurationSeconds;
   let sessions = Array.isArray(rule.sessions) ? rule.sessions.map(s => ({ ...s, sections: [...s.sections] })) : null;
@@ -1044,12 +1062,14 @@ function getExamStructureConfig(category, subCategory = '', testMeta = null) {
 
   if (sub === 'subject_wise') {
     mode = 'overall';
-    overallSecs = 20 * 60;
+    overallSecs = defaultSectionSecs;
     allowSwitch = false;
+    chipTimeLabel = `${Math.round(overallSecs / 60)}m Subject Test`;
   } else if (sub === 'speed_booster' || sub === 'speed_boost') {
     mode = 'overall';
     overallSecs = 15 * 60;
     allowSwitch = false;
+    chipTimeLabel = '15m Speed Booster';
   }
 
   if (testMeta && typeof testMeta === 'object') {
@@ -1066,6 +1086,7 @@ function getExamStructureConfig(category, subCategory = '', testMeta = null) {
     themeClass: rule.themeClass || 'cbt-theme-banking',
     timingMode: mode,
     overallDurationSeconds: overallSecs,
+    sectionDurationSeconds: defaultSectionSecs,
     sessions,
     allowModeSwitch: allowSwitch,
     multiStatementFormat: Boolean(rule.multiStatementFormat),
@@ -2940,7 +2961,8 @@ function renderInstructionsBreakdown() {
     timerRow.classList.toggle('hidden', !allowModeSwitch);
     if (allowModeSwitch) {
       const overallTotalMins = Math.round(structCfg.overallDurationSeconds / 60);
-      if (timerSelect.options[0]) timerSelect.options[0].textContent = `Sectional Timer (${Math.round(TIME_PER_SECTION / 60)} min / section)`;
+      const secTotalMins = Math.round((structCfg.sectionDurationSeconds || TIME_PER_SECTION) / 60);
+      if (timerSelect.options[0]) timerSelect.options[0].textContent = `Sectional Timer (${secTotalMins} min / section)`;
       if (timerSelect.options[1]) timerSelect.options[1].textContent = `Overall Timer (${overallTotalMins} min total)`;
       timerSelect.value = timingMode;
       timerSelect.onchange = (e) => {
@@ -3419,7 +3441,14 @@ function getSectionDurationSeconds(category, sectionKey, subCategory = selectedS
     }
   }
   if (category === 'weekly_quiz') return 10 * 60;
-  return TIME_PER_SECTION;
+  if (testMeta && typeof testMeta === 'object') {
+    const secMetaDur = testMeta.sectionMinutes ?? testMeta.sectionDurationMinutes;
+    if (secMetaDur != null && Number.isFinite(Number(secMetaDur)) && Number(secMetaDur) > 0) {
+      return Math.round(Number(secMetaDur) * 60);
+    }
+  }
+  const rule = EXAM_STRUCTURE_RULES[category] || EXAM_STRUCTURE_RULES.others;
+  return Number(rule.sectionDurationSeconds) > 0 ? Number(rule.sectionDurationSeconds) : TIME_PER_SECTION;
 }
 
 // ── Start A Specific Section ─────────────────────────
@@ -4584,13 +4613,7 @@ function selectCategory(category, btn, options = {}) {
   // Update timer display dynamically from official exam structure rules
   const timeChip = document.getElementById('time-chip');
   const catStruct = getExamStructureConfig(category);
-  if (category === 'weekly_quiz') {
-    TIME_PER_SECTION = 10 * 60;
-  } else if (category === 'banking') {
-    TIME_PER_SECTION = 20 * 60;
-  } else {
-    TIME_PER_SECTION = 15 * 60;
-  }
+  TIME_PER_SECTION = catStruct.sectionDurationSeconds;
   if (timeChip) timeChip.textContent = catStruct.chipTimeLabel;
 
   // Update count asynchronously without blocking the UI
