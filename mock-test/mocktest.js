@@ -473,7 +473,7 @@ async function saveResultToFirestore(resultData) {
     const testId = resultData.testId || '';
     const subKey = resultData.subCategory || 'default';
     const scoreDocId = `${currentUser.uid}_${resultData.exam}_${subKey}_${testId}`;
-    await setDoc(doc(db, 'user_scores', scoreDocId), {
+    await setDoc(doc(db, 'scores', scoreDocId), {
       userId: currentUser.uid,
       studentName: currentUser.displayName || 'User',
       email: currentUser.email || '',
@@ -2175,9 +2175,9 @@ async function fetchQuestions(category, subCategory, testId, testLang = 'en', op
     if (currentUser && !isReattempting) {
       try {
         const subKey = subCategory || 'default';
-        let scoreDocSnap = await getDoc(doc(db, 'user_scores', `${currentUser.uid}_${category}_${subKey}_${testId || ''}`));
+        let scoreDocSnap = await getDoc(doc(db, 'scores', `${currentUser.uid}_${category}_${subKey}_${testId || ''}`));
         if (!scoreDocSnap.exists()) {
-          scoreDocSnap = await getDoc(doc(db, 'user_scores', `${currentUser.uid}_${category}_${testId || ''}`));
+          scoreDocSnap = await getDoc(doc(db, 'scores', `${currentUser.uid}_${category}_${testId || ''}`));
         }
         if (scoreDocSnap.exists()) {
           const savedData = scoreDocSnap.data();
@@ -6316,7 +6316,7 @@ async function showMyResults() {
 
   try {
     const scoresQuery = query(
-      collection(db, 'user_scores'),
+      collection(db, 'scores'),
       where('userId', '==', currentUser.uid)
     );
     const snapshot = await getDocs(scoresQuery);
