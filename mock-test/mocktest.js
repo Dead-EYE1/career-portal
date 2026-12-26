@@ -2463,8 +2463,9 @@ function formatMathText(rawText) {
   // Protect FY / academic year ratios like 2024/25 cleanly before tight fraction formatting
   str = str.replace(/\b((?:19|20)\d{2}\/\d{2})\b/g, (m) => holdToken(m));
 
-  // Tight (no-space) Numerator/Denominator -> stacked fraction, preserving units/abbreviations (km/h, m/s, p/a, and/or)
-  const fracAtom = '(?:\\([^()\\n]{1,32}\\)(?:\\u0000MSUP\\d+\\u0000)?|[√∛](?:\\([^()\\n]{1,24}\\)|\\d+(?:\\.\\d+)?(?:[a-z](?![a-zA-Z]))?|[a-z](?![a-zA-Z])|π)(?:\\u0000MSUP\\d+\\u0000)?|\\d+(?:\\.\\d+)?(?:[√∛](?:\\d+(?:\\.\\d+)?|[a-z](?![a-zA-Z]))|[a-z](?![a-zA-Z]))?(?:\\u0000MSUP\\d+\\u0000)?|[πθαβγ](?:\\u0000MSUP\\d+\\u0000)?|[a-z](?:\\u0000MSUP\\d+\\u0000)?)';
+  // Tight (no-space) Numerator/Denominator -> stacked fraction like MathJax \frac (Q6 style), preserving units/abbreviations
+  const trigAtom = '(?:\\d+(?:\\.\\d+)?)?(?:sin|cos|tan|cot|sec|cosec|csc|log|ln)(?=\\u0000MSUP\\d+\\u0000|[²³\\s(0-9θ])(?:\\u0000MSUP\\d+\\u0000|[²³])?\\s*(?:\\([^()\\n]{1,20}\\)|\\d+(?:\\.\\d+)?°?|[a-z](?![a-zA-Z])|θ|π)';
+  const fracAtom = `(?:${trigAtom}|\\([^()\\n]{1,32}\\)(?:\\u0000MSUP\\d+\\u0000|[²³°])?|[√∛](?:\\([^()\\n]{1,24}\\)|\\d+(?:\\.\\d+)?(?:[a-z](?![a-zA-Z]))?|[a-z](?![a-zA-Z])|π)(?:\\u0000MSUP\\d+\\u0000|[²³°])?|\\d+(?:\\.\\d+)?(?:[√∛](?:\\d+(?:\\.\\d+)?|[a-z](?![a-zA-Z]))|[a-z](?![a-zA-Z]))?(?:\\u0000MSUP\\d+\\u0000|[²³°])?|[πθαβγ](?:\\u0000MSUP\\d+\\u0000|[²³°])?|[a-z](?![a-zA-Z])(?:\\u0000MSUP\\d+\\u0000|[²³°])?)`;
   const tightFracRe = new RegExp(`(^|[^\\/\\w.\\u0000])(${fracAtom})\\/(${fracAtom})(?![\\/\\w.])`, 'g');
   const nonMathPairRe = /^(?:m\/s(?:\u0000MSUP\d+\u0000)?|p\/a|a\/c|c\/o|s\/o|d\/o|w\/o|n\/a)$/i;
   str = str.replace(tightFracRe, (full, prefix, num, den) => {

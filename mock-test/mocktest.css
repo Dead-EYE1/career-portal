@@ -6108,28 +6108,30 @@ sup.math-sup {
   top: -0.45em;
 }
 
-/* Inline stacked Numerator / Denominator fractions */
+/* Inline stacked Numerator / Denominator fractions (MathJax \frac style) */
 .math-frac {
   display: inline-flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
   vertical-align: middle;
-  font-size: 0.84em;
-  line-height: 1.08;
-  margin: 0 3px;
+  font-size: 0.88em;
+  line-height: 1.15;
+  margin: 0 4px;
 }
 
 .math-frac-num {
-  border-bottom: 1.5px solid currentColor;
+  border-bottom: 1.25px solid currentColor;
   width: 100%;
   text-align: center;
-  padding: 0 2px 1px;
+  padding: 0 4px 2px;
+  white-space: nowrap;
 }
 
 .math-frac-den {
-  padding: 1px 2px 0;
+  padding: 2px 4px 0;
   text-align: center;
+  white-space: nowrap;
 }
 
 /* Two-part exam stage tabs and card badges */
