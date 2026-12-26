@@ -6111,6 +6111,35 @@ body.cbt-inst-active .footer {
   #quiz-screen.cbt-modern-ui .save-next-btn {
     font-size: 0.78rem;
   }
+  #result-screen .scorecard-summary-card {
+    margin-bottom: 16px;
+  }
+  #result-screen .score-grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+    margin-bottom: 16px;
+  }
+  #result-screen .score-item {
+    padding: 10px 3px;
+    min-width: 0;
+  }
+  #result-screen .score-item .value {
+    font-size: 1.12rem;
+    margin-bottom: 2px;
+  }
+  #result-screen .score-item .label {
+    font-size: 0.56rem;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+  #result-screen .final-score-banner {
+    margin-bottom: 0;
+  }
+  #result-screen .res-analytics-row,
+  #result-screen .section-breakdown,
+  #result-screen .error-report-container {
+    display: none;
+  }
 }
 
 /* Inline math superscripts without distorting line height */

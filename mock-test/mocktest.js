@@ -1062,17 +1062,23 @@ function getExamStructureConfig(category, subCategory = '', testMeta = null) {
 
   if (sub === 'subject_wise') {
     mode = 'overall';
-    overallSecs = defaultSectionSecs;
+    const customSecs = (typeof selectedCustomTimerSeconds !== 'undefined' && Number(selectedCustomTimerSeconds) > 0)
+      ? Number(selectedCustomTimerSeconds)
+      : 0;
+    overallSecs = customSecs || defaultSectionSecs;
     allowSwitch = false;
     chipTimeLabel = `${Math.round(overallSecs / 60)}m Subject Test`;
   } else if (sub === 'speed_booster' || sub === 'speed_boost') {
     mode = 'overall';
-    overallSecs = 15 * 60;
+    const customSecs = (typeof selectedCustomTimerSeconds !== 'undefined' && Number(selectedCustomTimerSeconds) > 0)
+      ? Number(selectedCustomTimerSeconds)
+      : 0;
+    overallSecs = customSecs || (15 * 60);
     allowSwitch = false;
-    chipTimeLabel = '15m Speed Booster';
+    chipTimeLabel = `${Math.round(overallSecs / 60)}m Speed Booster`;
   }
 
-  if (testMeta && typeof testMeta === 'object') {
+  if (testMeta && typeof testMeta === 'object' && sub !== 'subject_wise' && sub !== 'speed_booster' && sub !== 'speed_boost') {
     const metaDur = testMeta.overallMinutes ?? testMeta.durationMinutes;
     if (metaDur != null && Number.isFinite(Number(metaDur)) && Number(metaDur) > 0) {
       overallSecs = Math.round(Number(metaDur) * 60);
@@ -1199,6 +1205,7 @@ let selectedSubCategory = '';
 let selectedTestId = '';         // Tracks the active test ID
 let selectedTestTitle = '';      // Tracks the active test display title
 let selectedTestMeta = null;     // Optional Firestore test metadata overrides
+let selectedCustomTimerSeconds = null; // Optional user-selected timer on Subject-Wise / Speed Booster
 let loadedSectionOrder = [];     // Master loaded sections prior to language filter
 let completedSections = new Set(); // Tracks completed timed sections in sectional mode
 let questionLiveTimerInterval = null; // 1s live timer for current question badge
@@ -1510,7 +1517,7 @@ const CBT_INSTRUCTIONS_HTML = `
 
         <div class="inst-controls-panel">
           <div class="inst-control-row hidden" id="inst-timer-mode-row">
-            <label class="inst-control-label" for="inst-timer-mode-select">Exam Timer Mode:</label>
+            <label class="inst-control-label" id="inst-timer-mode-label" for="inst-timer-mode-select">Exam Timer Mode:</label>
             <select id="inst-timer-mode-select" class="lang-select">
               <option value="sectional">Sectional Timer (15 min / section)</option>
               <option value="overall">Overall Timer (60 min total)</option>
@@ -2016,6 +2023,7 @@ async function fetchQuestions(category, subCategory, testId, testLang = 'en', op
   pushUrlState(category, subCategory, testId);
 
   selectedTestId = testId || '';
+  if (!options.keepCustomTimer) selectedCustomTimerSeconds = null;
   if (options.testMeta) selectedTestMeta = options.testMeta;
   else if (!options.keepTestMeta) selectedTestMeta = null;
   if (options.testName) selectedTestTitle = options.testName;
@@ -2138,6 +2146,9 @@ async function fetchQuestions(category, subCategory, testId, testLang = 'en', op
     initializeQuizState();
 
     if (savedSession) {
+      if (Number.isFinite(Number(savedSession.customTimerSeconds)) && Number(savedSession.customTimerSeconds) > 0) {
+        selectedCustomTimerSeconds = Number(savedSession.customTimerSeconds);
+      }
       if (savedSession.timingMode === 'overall' || savedSession.timingMode === 'sectional' || savedSession.timingMode === 'session') {
         timingMode = savedSession.timingMode;
       }
@@ -2270,6 +2281,7 @@ function saveActiveExamSession() {
       test: selectedTestId,
       lang: selectedMockTestLanguage,
       timingMode,
+      customTimerSeconds: selectedCustomTimerSeconds,
       activeSectionIndex,
       currentIndex,
       sectionTimeLeft,
@@ -2894,8 +2906,11 @@ function renderInstructionsBreakdown() {
         ? ` <small style="opacity:0.75;">(+${formatMarkNum(secScheme.positive)} / ${secScheme.negative > 0 ? '−' + formatMarkNum(secScheme.negative) : '0'})</small>`
         : '';
       let durLabel = `${secMins} mins`;
-      if (timingMode === 'overall') durLabel = 'Flexible (Overall)';
-      else if (timingMode === 'session') {
+      if (timingMode === 'overall') {
+        durLabel = SECTION_ORDER.length === 1
+          ? `${Math.round(structCfg.overallDurationSeconds / 60)} mins`
+          : 'Flexible (Overall)';
+      } else if (timingMode === 'session') {
         const sIdx = getSessionIndexForSection(secKey);
         const sessObj = activeSessions[sIdx];
         durLabel = sessObj ? `${sessObj.name} (${Math.round(sessObj.seconds / 60)}m)` : 'Session Timed';
@@ -2955,20 +2970,64 @@ function renderInstructionsBreakdown() {
   }
 
   const timerRow = document.getElementById('inst-timer-mode-row');
+  const timerLabel = document.getElementById('inst-timer-mode-label');
   const timerSelect = document.getElementById('inst-timer-mode-select');
   if (timerRow && timerSelect) {
+    const subLower = String(selectedSubCategory || '').toLowerCase().trim();
+    const isCustomTimerTest = (subLower === 'subject_wise' || subLower === 'speed_booster' || subLower === 'speed_boost') && timingMode !== 'session';
     const allowModeSwitch = SECTION_ORDER.length > 1 && structCfg.allowModeSwitch && timingMode !== 'session';
-    timerRow.classList.toggle('hidden', !allowModeSwitch);
-    if (allowModeSwitch) {
-      const overallTotalMins = Math.round(structCfg.overallDurationSeconds / 60);
+
+    if (isCustomTimerTest) {
+      timerRow.classList.remove('hidden');
+      if (timerLabel) timerLabel.textContent = 'Test Timer:';
+      const defaultMins = Math.round((subLower === 'subject_wise' ? (structCfg.sectionDurationSeconds || 15 * 60) : 15 * 60) / 60);
+      const currentOverallMins = Math.round(structCfg.overallDurationSeconds / 60);
       const secTotalMins = Math.round((structCfg.sectionDurationSeconds || TIME_PER_SECTION) / 60);
-      if (timerSelect.options[0]) timerSelect.options[0].textContent = `Sectional Timer (${secTotalMins} min / section)`;
-      if (timerSelect.options[1]) timerSelect.options[1].textContent = `Overall Timer (${overallTotalMins} min total)`;
-      timerSelect.value = timingMode;
+      const presetMins = Array.from(new Set([10, 15, 20, 25, 30, 45, 60, defaultMins, currentOverallMins]))
+        .filter(m => Number.isFinite(m) && m > 0)
+        .sort((a, b) => a - b);
+
+      timerSelect.innerHTML = '';
+      if (SECTION_ORDER.length > 1) {
+        const secOpt = document.createElement('option');
+        secOpt.value = 'sectional';
+        secOpt.textContent = `Sectional Timer (${secTotalMins} min / section)`;
+        timerSelect.appendChild(secOpt);
+      }
+      presetMins.forEach(mins => {
+        const opt = document.createElement('option');
+        opt.value = String(mins);
+        opt.textContent = mins === defaultMins ? `${mins} min (Recommended)` : `${mins} min`;
+        timerSelect.appendChild(opt);
+      });
+      timerSelect.value = (timingMode === 'sectional' && SECTION_ORDER.length > 1) ? 'sectional' : String(currentOverallMins);
       timerSelect.onchange = (e) => {
-        timingMode = e.target.value === 'overall' ? 'overall' : 'sectional';
+        if (e.target.value === 'sectional') {
+          timingMode = 'sectional';
+          selectedCustomTimerSeconds = null;
+        } else {
+          const pickedMins = parseInt(e.target.value, 10);
+          timingMode = 'overall';
+          selectedCustomTimerSeconds = (Number.isFinite(pickedMins) && pickedMins > 0) ? (pickedMins * 60) : null;
+        }
         renderInstructionsBreakdown();
       };
+    } else {
+      timerRow.classList.toggle('hidden', !allowModeSwitch);
+      if (timerLabel) timerLabel.textContent = 'Exam Timer Mode:';
+      if (allowModeSwitch) {
+        const overallTotalMins = Math.round(structCfg.overallDurationSeconds / 60);
+        const secTotalMins = Math.round((structCfg.sectionDurationSeconds || TIME_PER_SECTION) / 60);
+        timerSelect.innerHTML = `
+          <option value="sectional">Sectional Timer (${secTotalMins} min / section)</option>
+          <option value="overall">Overall Timer (${overallTotalMins} min total)</option>
+        `;
+        timerSelect.value = timingMode;
+        timerSelect.onchange = (e) => {
+          timingMode = e.target.value === 'overall' ? 'overall' : 'sectional';
+          renderInstructionsBreakdown();
+        };
+      }
     }
   }
 }
@@ -5185,6 +5244,7 @@ function goBackToSubCategories() {
 
 // ── Result Screen Back Button Action ──────────────────
 function goBackToTestSelection() {
+  selectedCustomTimerSeconds = null;
   if (timerBadge) timerBadge.classList.remove('danger');
   if (resultScreen) resultScreen.classList.add('hidden');
   closeResultPalette();
@@ -5198,6 +5258,7 @@ function goBackToTestSelection() {
 
 // ── Restart (go back to start screen) ────────────────
 function restartQuiz() {
+  selectedCustomTimerSeconds = null;
   if (timerInterval) {
     clearInterval(timerInterval);
     timerInterval = null;
@@ -5239,6 +5300,7 @@ function reattemptTest() {
   activeSectionIndex = 0;
   selectedOption = -1;
   answered = false;
+  selectedCustomTimerSeconds = null;
   const structCfg = getExamStructureConfig(selectedCategory, selectedSubCategory, selectedTestMeta);
   timingMode = structCfg.timingMode;
   sectionTimeLeft = TIME_PER_SECTION;
