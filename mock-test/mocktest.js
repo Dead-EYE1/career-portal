@@ -2373,14 +2373,26 @@ function formatMathText(rawText) {
   // Multiplication (*) -> ×
   str = str.replace(/(\d|[a-zA-Z]|%|\)|\]|\?|π|θ|α|β|γ|δ|\u0000MSUP\d+\u0000)\s*\*(?!\*)\s*(?=\d|[a-zA-Z]|\(|\[|\?|√|∛|π|θ|α|β|γ|δ)/g, '$1 × ');
 
-  // Division (/) -> ÷ (numeric/expression division, keeping units like km/h and words like and/or intact)
+  // Spaced Division (a / b) -> ÷ (only when spaces surround '/')
   str = str
-    .replace(/(\d+(?:\.\d+)?%?|\)|\]|\?|π|\u0000MSUP\d+\u0000)\s*\/\s*(?=\d|\(|\[|\?|√|∛|π)/g, '$1 ÷ ')
-    .replace(/\b([a-zA-Z])\s+\/\s+(?=\d|\(|\[|\?|√|∛|π)/g, '$1 ÷ ')
-    .replace(/(\d+(?:\.\d+)?%?|\)|\]|\?|π|\u0000MSUP\d+\u0000)\s+\/\s+(?=[a-zA-Z]\b)/g, '$1 ÷ ');
+    .replace(/(\d+(?:\.\d+)?%?|\)|\]|\?|π|\u0000MSUP\d+\u0000)\s+\/\s+(?=\d|\(|\[|\?|√|∛|π|[a-zA-Z]\b)/g, '$1 ÷ ')
+    .replace(/(^|[\s(=+\-×÷])([a-zA-Z])\s+\/\s+(?=\d|\(|\[|\?|√|∛|π|[xyzabcnpqr]\b)/g, '$1$2 ÷ ');
 
   // Binary subtraction (-) -> −
-  str = str.replace(/(\d+(?:\.\d+)?%?|\)|\]|\?|π|\u0000MSUP\d+\u0000)\s+-\s+(?=\d|\(|\[|\?|√|∛|π)/g, '$1 − ');
+  str = str.replace(/(\d+(?:\.\d+)?%?|\)|\]|\?|π|\u0000MSUP\d+\u0000|(?:^|[\s(=+])[a-z])\s+-\s+(?=\d|\(|\[|\?|√|∛|π|[a-z]\b)/g, '$1 − ');
+
+  // Protect FY / academic year ratios like 2024/25 cleanly before tight fraction formatting
+  str = str.replace(/\b((?:19|20)\d{2}\/\d{2})\b/g, (m) => holdToken(m));
+
+  // Tight (no-space) Numerator/Denominator -> stacked fraction, preserving units/abbreviations (km/h, m/s, p/a, and/or)
+  const fracAtom = '(?:\\([^()\\n]{1,32}\\)(?:\\u0000MSUP\\d+\\u0000)?|[√∛](?:\\([^()\\n]{1,24}\\)|\\d+(?:\\.\\d+)?(?:[a-z](?![a-zA-Z]))?|[a-z](?![a-zA-Z])|π)(?:\\u0000MSUP\\d+\\u0000)?|\\d+(?:\\.\\d+)?(?:[√∛](?:\\d+(?:\\.\\d+)?|[a-z](?![a-zA-Z]))|[a-z](?![a-zA-Z]))?(?:\\u0000MSUP\\d+\\u0000)?|[πθαβγ](?:\\u0000MSUP\\d+\\u0000)?|[a-z](?:\\u0000MSUP\\d+\\u0000)?)';
+  const tightFracRe = new RegExp(`(^|[^\\/\\w.\\u0000])(${fracAtom})\\/(${fracAtom})(?![\\/\\w.])`, 'g');
+  const nonMathPairRe = /^(?:m\/s(?:\u0000MSUP\d+\u0000)?|p\/a|a\/c|c\/o|s\/o|d\/o|w\/o|n\/a)$/i;
+  str = str.replace(tightFracRe, (full, prefix, num, den) => {
+    if (nonMathPairRe.test(`${num}/${den}`)) return full;
+    const stripParens = (s) => (/^\([^()]{1,32}\)$/.test(s) ? s.slice(1, -1).trim() : s);
+    return `${prefix}<span class="math-frac"><span class="math-frac-num">${stripParens(num)}</span><span class="math-frac-den">${stripParens(den)}</span></span>`;
+  });
 
   // Restore superscripts and protected tokens
   str = str.replace(/\u0000MSUP(\d+)\u0000/g, (_, idx) => supTokens[Number(idx)] || '');
