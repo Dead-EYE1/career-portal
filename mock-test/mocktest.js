@@ -167,6 +167,7 @@ onAuthStateChanged(auth, (user) => {
       (resultScreen && !resultScreen.classList.contains('hidden')) ||
       (myResultsScreen && !myResultsScreen.classList.contains('hidden'))
     );
+    clearActiveExamSession();
     unmountCbtDom();
 
     if (wasViewingProtectedScreen) {
@@ -2102,16 +2103,47 @@ async function fetchQuestions(category, subCategory, testId, testLang = 'en', op
     selectedCategory = category;
     selectedSubCategory = subCategory;
     selectedTestId = testId || '';
+
+    const savedSession = (!options.forceFreshStart) ? getMatchingActiveExamSession(category, subCategory, testId) : null;
+    if (savedSession && savedSession.lang && isLanguageAllowedForCategory(savedSession.lang, category)) {
+      selectedMockTestLanguage = savedSession.lang;
+    }
+
     applySectionOrderForLanguage(selectedMockTestLanguage);
 
     activeSectionIndex = 0;
+    currentIndex = 0;
     completedSections = new Set();
     initializeQuizState();
+
+    if (savedSession) {
+      if (savedSession.timingMode === 'overall' || savedSession.timingMode === 'sectional' || savedSession.timingMode === 'session') {
+        timingMode = savedSession.timingMode;
+      }
+      if (Array.isArray(savedSession.completedSections)) {
+        completedSections = new Set(savedSession.completedSections);
+      }
+      if (Number.isInteger(savedSession.activeSectionIndex) && savedSession.activeSectionIndex >= 0 && savedSession.activeSectionIndex < SECTION_ORDER.length) {
+        activeSectionIndex = savedSession.activeSectionIndex;
+      }
+      const activeSecList = allQuestionsBySection[SECTION_ORDER[activeSectionIndex]] || [];
+      if (Number.isInteger(savedSession.currentIndex) && savedSession.currentIndex >= 0 && savedSession.currentIndex < activeSecList.length) {
+        currentIndex = savedSession.currentIndex;
+      }
+      if (savedSession.timeSpentPerQuestion && typeof savedSession.timeSpentPerQuestion === 'object') {
+        SECTION_ORDER.forEach(secKey => {
+          const savedArr = savedSession.timeSpentPerQuestion[secKey];
+          if (Array.isArray(savedArr) && savedArr.length === allQuestionsBySection[secKey].length) {
+            timeSpentPerQuestion[secKey] = savedArr.map(v => Math.max(0, Number(v) || 0));
+          }
+        });
+      }
+    }
 
     // Sync available language options for instructions, live quiz, and result solutions review
     syncQuizAndResultLanguageDropdowns(category);
 
-    const isReattempting = sessionStorage.getItem('is_reattempting') === 'true';
+    const isReattempting = sessionStorage.getItem('is_reattempting') === 'true' || Boolean(savedSession);
 
     let hasSavedScore = false;
     if (currentUser && !isReattempting) {
@@ -2186,12 +2218,16 @@ async function fetchQuestions(category, subCategory, testId, testLang = 'en', op
       if (subScreen) subScreen.classList.add('hidden');
       if (testSelectionScreen) testSelectionScreen.classList.add('hidden');
       hideGlobalLoader();
-      if (options.skipInstructions) {
+      if (savedSession || options.skipInstructions) {
         if (instructionsScreen) instructionsScreen.classList.add('hidden');
+        const liveToggle = document.getElementById('live-lang-toggle');
+        if (liveToggle) liveToggle.value = selectedMockTestLanguage;
         enterCbtWorkstationMode();
         quizScreen.classList.remove('hidden');
-        currentIndex = 0;
-        startSectionQuiz();
+        const preservedSecs = (savedSession && Number.isFinite(Number(savedSession.sectionTimeLeft)) && Number(savedSession.sectionTimeLeft) > 0)
+          ? Math.round(Number(savedSession.sectionTimeLeft))
+          : null;
+        startSectionQuiz(preservedSecs);
       } else {
         showInstructionsScreen();
       }
@@ -2200,6 +2236,49 @@ async function fetchQuestions(category, subCategory, testId, testLang = 'en', op
     console.error('Error fetching questions:', error);
     showGlobalError('Error loading questions. Please check your connection.');
   }
+}
+
+const ACTIVE_EXAM_SESSION_KEY = 'active_exam_session';
+
+function saveActiveExamSession() {
+  if (!selectedCategory || !selectedSubCategory || !selectedTestId) return;
+  try {
+    sessionStorage.setItem(ACTIVE_EXAM_SESSION_KEY, JSON.stringify({
+      exam: selectedCategory,
+      sub: selectedSubCategory,
+      test: selectedTestId,
+      lang: selectedMockTestLanguage,
+      timingMode,
+      activeSectionIndex,
+      currentIndex,
+      sectionTimeLeft,
+      completedSections: Array.from(completedSections || []),
+      timeSpentPerQuestion
+    }));
+  } catch (e) { }
+}
+
+function getMatchingActiveExamSession(category, subCategory, testId) {
+  try {
+    const raw = sessionStorage.getItem(ACTIVE_EXAM_SESSION_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (
+      parsed &&
+      parsed.exam === category &&
+      parsed.sub === subCategory &&
+      parsed.test === testId
+    ) {
+      return parsed;
+    }
+  } catch (e) { }
+  return null;
+}
+
+function clearActiveExamSession() {
+  try {
+    sessionStorage.removeItem(ACTIVE_EXAM_SESSION_KEY);
+  } catch (e) { }
 }
 
 // ── Initialize Global State Tracking ─────────────────
@@ -2375,8 +2454,8 @@ function formatMathText(rawText) {
 
   // Spaced Division (a / b) -> ÷ (only when spaces surround '/')
   str = str
-    .replace(/(\d+(?:\.\d+)?%?|\)|\]|\?|π|\u0000MSUP\d+\u0000)\s+\/\s+(?=\d|\(|\[|\?|√|∛|π|[a-zA-Z]\b)/g, '$1 ÷ ')
-    .replace(/(^|[\s(=+\-×÷])([a-zA-Z])\s+\/\s+(?=\d|\(|\[|\?|√|∛|π|[xyzabcnpqr]\b)/g, '$1$2 ÷ ');
+    .replace(/(\d+(?:\.\d+)?%?|°|\)|\]|\?|π|\u0000MSUP\d+\u0000)\s+\/\s+(?=\d|\(|\[|\?|√|∛|π|[a-zA-Z]\b|(?:sin|cos|tan|cot|sec|cosec|csc|log|ln)\b)/gi, '$1 ÷ ')
+    .replace(/(^|[\s(=+\-×÷])([a-zA-Z])\s+\/\s+(?=\d|\(|\[|\?|√|∛|π|[xyzabcnpqr]\b|(?:sin|cos|tan|cot|sec|cosec|csc|log|ln)\b)/gi, '$1$2 ÷ ');
 
   // Binary subtraction (-) -> −
   str = str.replace(/(\d+(?:\.\d+)?%?|\)|\]|\?|π|\u0000MSUP\d+\u0000|(?:^|[\s(=+])[a-z])\s+-\s+(?=\d|\(|\[|\?|√|∛|π|[a-z]\b)/g, '$1 − ');
@@ -2813,6 +2892,7 @@ function showInstructionsScreen() {
 }
 
 function cancelInstructionsScreen() {
+  clearActiveExamSession();
   document.body.classList.remove('cbt-inst-active');
   if (instructionsScreen) instructionsScreen.classList.add('hidden');
   pushUrlState(selectedCategory, selectedSubCategory, null);
@@ -2842,6 +2922,7 @@ function beginExamSession() {
   enterCbtWorkstationMode();
   if (quizScreen) quizScreen.classList.remove('hidden');
   startSectionQuiz();
+  saveActiveExamSession();
 }
 
 function handleSectionBoundaryAdvance() {
@@ -3051,6 +3132,11 @@ function openQuestionPaperModal() {
   });
 
   modal.classList.remove('hidden');
+  ensureMathJax().then(() => {
+    if (window.MathJax && window.MathJax.typesetPromise) {
+      window.MathJax.typesetPromise([bodyEl]).catch(err => console.warn('MathJax typeset failed:', err));
+    }
+  });
 }
 
 function openInstructionsModal() {
@@ -3203,7 +3289,7 @@ function getSectionDurationSeconds(category, sectionKey, subCategory = selectedS
 }
 
 // ── Start A Specific Section ─────────────────────────
-function startSectionQuiz() {
+function startSectionQuiz(preservedTimeLeft = null) {
   if (!ensureCbtDomMounted()) {
     ensureAuthenticatedForTest(null, 'Sign in with Google or your NJ Hub account to start this mock test.');
     return;
@@ -3215,18 +3301,20 @@ function startSectionQuiz() {
   if (questions.length === 0 && activeSectionIndex < SECTION_ORDER.length - 1) {
     activeSectionIndex++;
     currentIndex = 0;
-    startSectionQuiz();
+    startSectionQuiz(preservedTimeLeft);
     return;
   } else if (questions.length === 0) {
     showResult();
     return;
   }
 
+  const hasPreservedTime = preservedTimeLeft != null && Number.isFinite(Number(preservedTimeLeft)) && Number(preservedTimeLeft) > 0;
+
   // Handle timer logic based on mode
   const structCfg = getExamStructureConfig(selectedCategory, selectedSubCategory, selectedTestMeta);
   if (timingMode === 'overall') {
     if (!timerInterval) {
-      sectionTimeLeft = structCfg.overallDurationSeconds;
+      sectionTimeLeft = hasPreservedTime ? Number(preservedTimeLeft) : structCfg.overallDurationSeconds;
       timerBadge.classList.remove('danger');
       startSectionTimer();
     }
@@ -3234,7 +3322,9 @@ function startSectionQuiz() {
     if (!timerInterval) {
       const sessions = getActiveExamSessions();
       const curSess = sessions[getSessionIndexForSection(currentSectionKey)];
-      sectionTimeLeft = curSess ? curSess.seconds : structCfg.overallDurationSeconds;
+      sectionTimeLeft = hasPreservedTime
+        ? Number(preservedTimeLeft)
+        : (curSess ? curSess.seconds : structCfg.overallDurationSeconds);
       timerBadge.classList.remove('danger');
       startSectionTimer();
     }
@@ -3243,7 +3333,9 @@ function startSectionQuiz() {
       clearInterval(timerInterval);
       timerInterval = null;
     }
-    sectionTimeLeft = getSectionDurationSeconds(selectedCategory, currentSectionKey, selectedSubCategory, selectedTestMeta);
+    sectionTimeLeft = hasPreservedTime
+      ? Number(preservedTimeLeft)
+      : getSectionDurationSeconds(selectedCategory, currentSectionKey, selectedSubCategory, selectedTestMeta);
     timerBadge.classList.remove('danger');
     startSectionTimer();
   }
@@ -3277,6 +3369,7 @@ function startSectionTimer() {
   timerInterval = setInterval(() => {
     sectionTimeLeft--;
     updateTimerDisplay();
+    saveActiveExamSession();
     if (sectionTimeLeft <= 60) {
       timerBadge.classList.add('danger');
     }
@@ -3482,6 +3575,7 @@ function loadQuestion() {
   syncClearButtonState();
 
   updateNextButtonText();
+  saveActiveExamSession();
 
   questionText.classList.remove('slide-in');
   optionsList.classList.remove('slide-in');
@@ -3706,6 +3800,7 @@ function showResult() {
   // Clear saved progress on finish
   sessionStorage.removeItem('current_answers');
   sessionStorage.removeItem('is_reattempting');
+  clearActiveExamSession();
 
   // Record time for the last question being viewed
   const lastSectionKey = SECTION_ORDER[activeSectionIndex];
@@ -4855,11 +4950,14 @@ async function loadTestsDynamically(category, subCategory) {
             }
 
             // ── Mock Test Mode (CBT Instructions -> Official Structure Workstation) ──
+            sessionStorage.removeItem('current_answers');
+            sessionStorage.removeItem('is_reattempting');
+            clearActiveExamSession();
             selectedTestTitle = testData.testName || '';
             selectedTestMeta = testData;
             const structCfg = getExamStructureConfig(category, actualSub, testData);
             timingMode = structCfg.timingMode;
-            fetchQuestions(category, actualSub, testData.testId, testLang, { testName: testData.testName, testMeta: testData, keepTimingMode: true });
+            fetchQuestions(category, actualSub, testData.testId, testLang, { testName: testData.testName, testMeta: testData, keepTimingMode: true, forceFreshStart: true });
           };
           listContainer.appendChild(btn);
         });
@@ -4958,7 +5056,7 @@ function restartQuiz() {
   initFromURL(true);
 }
 
-// ── Reattempt Test (same test, reset all state) ──────
+// ── Reattempt Test (same test, reset all state & show Instructions) ──────
 function reattemptTest() {
   if (!ensureCbtDomMounted()) {
     ensureAuthenticatedForTest(() => reattemptTest(), 'Sign in with Google or your NJ Hub account to reattempt this mock test.');
@@ -4971,11 +5069,12 @@ function reattemptTest() {
   }
   if (timerBadge) timerBadge.classList.remove('danger');
 
-  // Clear saved answers
+  // Clear saved answers & active quiz session
   sessionStorage.removeItem('current_answers');
+  clearActiveExamSession();
   sessionStorage.setItem('is_reattempting', 'true');
 
-  // Reset scoring
+  // Reset scoring & timing mode for fresh attempt
   score = 0;
   correctCount = 0;
   wrongCount = 0;
@@ -4983,13 +5082,15 @@ function reattemptTest() {
   activeSectionIndex = 0;
   selectedOption = -1;
   answered = false;
+  const structCfg = getExamStructureConfig(selectedCategory, selectedSubCategory, selectedTestMeta);
+  timingMode = structCfg.timingMode;
   sectionTimeLeft = TIME_PER_SECTION;
 
   // Re-initialize quiz state (clears all saved answers + time tracking)
   initializeQuizState();
   questionStartTime = 0;
 
-  // Reset completed sections & re-enter CBT workstation
+  // Reset completed sections & re-open Instructions screen
   completedSections = new Set();
 
   // Clear save status and section breakdown from previous attempt
@@ -4998,19 +5099,10 @@ function reattemptTest() {
   const sectionBreakdownEl = document.getElementById('section-breakdown');
   if (sectionBreakdownEl) sectionBreakdownEl.innerHTML = '';
 
-  // Switch screens
+  // Switch to Instructions screen
   closeResultPalette();
   resultScreen.classList.add('hidden');
-  enterCbtWorkstationMode();
-  quizScreen.classList.remove('hidden');
-  window.scrollTo({ top: 0, behavior: 'smooth' });
-
-  // Re-sync the live language toggle
-  const liveToggle = document.getElementById('live-lang-toggle');
-  if (liveToggle) liveToggle.value = selectedMockTestLanguage;
-
-  // Start fresh from section 1, question 1
-  startSectionQuiz();
+  showInstructionsScreen();
 }
 
 // ── Previous Button Action ───────────────────────────
@@ -5037,6 +5129,7 @@ function confirmExitQuiz() {
   showCustomConfirm("Are you sure you want to exit the test? Your progress will be lost.", () => {
     sessionStorage.removeItem('current_answers');
     sessionStorage.removeItem('is_reattempting');
+    clearActiveExamSession();
     if (timerInterval) {
       clearInterval(timerInterval);
       timerInterval = null;
@@ -5730,6 +5823,7 @@ window.addEventListener('popstate', (e) => {
     }
     sessionStorage.removeItem('current_answers');
     sessionStorage.removeItem('is_reattempting');
+    clearActiveExamSession();
     if (timerInterval) {
       clearInterval(timerInterval);
       timerInterval = null;
@@ -6112,7 +6206,7 @@ function renderMyResults(results) {
       });
     }
 
-    // Wire up Retake button
+    // Wire up Retake button (shows Instructions before starting reattempt)
     const retakeBtn = card.querySelector('.retake-test-btn');
     if (retakeBtn) {
       retakeBtn.addEventListener('click', function () {
@@ -6120,9 +6214,11 @@ function renderMyResults(results) {
         const sub = this.dataset.sub;
         const test = this.dataset.test;
         if (exam && sub && test) {
+          sessionStorage.removeItem('current_answers');
+          clearActiveExamSession();
           sessionStorage.setItem('is_reattempting', 'true');
           hideAllScreens();
-          fetchQuestions(exam, sub, test, selectedMockTestLanguage, { skipInstructions: true });
+          fetchQuestions(exam, sub, test, selectedMockTestLanguage, { forceFreshStart: true });
         }
       });
     }
