@@ -29,10 +29,22 @@ jobs:
     timeout-minutes: 20
 
     steps:
+      - name: Check required secrets
+        id: check_secrets
+        env:
+          HAS_FIREBASE: ${{ secrets.FIREBASE_SERVICE_ACCOUNT != '' }}
+        run: |
+          echo "has_firebase=$HAS_FIREBASE" >> "$GITHUB_OUTPUT"
+          if [ "$HAS_FIREBASE" != "true" ] && [ "${{ inputs.dry_run }}" != "true" ]; then
+            echo "FIREBASE_SERVICE_ACCOUNT secret not configured yet — skipping weekly refresh cleanly."
+          fi
+
       - name: Checkout repository
+        if: steps.check_secrets.outputs.has_firebase == 'true' || inputs.dry_run == true
         uses: actions/checkout@v4
 
       - name: Setup Node.js
+        if: steps.check_secrets.outputs.has_firebase == 'true' || inputs.dry_run == true
         uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -40,10 +52,12 @@ jobs:
           cache-dependency-path: scripts/package.json
 
       - name: Install script dependencies
+        if: steps.check_secrets.outputs.has_firebase == 'true' || inputs.dry_run == true
         working-directory: scripts
         run: npm install --omit=dev
 
       - name: Run automated Sunday quiz pipeline
+        if: steps.check_secrets.outputs.has_firebase == 'true' || inputs.dry_run == true
         env:
           FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
