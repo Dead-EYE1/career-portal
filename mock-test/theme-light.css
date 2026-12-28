@@ -106,11 +106,6 @@
     box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
   }
 }
-.light-theme .sub-group-heading {
-  background: rgba(5, 150, 105, 0.08);
-  border-color: rgba(5, 150, 105, 0.2);
-  color: #047857;
-}
 @media (max-width: 480px) {
   .light-theme .sub-card {
     background: #ffffff;
@@ -433,4 +428,10 @@ html.light-theme .theme-icon-moon {
   background: #fef3c7;
   color: #b45309;
   border-color: #fcd34d;
+}
+
+.light-theme .new-week-pill {
+  background: #d1fae5;
+  color: #047857;
+  border-color: #6ee7b7;
 }

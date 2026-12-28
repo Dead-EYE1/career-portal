@@ -4793,8 +4793,8 @@ const CATEGORY_META = {
     desc: 'Practice Assam Police AB/UB Constable & Sub-Inspector full mock tests and previous year OMR papers with instant scoring.'
   },
   weekly_quiz: {
-    title: 'Weekly Quiz — Core, GS & Subject Practice',
-    desc: 'Attempt 10-minute rapid weekly quizzes across National & Assam Current Affairs, Quant, Reasoning, English, GS & Exam-Specific Subjects.'
+    title: 'Weekly Quiz — Quick Subject Drills',
+    desc: 'Rapid 10-minute weekly quizzes across Current Affairs, Assam GK, Maths, Reasoning, English & GS — refreshed every Sunday.'
   }
 };
 
@@ -4853,28 +4853,22 @@ function goBackToCategories() {
 }
 
 // ── Render Sub-Category Grid Dynamically ────────────
-const WEEKLY_QUIZ_GROUPS = {
-  core: { icon: '🔥', label: '1. High-Engagement Weekly Core Subjects' },
-  gs: { icon: '📖', label: '2. General Studies (GS) — SSC, Railways, APSC & ADRE' },
-  niche: { icon: '🎯', label: '3. Exam-Specific Niche Subjects — Banking, SSC & ADRE' }
-};
-
 const SUB_CATEGORIES = {
   weekly_quiz: [
-    { key: 'weekly_ca', group: 'core', icon: '🗞️', name: 'Weekly Current Affairs', desc: 'National & International — Appointments, Awards, Sports, Schemes (Past 7 Days)', keywords: 'weekly current affairs national international appointments awards sports summits defense schemes economic news sunday' },
-    { key: 'assam_ne_ca', group: 'core', icon: '🏔️', name: 'Assam & Northeast CA + Static GK', desc: 'Assam Cabinet, State Schemes, Bihu, Parks, APSC/ADRE & NE News', keywords: 'assam northeast current affairs static gk cabinet schemes bihu cultural festivals national parks apsc adre' },
-    { key: 'math', group: 'core', icon: '➗', name: 'Quantitative Aptitude / Numerical Ability', desc: 'Simplification, Number Series, Profit & Loss, Ratio & Data Interpretation (DI)', keywords: 'quant mathematics math numerical ability simplification number series percentage profit loss data interpretation di' },
-    { key: 'reasoning', group: 'core', icon: '🧠', name: 'Reasoning Ability', desc: 'Seating Arrangement, Syllogism, Coding-Decoding, Blood Relations & Direction Sense', keywords: 'reasoning ability seating arrangement syllogism coding decoding blood relations direction sense speed booster' },
-    { key: 'english', group: 'core', icon: '🔤', name: 'General English', desc: 'Reading Comprehension, Cloze Test, Error Spotting, Idioms & Synonyms/Antonyms', keywords: 'general english reading comprehension rc cloze test error spotting idioms phrases synonyms antonyms' },
-    { key: 'gk', group: 'gs', icon: '🏆', name: 'Weekly GS Mega Quiz', desc: 'Combined History, Polity, Geography, Science & Economy Mega Revision', keywords: 'weekly gs mega quiz general knowledge general studies combined gk' },
-    { key: 'history_culture', group: 'gs', icon: '🏺', name: 'Indian History & Art/Culture', desc: 'Ancient, Medieval, Modern Freedom Struggle & Assam History (Ahom, Moamoria)', keywords: 'indian history art culture ancient medieval modern freedom struggle assam history ahom dynasty moamoria rebellion' },
-    { key: 'polity', group: 'gs', icon: '⚖️', name: 'Indian Polity & Constitution', desc: 'Fundamental Rights, Parliament, Panchayati Raj, Amendments & Assam Governance', keywords: 'indian polity constitution fundamental rights parliament panchayati raj constitutional amendments assam governance' },
-    { key: 'geography', group: 'gs', icon: '🗺️', name: 'Geography (India, World & Assam)', desc: 'Rivers, Soil, Climate, Minerals, National Parks & Northeast Physical Geography', keywords: 'geography india world assam rivers soil climate minerals national parks biosphere reserves northeast' },
-    { key: 'general_science', group: 'gs', icon: '🔬', name: 'General Science (Class 8–10 NCERT)', desc: 'Everyday Physics, Chemistry & Biology (RRB NTPC, Group D, SSC GD & ADRE)', keywords: 'general science ncert class 8 9 10 physics chemistry biology rrb ntpc group d ssc gd adre' },
-    { key: 'economy_budget', group: 'gs', icon: '💹', name: 'Indian Economy & Budget', desc: 'Union Budget, Assam State Budget, RBI Policies & Five-Year Plans', keywords: 'indian economy budget union budget assam state budget rbi policies five year plans' },
-    { key: 'banking_awareness', group: 'niche', icon: '🏦', name: 'Banking & Financial Awareness', desc: 'RBI Circulars, Repo Rate, Banking Terms, NPAs & Financial Institutions', keywords: 'banking financial awareness rbi circulars repo rate banking terms npa ibps sbi rrb' },
-    { key: 'computer', group: 'niche', icon: '💻', name: 'Computer Knowledge', desc: 'MS Office Shortcuts, Networking, Cybersecurity, DBMS & Hardware/Software', keywords: 'computer knowledge awareness ms office shortcuts networking cybersecurity dbms hardware software rrb clerk ssc cgl tier 2 adre' },
-    { key: 'static_gk', group: 'niche', icon: '🌍', name: 'Static GK', desc: 'Important Days & Themes, Headquarters, Dams, Airports, Folk Dances & Books', keywords: 'static gk important days themes headquarters organizations dams airports folk dances books authors' }
+    { key: 'weekly_ca', icon: '🗞️', name: 'Sunday CA Express', desc: 'National & World News', keywords: 'weekly current affairs sunday ca express national international appointments awards sports schemes' },
+    { key: 'assam_ne_ca', icon: '🏔️', name: 'Assam & NE Pulse', desc: 'State News & Bihu GK', keywords: 'assam northeast current affairs static gk cabinet schemes bihu cultural festivals parks apsc adre' },
+    { key: 'math', icon: '➗', name: 'Maths Speed Drill', desc: 'DI, Series & Profit', keywords: 'quant mathematics math numerical ability simplification number series percentage profit loss di' },
+    { key: 'reasoning', icon: '🧠', name: 'Reasoning Sprint', desc: 'Puzzles & Speed Sets', keywords: 'reasoning ability seating syllogism coding decoding blood relations direction sense speed booster' },
+    { key: 'english', icon: '🔤', name: 'English Booster', desc: 'RC, Cloze & Errors', keywords: 'general english reading comprehension rc cloze test error spotting idioms synonyms antonyms' },
+    { key: 'gk', icon: '🏆', name: 'GS Mega Quiz', desc: 'Mixed Weekly GS Set', keywords: 'weekly gs mega quiz general knowledge general studies combined gk' },
+    { key: 'history_culture', icon: '🏺', name: 'History & Culture', desc: 'Ancient to Ahom Era', keywords: 'indian history art culture ancient medieval modern freedom struggle assam history ahom moamoria' },
+    { key: 'polity', icon: '⚖️', name: 'Indian Polity', desc: 'Rights, Acts & Assam', keywords: 'indian polity constitution fundamental rights parliament panchayati raj amendments assam governance' },
+    { key: 'geography', icon: '🗺️', name: 'Geography & Parks', desc: 'Rivers, Maps & NE', keywords: 'geography india world assam rivers soil climate minerals national parks biosphere northeast' },
+    { key: 'general_science', icon: '🔬', name: 'NCERT Science', desc: 'Physics, Chem & Bio', keywords: 'general science ncert class 8 9 10 physics chemistry biology rrb ntpc group d ssc gd adre' },
+    { key: 'economy_budget', icon: '💹', name: 'Economy & Budget', desc: 'Union, Assam & RBI', keywords: 'indian economy budget union budget assam state budget rbi policies five year plans' },
+    { key: 'banking_awareness', icon: '🏦', name: 'Banking & RBI', desc: 'Repo Rate & Finance', keywords: 'banking financial awareness rbi circulars repo rate banking terms npa ibps sbi rrb' },
+    { key: 'computer', icon: '💻', name: 'Computer Quiz', desc: 'Office, Cyber & DBMS', keywords: 'computer knowledge awareness ms office shortcuts networking cybersecurity dbms hardware software' },
+    { key: 'static_gk', icon: '🌍', name: 'Static GK Shots', desc: 'Days, Dams & Books', keywords: 'static gk important days themes headquarters organizations dams airports folk dances books' }
   ],
   banking: [
     { key: 'rrb_clerk', icon: '🌾', name: 'RRB Clerk (IBPS RRB)', desc: 'Office Assistant Free Mock Test', keywords: 'ibps rrb clerk office assistant gramin bank' },
@@ -4986,18 +4980,7 @@ function renderSubCategoryGrid(category, filterText = '') {
     return;
   }
 
-  let lastGroup = '';
   items.forEach(item => {
-    if (item.group && item.group !== lastGroup) {
-      lastGroup = item.group;
-      const gMeta = WEEKLY_QUIZ_GROUPS[item.group];
-      if (gMeta) {
-        const hdr = document.createElement('div');
-        hdr.className = 'sub-group-heading';
-        hdr.innerHTML = `<span class="sub-group-icon">${gMeta.icon}</span><span>${gMeta.label}</span>`;
-        grid.appendChild(hdr);
-      }
-    }
     const btn = document.createElement('button');
     btn.className = 'sub-card';
     btn.innerHTML = `
@@ -5116,20 +5099,45 @@ async function loadTestsDynamically(category, subCategory) {
       });
     }
 
+function getCurrentIsoWeekKey() {
+  // Use IST (UTC+05:30) calendar date so Sunday 06:30 AM IST drops align consistently
+  const istNow = new Date(Date.now() + 330 * 60 * 1000);
+  const utc = new Date(Date.UTC(istNow.getUTCFullYear(), istNow.getUTCMonth(), istNow.getUTCDate()));
+  const dayNum = utc.getUTCDay() || 7;
+  utc.setUTCDate(utc.getUTCDate() + 4 - dayNum);
+  const yearStart = new Date(Date.UTC(utc.getUTCFullYear(), 0, 1));
+  const weekNo = Math.ceil((((utc - yearStart) / 86400000) + 1) / 7);
+  return `${utc.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
+}
+
+function getTestCreatedMs(data) {
+  const c = data?.createdAt;
+  if (!c) return 0;
+  if (typeof c.toMillis === 'function') return c.toMillis();
+  if (typeof c.seconds === 'number') return c.seconds * 1000;
+  const parsed = Date.parse(c);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
     if (matchedDocs.length === 0) {
-      listContainer.innerHTML = `<div style="grid-column: span 2; text-align: center; color: var(--text-secondary); padding: 20px;">No tests available for this selection.</div>`;
+      listContainer.innerHTML = `<div style="grid-column: 1 / -1; text-align: center; color: var(--text-secondary); padding: 20px;">No tests available for this selection.</div>`;
     } else {
-      // Sort tests by extracting the number from testId (e.g. "test12" → 12), newest first
+      const currentWeekKey = getCurrentIsoWeekKey();
       const extractNum = (str) => {
-        const match = (str || '').match(/(\d+)/);
+        const match = String(str || '').match(/(\d+)/);
         return match ? parseInt(match[1], 10) : 0;
       };
       const sortedDocs = [...matchedDocs].sort((a, b) => {
         const aData = a.data();
         const bData = b.data();
+        const aWeek = String(aData.weekKey || '');
+        const bWeek = String(bData.weekKey || '');
+        if (aWeek !== bWeek) return bWeek.localeCompare(aWeek);
+        const timeDiff = getTestCreatedMs(bData) - getTestCreatedMs(aData);
+        if (timeDiff !== 0) return timeDiff;
         const aNum = extractNum(aData.testId) || extractNum(aData.testName);
         const bNum = extractNum(bData.testId) || extractNum(bData.testName);
-        return bNum - aNum; // Descending: highest number first
+        return bNum - aNum;
       });
 
       // Extract unique subjects
@@ -5199,14 +5207,24 @@ async function loadTestsDynamically(category, subCategory) {
           btn.className = 'sub-card';
           const testStage = showStageTabs ? detectTestStage(testData, category, subCategory) : '';
           const stageLabel = testStage === 'stage2' ? stageMeta.stage2Label : (testStage === 'stage1' ? stageMeta.stage1Label : '');
+          const isNewWeek = Boolean(testData.weekKey && testData.weekKey === currentWeekKey);
           const stageBadgeHtml = stageLabel
             ? `<span class="test-stage-pill ${testStage === 'stage2' ? 'is-stage2' : 'is-stage1'}">${stageLabel}</span>`
             : '';
+          const weekBadgeHtml = isNewWeek
+            ? `<span class="new-week-pill">NEW THIS WEEK</span>`
+            : '';
+          const badgesWrapHtml = (stageBadgeHtml || weekBadgeHtml)
+            ? `<div class="test-card-badges">${weekBadgeHtml}${stageBadgeHtml}</div>`
+            : '';
+          const metaSubtext = testData.weekRangeLabel
+            ? `${testData.weekRangeLabel} • ${testData.questionCount || 15} Qs`
+            : (isStudyMode ? 'Study questions & answers' : 'Start practice mock test');
           btn.innerHTML = `
                 <span class="sub-icon">${isStudyMode ? '📖' : '📝'}</span>
                 <span class="sub-name">${testData.testName || 'Practice Test'}</span>
-                <span class="sub-desc">${isStudyMode ? 'Study questions & answers' : 'Start practice mock test'}</span>
-                ${stageBadgeHtml}
+                <span class="sub-desc">${metaSubtext}</span>
+                ${badgesWrapHtml}
               `;
           btn.onclick = () => {
             const actualSub = testData.subCategory || subCategory;
@@ -6201,12 +6219,12 @@ function initMocktestSearch() {
     { exam: 'assam_tet', sub: 'ctet', icon: '🏫', title: 'CTET Free Mock Test', subtitle: 'Teaching • Central Teacher Eligibility Test', keywords: 'ctet teaching teacher eligibility' },
     { exam: 'assam_tet', sub: null, icon: '🎓', title: 'All Teaching / Assam TET Mock Tests', subtitle: 'Teaching • LP/UP TET, GT/PGT & CTET', keywords: 'assam tet teacher lp up gt pgt ctet teaching' },
     { exam: 'assam_police', sub: null, icon: '👮', title: 'Assam Police Free Mock Test', subtitle: 'Assam State • Constable AB/UB & SI SLPRB', keywords: 'assam police constable si slprb forest guard' },
-    { exam: 'weekly_quiz', sub: 'weekly_ca', icon: '🗞️', title: 'Weekly Current Affairs Quiz', subtitle: 'Weekly Quiz • National & International (7-Day News)', keywords: 'weekly quiz current affairs appointments awards sports schemes' },
-    { exam: 'weekly_quiz', sub: 'assam_ne_ca', icon: '🏔️', title: 'Assam & Northeast CA + Static GK', subtitle: 'Weekly Quiz • Assam Cabinet, Schemes, Bihu & Parks', keywords: 'weekly quiz assam northeast current affairs static gk' },
-    { exam: 'weekly_quiz', sub: 'banking_awareness', icon: '🏦', title: 'Banking & Financial Awareness Quiz', subtitle: 'Weekly Quiz • RBI, Repo Rate & NPAs', keywords: 'weekly quiz banking financial awareness rbi npa' },
-    { exam: 'weekly_quiz', sub: 'computer', icon: '💻', title: 'Computer Knowledge Weekly Quiz', subtitle: 'Weekly Quiz • MS Office, Networking, DBMS & Cyber', keywords: 'weekly quiz computer knowledge awareness ms office' },
-    { exam: 'weekly_quiz', sub: 'static_gk', icon: '🌍', title: 'Static GK Weekly Quiz', subtitle: 'Weekly Quiz • Days, Dams, Airports, Dances & Books', keywords: 'weekly quiz static gk days dams airports folk dances' },
-    { exam: 'weekly_quiz', sub: null, icon: '📚', title: 'All Weekly Quizzes (14 Subjects)', subtitle: 'Weekly Quiz • CA, Assam GK, Quant, Reasoning, English, GS & Niche', keywords: 'weekly quiz current affairs assam gk math quant reasoning english gs history polity geography science economy computer static' }
+    { exam: 'weekly_quiz', sub: 'weekly_ca', icon: '🗞️', title: 'Sunday CA Express', subtitle: 'Weekly Quiz • National & World News', keywords: 'weekly quiz sunday ca express current affairs national international' },
+    { exam: 'weekly_quiz', sub: 'assam_ne_ca', icon: '🏔️', title: 'Assam & NE Pulse', subtitle: 'Weekly Quiz • State News & Bihu GK', keywords: 'weekly quiz assam northeast pulse current affairs static gk' },
+    { exam: 'weekly_quiz', sub: 'banking_awareness', icon: '🏦', title: 'Banking & RBI Quiz', subtitle: 'Weekly Quiz • Repo Rate & Finance', keywords: 'weekly quiz banking rbi financial awareness repo npa' },
+    { exam: 'weekly_quiz', sub: 'computer', icon: '💻', title: 'Computer Quiz', subtitle: 'Weekly Quiz • Office, Cyber & DBMS', keywords: 'weekly quiz computer knowledge awareness ms office' },
+    { exam: 'weekly_quiz', sub: 'static_gk', icon: '🌍', title: 'Static GK Shots', subtitle: 'Weekly Quiz • Days, Dams & Books', keywords: 'weekly quiz static gk days dams airports folk dances' },
+    { exam: 'weekly_quiz', sub: null, icon: '📚', title: 'All Weekly Quizzes (14 Subjects)', subtitle: 'Weekly Quiz • CA, Assam GK, Maths, GS & Niche', keywords: 'weekly quiz current affairs assam gk math quant reasoning english gs history polity geography science economy computer static' }
   ];
 
   function navigateToSearchItem(exam, sub) {

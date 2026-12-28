@@ -1,0 +1,13 @@
+{
+  "name": "njhub-career-portal-scripts",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Automated weekly quiz generation and Firestore seeding scripts for RankKendra",
+  "scripts": {
+    "weekly-refresh": "node weekly-quiz-refresh.js",
+    "weekly-dry-run": "node weekly-quiz-refresh.js --dry-run"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.0.0"
+  }
+}

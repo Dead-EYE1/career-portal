@@ -1,0 +1,59 @@
+name: Weekly Quiz Auto-Refresh (RankKendra)
+
+on:
+  schedule:
+    # Runs every Sunday at 01:00 UTC (06:30 AM IST)
+    - cron: '0 1 * * 0'
+  workflow_dispatch:
+    inputs:
+      subject:
+        description: 'Optional comma-separated subCategory keys (blank = all)'
+        required: false
+        default: ''
+      dry_run:
+        description: 'Validate and preview without writing to Firestore'
+        required: false
+        type: boolean
+        default: false
+      count:
+        description: 'Questions per weekly quiz test'
+        required: false
+        default: '15'
+
+permissions:
+  contents: read
+
+jobs:
+  refresh-weekly-quizzes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: scripts/package.json
+
+      - name: Install script dependencies
+        working-directory: scripts
+        run: npm install --omit=dev
+
+      - name: Run automated Sunday quiz pipeline
+        env:
+          FIREBASE_SERVICE_ACCOUNT_JSON: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-2.5-flash' }}
+        run: |
+          ARGS="--count=${{ github.event.inputs.count || '15' }}"
+          if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then
+            ARGS="$ARGS --dry-run"
+          fi
+          if [ -n "${{ github.event.inputs.subject }}" ]; then
+            ARGS="$ARGS --subject=${{ github.event.inputs.subject }}"
+          fi
+          node scripts/weekly-quiz-refresh.js $ARGS
