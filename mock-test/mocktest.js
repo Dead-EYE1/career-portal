@@ -1169,12 +1169,21 @@ function moveToNextSessionGroup() {
 // Define the sequence of sections and timing (e.g., 15 minutes per section)
 let SECTION_ORDER = ['reasoning', 'gk', 'quant', 'english'];
 const SECTION_NAMES = {
-  'reasoning': 'Reasoning',
-  'gk': 'General Awareness',
+  'reasoning': 'Reasoning Ability',
+  'gk': 'Weekly GS & General Awareness',
   'quant': 'Quantitative Aptitude',
-  'english': 'English',
+  'english': 'General English',
   'hindi': 'Hindi',
   'computer': 'Computer Knowledge',
+  'weekly_ca': 'Weekly Current Affairs',
+  'assam_ne_ca': 'Assam & NE Current Affairs + GK',
+  'history_culture': 'Indian History & Art/Culture',
+  'polity': 'Indian Polity & Constitution',
+  'geography': 'Geography (India, World & Assam)',
+  'general_science': 'General Science (NCERT 8–10)',
+  'economy_budget': 'Indian Economy & Budget',
+  'banking_awareness': 'Banking & Financial Awareness',
+  'static_gk': 'Static GK',
   'general': 'General',
   'assamese': 'Assamese',
   'bengali': 'Bengali',
@@ -4784,8 +4793,8 @@ const CATEGORY_META = {
     desc: 'Practice Assam Police AB/UB Constable & Sub-Inspector full mock tests and previous year OMR papers with instant scoring.'
   },
   weekly_quiz: {
-    title: 'Weekly GK & Subject Practice Quizzes',
-    desc: 'Attempt 10-minute rapid weekly quizzes across General Knowledge, Maths, Reasoning, Hindi & English.'
+    title: 'Weekly Quiz — Core, GS & Subject Practice',
+    desc: 'Attempt 10-minute rapid weekly quizzes across National & Assam Current Affairs, Quant, Reasoning, English, GS & Exam-Specific Subjects.'
   }
 };
 
@@ -4844,13 +4853,28 @@ function goBackToCategories() {
 }
 
 // ── Render Sub-Category Grid Dynamically ────────────
+const WEEKLY_QUIZ_GROUPS = {
+  core: { icon: '🔥', label: '1. High-Engagement Weekly Core Subjects' },
+  gs: { icon: '📖', label: '2. General Studies (GS) — SSC, Railways, APSC & ADRE' },
+  niche: { icon: '🎯', label: '3. Exam-Specific Niche Subjects — Banking, SSC & ADRE' }
+};
+
 const SUB_CATEGORIES = {
   weekly_quiz: [
-    { key: 'gk', icon: '🌍', name: 'GK / GS', desc: 'General Knowledge & Studies' },
-    { key: 'math', icon: '➗', name: 'Math', desc: 'Mathematics' },
-    { key: 'reasoning', icon: '🧠', name: 'Reasoning', desc: 'Logical Reasoning' },
-    { key: 'hindi', icon: 'अ', name: 'Hindi', desc: 'Hindi Language' },
-    { key: 'english', icon: 'A', name: 'English', desc: 'English Language' }
+    { key: 'weekly_ca', group: 'core', icon: '🗞️', name: 'Weekly Current Affairs', desc: 'National & International — Appointments, Awards, Sports, Schemes (Past 7 Days)', keywords: 'weekly current affairs national international appointments awards sports summits defense schemes economic news sunday' },
+    { key: 'assam_ne_ca', group: 'core', icon: '🏔️', name: 'Assam & Northeast CA + Static GK', desc: 'Assam Cabinet, State Schemes, Bihu, Parks, APSC/ADRE & NE News', keywords: 'assam northeast current affairs static gk cabinet schemes bihu cultural festivals national parks apsc adre' },
+    { key: 'math', group: 'core', icon: '➗', name: 'Quantitative Aptitude / Numerical Ability', desc: 'Simplification, Number Series, Profit & Loss, Ratio & Data Interpretation (DI)', keywords: 'quant mathematics math numerical ability simplification number series percentage profit loss data interpretation di' },
+    { key: 'reasoning', group: 'core', icon: '🧠', name: 'Reasoning Ability', desc: 'Seating Arrangement, Syllogism, Coding-Decoding, Blood Relations & Direction Sense', keywords: 'reasoning ability seating arrangement syllogism coding decoding blood relations direction sense speed booster' },
+    { key: 'english', group: 'core', icon: '🔤', name: 'General English', desc: 'Reading Comprehension, Cloze Test, Error Spotting, Idioms & Synonyms/Antonyms', keywords: 'general english reading comprehension rc cloze test error spotting idioms phrases synonyms antonyms' },
+    { key: 'gk', group: 'gs', icon: '🏆', name: 'Weekly GS Mega Quiz', desc: 'Combined History, Polity, Geography, Science & Economy Mega Revision', keywords: 'weekly gs mega quiz general knowledge general studies combined gk' },
+    { key: 'history_culture', group: 'gs', icon: '🏺', name: 'Indian History & Art/Culture', desc: 'Ancient, Medieval, Modern Freedom Struggle & Assam History (Ahom, Moamoria)', keywords: 'indian history art culture ancient medieval modern freedom struggle assam history ahom dynasty moamoria rebellion' },
+    { key: 'polity', group: 'gs', icon: '⚖️', name: 'Indian Polity & Constitution', desc: 'Fundamental Rights, Parliament, Panchayati Raj, Amendments & Assam Governance', keywords: 'indian polity constitution fundamental rights parliament panchayati raj constitutional amendments assam governance' },
+    { key: 'geography', group: 'gs', icon: '🗺️', name: 'Geography (India, World & Assam)', desc: 'Rivers, Soil, Climate, Minerals, National Parks & Northeast Physical Geography', keywords: 'geography india world assam rivers soil climate minerals national parks biosphere reserves northeast' },
+    { key: 'general_science', group: 'gs', icon: '🔬', name: 'General Science (Class 8–10 NCERT)', desc: 'Everyday Physics, Chemistry & Biology (RRB NTPC, Group D, SSC GD & ADRE)', keywords: 'general science ncert class 8 9 10 physics chemistry biology rrb ntpc group d ssc gd adre' },
+    { key: 'economy_budget', group: 'gs', icon: '💹', name: 'Indian Economy & Budget', desc: 'Union Budget, Assam State Budget, RBI Policies & Five-Year Plans', keywords: 'indian economy budget union budget assam state budget rbi policies five year plans' },
+    { key: 'banking_awareness', group: 'niche', icon: '🏦', name: 'Banking & Financial Awareness', desc: 'RBI Circulars, Repo Rate, Banking Terms, NPAs & Financial Institutions', keywords: 'banking financial awareness rbi circulars repo rate banking terms npa ibps sbi rrb' },
+    { key: 'computer', group: 'niche', icon: '💻', name: 'Computer Knowledge', desc: 'MS Office Shortcuts, Networking, Cybersecurity, DBMS & Hardware/Software', keywords: 'computer knowledge awareness ms office shortcuts networking cybersecurity dbms hardware software rrb clerk ssc cgl tier 2 adre' },
+    { key: 'static_gk', group: 'niche', icon: '🌍', name: 'Static GK', desc: 'Important Days & Themes, Headquarters, Dams, Airports, Folk Dances & Books', keywords: 'static gk important days themes headquarters organizations dams airports folk dances books authors' }
   ],
   banking: [
     { key: 'rrb_clerk', icon: '🌾', name: 'RRB Clerk (IBPS RRB)', desc: 'Office Assistant Free Mock Test', keywords: 'ibps rrb clerk office assistant gramin bank' },
@@ -4962,7 +4986,18 @@ function renderSubCategoryGrid(category, filterText = '') {
     return;
   }
 
+  let lastGroup = '';
   items.forEach(item => {
+    if (item.group && item.group !== lastGroup) {
+      lastGroup = item.group;
+      const gMeta = WEEKLY_QUIZ_GROUPS[item.group];
+      if (gMeta) {
+        const hdr = document.createElement('div');
+        hdr.className = 'sub-group-heading';
+        hdr.innerHTML = `<span class="sub-group-icon">${gMeta.icon}</span><span>${gMeta.label}</span>`;
+        grid.appendChild(hdr);
+      }
+    }
     const btn = document.createElement('button');
     btn.className = 'sub-card';
     btn.innerHTML = `
@@ -5046,7 +5081,17 @@ async function loadTestsDynamically(category, subCategory) {
     agniveer_army: ['army', 'gd', 'clerk', 'tradesman'],
     agniveer_navy: ['navy', 'ssr', 'mr'],
     agniveer_airforce: ['air force', 'airforce', 'vayu', 'group x', 'group y'],
-    cds_nda: ['nda', 'cds']
+    cds_nda: ['nda', 'cds'],
+    weekly_ca: ['current affairs', 'weekly ca', 'national', 'international'],
+    assam_ne_ca: ['assam', 'northeast', 'bihu', 'cabinet'],
+    history_culture: ['history', 'culture', 'ahom', 'freedom'],
+    polity: ['polity', 'constitution', 'parliament'],
+    geography: ['geography', 'rivers', 'national parks'],
+    general_science: ['science', 'physics', 'chemistry', 'biology'],
+    economy_budget: ['economy', 'budget', 'rbi', 'five-year'],
+    banking_awareness: ['banking awareness', 'financial awareness', 'repo', 'npa'],
+    computer: ['computer', 'ms office', 'networking', 'dbms'],
+    static_gk: ['static gk', 'dams', 'airports', 'folk', 'books']
   };
 
   try {
@@ -6156,7 +6201,12 @@ function initMocktestSearch() {
     { exam: 'assam_tet', sub: 'ctet', icon: '🏫', title: 'CTET Free Mock Test', subtitle: 'Teaching • Central Teacher Eligibility Test', keywords: 'ctet teaching teacher eligibility' },
     { exam: 'assam_tet', sub: null, icon: '🎓', title: 'All Teaching / Assam TET Mock Tests', subtitle: 'Teaching • LP/UP TET, GT/PGT & CTET', keywords: 'assam tet teacher lp up gt pgt ctet teaching' },
     { exam: 'assam_police', sub: null, icon: '👮', title: 'Assam Police Free Mock Test', subtitle: 'Assam State • Constable AB/UB & SI SLPRB', keywords: 'assam police constable si slprb forest guard' },
-    { exam: 'weekly_quiz', sub: null, icon: '📚', title: 'Weekly Subject Quizzes', subtitle: 'GK, Maths, Reasoning, Hindi & English', keywords: 'weekly quiz gk math reasoning hindi english' }
+    { exam: 'weekly_quiz', sub: 'weekly_ca', icon: '🗞️', title: 'Weekly Current Affairs Quiz', subtitle: 'Weekly Quiz • National & International (7-Day News)', keywords: 'weekly quiz current affairs appointments awards sports schemes' },
+    { exam: 'weekly_quiz', sub: 'assam_ne_ca', icon: '🏔️', title: 'Assam & Northeast CA + Static GK', subtitle: 'Weekly Quiz • Assam Cabinet, Schemes, Bihu & Parks', keywords: 'weekly quiz assam northeast current affairs static gk' },
+    { exam: 'weekly_quiz', sub: 'banking_awareness', icon: '🏦', title: 'Banking & Financial Awareness Quiz', subtitle: 'Weekly Quiz • RBI, Repo Rate & NPAs', keywords: 'weekly quiz banking financial awareness rbi npa' },
+    { exam: 'weekly_quiz', sub: 'computer', icon: '💻', title: 'Computer Knowledge Weekly Quiz', subtitle: 'Weekly Quiz • MS Office, Networking, DBMS & Cyber', keywords: 'weekly quiz computer knowledge awareness ms office' },
+    { exam: 'weekly_quiz', sub: 'static_gk', icon: '🌍', title: 'Static GK Weekly Quiz', subtitle: 'Weekly Quiz • Days, Dams, Airports, Dances & Books', keywords: 'weekly quiz static gk days dams airports folk dances' },
+    { exam: 'weekly_quiz', sub: null, icon: '📚', title: 'All Weekly Quizzes (14 Subjects)', subtitle: 'Weekly Quiz • CA, Assam GK, Quant, Reasoning, English, GS & Niche', keywords: 'weekly quiz current affairs assam gk math quant reasoning english gs history polity geography science economy computer static' }
   ];
 
   function navigateToSearchItem(exam, sub) {
