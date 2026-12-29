@@ -390,7 +390,8 @@ async function callOpenRouterJson(systemPrompt, userPrompt, temperature = 0.35) 
     const body = {
       model,
       temperature,
-      max_tokens: 8192,
+      max_tokens: 6144,
+      reasoning: { effort: 'low', exclude: true },
       response_format: { type: 'json_object' },
       messages: [
         { role: 'system', content: systemPrompt },
@@ -398,37 +399,29 @@ async function callOpenRouterJson(systemPrompt, userPrompt, temperature = 0.35) 
       ]
     };
 
-    for (let attempt = 0; attempt < 2; attempt++) {
-      try {
-        const res = await postJsonHttps(endpoint, body, 120000, {
-          Authorization: `Bearer ${apiKey}`,
-          'HTTP-Referer': 'https://www.newjobupdates.in',
-          'X-Title': 'RankKendra Weekly Quiz'
-        });
-        if (res.status >= 200 && res.status < 300) {
-          const payload = JSON.parse(res.text);
-          const content = payload?.choices?.[0]?.message?.content;
-          if (typeof content === 'string' && content.trim()) {
-            return content;
-          }
-          lastErr = new Error(`OpenRouter (${model}) returned empty content`);
-          break;
+    try {
+      const res = await postJsonHttps(endpoint, body, 90000, {
+        Authorization: `Bearer ${apiKey}`,
+        'HTTP-Referer': 'https://www.newjobupdates.in',
+        'X-Title': 'RankKendra Weekly Quiz'
+      });
+      if (res.status >= 200 && res.status < 300) {
+        const payload = JSON.parse(res.text);
+        const content = payload?.choices?.[0]?.message?.content;
+        if (typeof content === 'string' && content.trim()) {
+          return content;
         }
-
-        lastErr = new Error(`OpenRouter (${model}) HTTP ${res.status}: ${res.text.slice(0, 240)}`);
-        if (res.status === 404 || res.status === 400 || res.status === 429) break;
-        if (res.status === 503 || res.status >= 500) {
-          await new Promise(r => setTimeout(r, (attempt + 1) * 2000));
-          continue;
-        }
-        throw lastErr;
-      } catch (err) {
-        lastErr = err;
-        if (attempt === 0) {
-          await new Promise(r => setTimeout(r, 2000));
-          continue;
-        }
+        lastErr = new Error(`OpenRouter (${model}) returned empty content`);
+        continue;
       }
+
+      lastErr = new Error(`OpenRouter (${model}) HTTP ${res.status}: ${res.text.slice(0, 240)}`);
+      if (res.status === 404 || res.status === 400 || res.status === 429 || res.status >= 500) {
+        continue;
+      }
+      throw lastErr;
+    } catch (err) {
+      lastErr = err;
     }
   }
   throw lastErr || new Error('OpenRouter request failed');
