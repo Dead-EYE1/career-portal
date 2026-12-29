@@ -5630,6 +5630,13 @@ html.light-theme .theme-icon-moon {
     linear-gradient(160deg, #2b1224 0%, #881337 56%, #0f172a 100%);
 }
 
+.rk-hc-card[data-theme="amber"] .rk-hc-poster {
+  background:
+    radial-gradient(circle at 85% 16%, rgba(251, 191, 36, 0.36), transparent 46%),
+    radial-gradient(circle at 14% 86%, rgba(16, 185, 129, 0.24), transparent 46%),
+    linear-gradient(160deg, #291806 0%, #92400e 56%, #0f172a 100%);
+}
+
 .rk-hc-poster-top {
   display: flex;
   align-items: center;

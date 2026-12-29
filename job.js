@@ -700,7 +700,7 @@ function initRankKendraCoverflow() {
 
   const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const autoplay = root.dataset.autoplay === '1' && total > 1 && !reducedMotion;
-  const speedMs = Math.max(2, Math.min(15, parseInt(root.dataset.speed || '4', 10) || 4)) * 1000;
+  const speedMs = Math.max(2, Math.min(15, parseInt(root.dataset.speed || '5', 10) || 5)) * 1000;
   let timer = null;
   let paused = false;
 
