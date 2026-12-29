@@ -3,10 +3,10 @@
  *
  * Hybrid architecture:
  *  - Track A (News / Current Affairs): Fetches past-7-day RSS headlines and
- *    generates grounded bilingual MCQs via Gemini API.
+ *    generates grounded bilingual MCQs via two-step Maker ↔ Verifier AI.
  *  - Track B (Core / GS / Niche Bank): Maintains a rolling Firestore
  *    `weekly_bank` collection with parametric Maths & Reasoning generators
- *    plus automated Gemini topic-batch top-ups when unused pool < 30.
+ *    plus automated two-step AI (Gemini ↔ OpenAI) topic-batch top-ups.
  *  - Mega Quiz (`gk`): Combines 3 questions from each of the 5 GS subjects.
  *
  * CLI flags:
@@ -72,6 +72,13 @@ const SUBJECT_CONFIG = {
     section: 'english',
     onlyEnglish: true,
     focus: 'Error spotting, idioms & phrases, one-word substitution, synonyms/antonyms, fill-in-the-blank grammar for SSC/Banking/ADRE'
+  },
+  hindi: {
+    track: 'ai_bank',
+    title: 'Hindi Booster',
+    section: 'hindi',
+    onlyHindi: true,
+    focus: 'General Hindi (सामान्य हिन्दी) — संधि, समास, पर्यायवाची, विलोम शब्द, मुहावरे एवं लोकोक्तियाँ, वाक्य शुद्धि, वाक्यांश के लिए एक शब्द (SSC GD / RRB / State exams standard)'
   },
   history_culture: {
     track: 'ai_bank',
@@ -206,64 +213,92 @@ function initFirestoreIfAvailable(dryRun) {
 function normalizeStem(text, preserveNumbers = false) {
   const s = String(text || '').toLowerCase();
   return (preserveNumbers ? s : s.replace(/\d+/g, '#'))
-    .replace(/[^a-z0-9#\s]/g, ' ')
+    .replace(/[^\p{L}\p{N}#\s]/gu, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }
 
-function validateQuestion(raw) {
-  if (!raw || typeof raw !== 'object') return { ok: false, reason: 'not object' };
-  const qEn = String(raw.questionText_en || '').trim();
-  const a = String(raw.a_en || '').trim();
-  const b = String(raw.b_en || '').trim();
-  const c = String(raw.c_en || '').trim();
-  const d = String(raw.d_en || '').trim();
-  const correct = String(raw.correct || '').toLowerCase().trim();
-  const expEn = String(raw.explanation_en || '').trim();
-
-  if (qEn.length < 15 || qEn.length > 900) return { ok: false, reason: 'questionText_en length' };
-  if (!a || !b || !c || !d) return { ok: false, reason: 'missing option' };
-  if (new Set([a.toLowerCase(), b.toLowerCase(), c.toLowerCase(), d.toLowerCase()]).size < 4) {
-    return { ok: false, reason: 'duplicate options' };
-  }
-  if (!VALID_ANSWERS.has(correct)) return { ok: false, reason: `invalid correct "${correct}"` };
-  if (expEn.length < 8) return { ok: false, reason: 'missing explanation' };
-  if (/check official website|lorem ipsum|placeholder|tbd/i.test(qEn + ' ' + expEn)) {
-    return { ok: false, reason: 'placeholder text' };
-  }
-
-  return {
-    ok: true,
-    question: {
-      questionText_en: qEn,
-      questionText_hi: String(raw.questionText_hi || '').trim(),
-      questionText_as: String(raw.questionText_as || '').trim(),
-      a_en: a,
-      b_en: b,
-      c_en: c,
-      d_en: d,
-      a_hi: String(raw.a_hi || '').trim(),
-      b_hi: String(raw.b_hi || '').trim(),
-      c_hi: String(raw.c_hi || '').trim(),
-      d_hi: String(raw.d_hi || '').trim(),
-      a_as: String(raw.a_as || '').trim(),
-      b_as: String(raw.b_as || '').trim(),
-      c_as: String(raw.c_as || '').trim(),
-      d_as: String(raw.d_as || '').trim(),
-      correct,
-      explanation_en: expEn,
-      explanation_hi: String(raw.explanation_hi || '').trim(),
-      explanation_as: String(raw.explanation_as || '').trim()
-    }
-  };
+function getQuestionStemText(raw, cfg = {}) {
+  if (!raw) return '';
+  return cfg.onlyHindi
+    ? (raw.questionText_hi || raw.questionText_en || '')
+    : (raw.questionText_en || raw.questionText_hi || '');
 }
 
-function dedupeQuestions(candidates, recentStems, preserveNumbers = false) {
+function validateQuestion(raw, cfg = {}) {
+  if (!raw || typeof raw !== 'object') return { ok: false, reason: 'not object' };
+  const qEn = String(raw.questionText_en || '').trim();
+  const qHi = String(raw.questionText_hi || '').trim();
+  const aEn = String(raw.a_en || '').trim();
+  const bEn = String(raw.b_en || '').trim();
+  const cEn = String(raw.c_en || '').trim();
+  const dEn = String(raw.d_en || '').trim();
+  const aHi = String(raw.a_hi || '').trim();
+  const bHi = String(raw.b_hi || '').trim();
+  const cHi = String(raw.c_hi || '').trim();
+  const dHi = String(raw.d_hi || '').trim();
+  const correct = String(raw.correct || '').toLowerCase().trim();
+  const expEn = String(raw.explanation_en || '').trim();
+  const expHi = String(raw.explanation_hi || '').trim();
+
+  if (cfg.onlyHindi) {
+    if (qHi.length < 10 || qHi.length > 900) return { ok: false, reason: 'questionText_hi length' };
+    if (!aHi || !bHi || !cHi || !dHi) return { ok: false, reason: 'missing Hindi option' };
+    if (new Set([aHi.toLowerCase(), bHi.toLowerCase(), cHi.toLowerCase(), dHi.toLowerCase()]).size < 4) {
+      return { ok: false, reason: 'duplicate Hindi options' };
+    }
+    if (!VALID_ANSWERS.has(correct)) return { ok: false, reason: `invalid correct "${correct}"` };
+    if (expHi.length < 8) return { ok: false, reason: 'missing Hindi explanation' };
+    if (/check official website|lorem ipsum|placeholder|tbd/i.test(qHi + ' ' + expHi)) {
+      return { ok: false, reason: 'placeholder text' };
+    }
+  } else {
+    if (qEn.length < 15 || qEn.length > 900) return { ok: false, reason: 'questionText_en length' };
+    if (!aEn || !bEn || !cEn || !dEn) return { ok: false, reason: 'missing option' };
+    if (new Set([aEn.toLowerCase(), bEn.toLowerCase(), cEn.toLowerCase(), dEn.toLowerCase()]).size < 4) {
+      return { ok: false, reason: 'duplicate options' };
+    }
+    if (!VALID_ANSWERS.has(correct)) return { ok: false, reason: `invalid correct "${correct}"` };
+    if (expEn.length < 8) return { ok: false, reason: 'missing explanation' };
+    if (/check official website|lorem ipsum|placeholder|tbd/i.test(qEn + ' ' + expEn)) {
+      return { ok: false, reason: 'placeholder text' };
+    }
+  }
+
+  const question = {
+    questionText_en: qEn,
+    questionText_hi: qHi,
+    questionText_as: String(raw.questionText_as || '').trim(),
+    a_en: aEn,
+    b_en: bEn,
+    c_en: cEn,
+    d_en: dEn,
+    a_hi: aHi,
+    b_hi: bHi,
+    c_hi: cHi,
+    d_hi: dHi,
+    a_as: String(raw.a_as || '').trim(),
+    b_as: String(raw.b_as || '').trim(),
+    c_as: String(raw.c_as || '').trim(),
+    d_as: String(raw.d_as || '').trim(),
+    correct,
+    explanation_en: expEn,
+    explanation_hi: expHi,
+    explanation_as: String(raw.explanation_as || '').trim()
+  };
+
+  if (raw.aiMaker) question.aiMaker = String(raw.aiMaker).trim();
+  if (raw.aiVerifier) question.aiVerifier = String(raw.aiVerifier).trim();
+
+  return { ok: true, question };
+}
+
+function dedupeQuestions(candidates, recentStems, preserveNumbers = false, cfg = {}) {
   const accepted = [];
   for (const cand of candidates) {
-    const res = validateQuestion(cand);
+    const res = validateQuestion(cand, cfg);
     if (!res.ok) continue;
-    const stem = normalizeStem(res.question.questionText_en, preserveNumbers || cand.sourceType === 'parametric');
+    const stem = normalizeStem(getQuestionStemText(res.question, cfg), preserveNumbers || cand.sourceType === 'parametric');
     if (!stem || recentStems.has(stem)) continue;
     recentStems.add(stem);
     accepted.push(res.question);
@@ -301,10 +336,25 @@ function postJsonHttps(urlStr, payloadObj, timeoutMs = 90000, extraHeaders = {})
   });
 }
 
+function parseJsonPayload(rawText) {
+  let text = String(rawText || '{}').trim();
+  if (text.startsWith('```')) {
+    text = text.replace(/^```(?:json)?\s*/i, '').replace(/```$/, '').trim();
+  }
+  return JSON.parse(text || '{}');
+}
+
 function parseQuestionsJson(rawText) {
-  const parsed = JSON.parse(rawText || '{}');
+  const parsed = parseJsonPayload(rawText);
   if (Array.isArray(parsed)) return parsed;
   if (Array.isArray(parsed?.questions)) return parsed.questions;
+  return [];
+}
+
+function parseReviewsJson(rawText) {
+  const parsed = parseJsonPayload(rawText);
+  if (Array.isArray(parsed)) return parsed;
+  if (Array.isArray(parsed?.reviews)) return parsed.reviews;
   return [];
 }
 
@@ -312,7 +362,7 @@ function hasAnyAiKey() {
   return Boolean(process.env.OPENAI_API_KEY || process.env.GEMINI_API_KEY);
 }
 
-async function generateWithOpenAI(prompt) {
+async function callOpenAIJson(systemPrompt, userPrompt, temperature = 0.35) {
   const apiKey = process.env.OPENAI_API_KEY;
   if (!apiKey) return null;
 
@@ -324,14 +374,11 @@ async function generateWithOpenAI(prompt) {
   for (const model of candidates) {
     const body = {
       model,
-      temperature: 0.4,
+      temperature,
       response_format: { type: 'json_object' },
       messages: [
-        {
-          role: 'system',
-          content: 'You are a senior Indian competitive exam question setter (UPSC, APSC, SSC, IBPS, RRB, ADRE). Write accurate, tricky-yet-fair MCQs with closely matched, plausible distractors of similar length and clear 1-2 line explanations. Always respond strictly in valid JSON.'
-        },
-        { role: 'user', content: prompt }
+        { role: 'system', content: systemPrompt },
+        { role: 'user', content: userPrompt }
       ]
     };
 
@@ -342,8 +389,7 @@ async function generateWithOpenAI(prompt) {
         });
         if (res.status >= 200 && res.status < 300) {
           const payload = JSON.parse(res.text);
-          const rawText = payload?.choices?.[0]?.message?.content || '{}';
-          return parseQuestionsJson(rawText);
+          return payload?.choices?.[0]?.message?.content || '{}';
         }
 
         lastErr = new Error(`OpenAI (${model}) HTTP ${res.status}: ${res.text.slice(0, 240)}`);
@@ -365,16 +411,17 @@ async function generateWithOpenAI(prompt) {
   throw lastErr || new Error('OpenAI request failed');
 }
 
-async function generateWithGemini(prompt) {
+async function callGeminiJson(systemPrompt, userPrompt, temperature = 0.35) {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return null;
 
   const preferred = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
   const candidates = Array.from(new Set([preferred, 'gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-3-flash-preview']));
+  const combinedPrompt = systemPrompt ? `${systemPrompt}\n\n${userPrompt}` : userPrompt;
   const body = {
-    contents: [{ parts: [{ text: prompt }] }],
+    contents: [{ parts: [{ text: combinedPrompt }] }],
     generationConfig: {
-      temperature: 0.4,
+      temperature,
       responseMimeType: 'application/json'
     }
   };
@@ -387,8 +434,7 @@ async function generateWithGemini(prompt) {
         const res = await postJsonHttps(endpoint, body, 90000);
         if (res.status >= 200 && res.status < 300) {
           const payload = JSON.parse(res.text);
-          const rawText = payload?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
-          return parseQuestionsJson(rawText);
+          return payload?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
         }
 
         lastErr = new Error(`Gemini (${model}) HTTP ${res.status}: ${res.text.slice(0, 240)}`);
@@ -410,34 +456,51 @@ async function generateWithGemini(prompt) {
   throw lastErr || new Error('Gemini request failed');
 }
 
-async function generateWithAI(prompt) {
-  const mode = String(process.env.AI_PROVIDER || 'auto').toLowerCase().trim();
-  const order = mode === 'gemini'
-    ? [['gemini', generateWithGemini], ['openai', generateWithOpenAI]]
-    : [['openai', generateWithOpenAI], ['gemini', generateWithGemini]];
+function callProviderJson(provider, systemPrompt, userPrompt, temperature = 0.35) {
+  return provider === 'openai'
+    ? callOpenAIJson(systemPrompt, userPrompt, temperature)
+    : callGeminiJson(systemPrompt, userPrompt, temperature);
+}
 
-  let lastErr = null;
-  for (const [name, fn] of order) {
-    if (name === 'openai' && !process.env.OPENAI_API_KEY) continue;
-    if (name === 'gemini' && !process.env.GEMINI_API_KEY) continue;
-    try {
-      const items = await fn(prompt);
-      if (Array.isArray(items) && items.length > 0) return items;
-    } catch (err) {
-      lastErr = err;
-      console.warn(`[ai] ${name} failed, checking next provider: ${err.message}`);
-    }
+/**
+ * Resolves the Maker (question generator) and Verifier (fact-checker & explainer) pair.
+ * When both keys are set in `auto` mode, subjects alternate vice versa between
+ * `gemini -> openai` and `openai -> gemini` so both AIs co-verify each other.
+ */
+function resolveAiPair(subjectIndex = 0) {
+  const hasOpenAI = Boolean(process.env.OPENAI_API_KEY);
+  const hasGemini = Boolean(process.env.GEMINI_API_KEY);
+  const coVerifyEnabled = String(process.env.AI_CO_VERIFY || 'true').toLowerCase().trim() !== 'false';
+  const mode = String(process.env.AI_PROVIDER || 'auto').toLowerCase().trim();
+
+  if (!hasOpenAI && !hasGemini) return { maker: null, verifier: null };
+  if (hasOpenAI && !hasGemini) return { maker: 'openai', verifier: null };
+  if (!hasOpenAI && hasGemini) return { maker: 'gemini', verifier: null };
+
+  let maker = 'gemini';
+  if (mode === 'openai') maker = 'openai';
+  else if (mode === 'gemini') maker = 'gemini';
+  else maker = subjectIndex % 2 === 0 ? 'gemini' : 'openai';
+
+  const verifier = coVerifyEnabled ? (maker === 'gemini' ? 'openai' : 'gemini') : null;
+  return { maker, verifier };
+}
+
+function getLangInstructionClause(cfg) {
+  if (cfg.onlyHindi) {
+    return 'Provide ONLY pure Devanagari Hindi fields (questionText_hi, a_hi, b_hi, c_hi, d_hi, explanation_hi). Leave _en and _as as empty strings "".';
   }
-  if (lastErr) throw lastErr;
-  return null;
+  if (cfg.onlyEnglish) {
+    return 'Provide ONLY English fields (questionText_en, a_en, b_en, c_en, d_en, explanation_en). Leave _hi and _as as empty strings "".';
+  }
+  if (cfg.includeAssamese) {
+    return 'Provide English (_en), Hindi (_hi), and Assamese (_as) fields for every question, option, and explanation.';
+  }
+  return 'Provide English (_en) and Hindi (_hi) fields for every question, option, and explanation. Leave _as as empty strings "".';
 }
 
 function buildAiPrompt({ subKey, cfg, count, headlines = [] }) {
-  const langClause = cfg.onlyEnglish
-    ? 'Provide ONLY English fields (questionText_en, a_en, b_en, c_en, d_en, explanation_en). Leave _hi and _as empty strings.'
-    : (cfg.includeAssamese
-      ? 'Provide English (_en), Hindi (_hi), and Assamese (_as) fields for every question, option, and explanation.'
-      : 'Provide English (_en) and Hindi (_hi) fields for every question, option, and explanation.');
+  const langClause = getLangInstructionClause(cfg);
 
   const sourceBlock = headlines.length > 0
     ? `Use ONLY verifiable facts grounded in these recent news headlines/snippets (do NOT invent dates, names, or figures outside them):\n${headlines.map((h, i) => `${i + 1}. ${h.title}${h.description ? ' — ' + h.description : ''} (${h.pubDate || 'recent'})`).join('\n')}`
@@ -448,11 +511,11 @@ ${sourceBlock}
 
 Quality Rules:
 - Test genuine conceptual, current-affairs, or exam-pattern understanding rather than trivial trivia.
-- Provide exactly 4 distinct, plausible options (a_en, b_en, c_en, d_en) of similar length and grammar so the answer is never obvious.
+- Provide exactly 4 distinct, plausible options of similar length and grammar so the answer is never obvious.
 - Balance correct randomly across "a", "b", "c", "d".
 - Never use "All of the above" / "None of the above" unless strictly essential.
 - ${langClause}
-- Include a crisp 1-2 sentence explanation (explanation_en, etc.) explaining WHY the answer is correct.
+- Include a crisp 1-2 sentence explanation explaining WHY the answer is correct.
 
 Return a JSON object with a "questions" array matching this exact shape:
 {
@@ -473,7 +536,166 @@ Return a JSON object with a "questions" array matching this exact shape:
 }`;
 }
 
-async function fetchRecentStems(db, subKey, preserveNumbers = false) {
+function buildCoVerifyPrompt({ subKey, cfg, drafts, headlines = [], makerName }) {
+  const langClause = getLangInstructionClause(cfg);
+  const headlineBlock = headlines.length > 0
+    ? `Reference headlines from the past 7 days (verify news accuracy strictly against these):\n${headlines.map((h, i) => `${i + 1}. ${h.title}${h.description ? ' — ' + h.description : ''} (${h.pubDate || 'recent'})`).join('\n')}\n\n`
+    : '';
+
+  const compactDrafts = drafts.map((d, idx) => ({
+    idx,
+    questionText_en: d.questionText_en,
+    a_en: d.a_en, b_en: d.b_en, c_en: d.c_en, d_en: d.d_en,
+    questionText_hi: d.questionText_hi,
+    a_hi: d.a_hi, b_hi: d.b_hi, c_hi: d.c_hi, d_hi: d.d_hi,
+    questionText_as: d.questionText_as,
+    a_as: d.a_as, b_as: d.b_as, c_as: d.c_as, d_as: d.d_as,
+    correct: d.correct,
+    draft_explanation_en: d.explanation_en,
+    draft_explanation_hi: d.explanation_hi
+  }));
+
+  return `Perform strict Step-2 verification and write final exam-grade explanations for these ${drafts.length} draft MCQs generated by ${makerName} for "${cfg.title}" (${subKey}).
+
+${headlineBlock}Your Two-Step Verification Duties:
+1. FACT-CHECK & ANSWER CHECK: Solve each MCQ independently. If the marked "correct" option ("a"-"d") is wrong, fix "correct". If a question is factually wrong, outdated, ambiguous, or has multiple valid answers, set "keep": false and explain why in "reason".
+2. WRITE EXPLANATIONS: Write a fresh, crisp 1-2 sentence exam explanation explaining WHY the correct answer is right (and ruling out the closest distractor when helpful).
+3. LANGUAGE COMPLETENESS: ${langClause} If any required translation field in the draft is missing or awkward, supply the corrected field; otherwise you may omit unchanged question/option text or echo it cleanly.
+
+Draft MCQs:
+${JSON.stringify(compactDrafts)}
+
+Return strictly valid JSON:
+{
+  "reviews": [
+    {
+      "idx": 0,
+      "keep": true,
+      "reason": "verified",
+      "correct": "a",
+      "explanation_en": "...",
+      "explanation_hi": "...",
+      "explanation_as": "..."
+    }
+  ]
+}`;
+}
+
+async function verifyAndEnrichBatch({ subKey, cfg, drafts, headlines, maker, verifier }) {
+  const verifierSystemPrompt =
+    'You are an independent chief exam reviewer for UPSC, APSC, SSC, IBPS, RRB, and ADRE mock tests. Your job is to fact-check draft MCQs from another AI, reject flawed questions, fix wrong answer keys, and write crystal-clear explanations. Respond strictly in valid JSON.';
+
+  const BATCH_SIZE = 15;
+  const verifiedItems = [];
+  let rejectedCount = 0;
+
+  for (let start = 0; start < drafts.length; start += BATCH_SIZE) {
+    const slice = drafts.slice(start, start + BATCH_SIZE);
+    const prompt = buildCoVerifyPrompt({ subKey, cfg, drafts: slice, headlines, makerName: maker });
+    const rawReviewText = await callProviderJson(verifier, verifierSystemPrompt, prompt, 0.25);
+    const reviews = parseReviewsJson(rawReviewText);
+    const reviewMap = new Map();
+    for (const r of reviews) {
+      if (r && Number.isInteger(r.idx)) reviewMap.set(r.idx, r);
+    }
+
+    slice.forEach((draft, localIdx) => {
+      const review = reviewMap.get(localIdx);
+      if (review && review.keep === false) {
+        rejectedCount++;
+        return;
+      }
+
+      const merged = { ...draft, aiMaker: maker, aiVerifier: verifier };
+      if (review) {
+        const maybeCopy = [
+          'questionText_en', 'questionText_hi', 'questionText_as',
+          'a_en', 'b_en', 'c_en', 'd_en',
+          'a_hi', 'b_hi', 'c_hi', 'd_hi',
+          'a_as', 'b_as', 'c_as', 'd_as',
+          'explanation_en', 'explanation_hi', 'explanation_as'
+        ];
+        for (const field of maybeCopy) {
+          const val = typeof review[field] === 'string' ? review[field].trim() : '';
+          if (val) merged[field] = val;
+        }
+        const fixedAns = String(review.correct || '').toLowerCase().trim();
+        if (VALID_ANSWERS.has(fixedAns)) merged.correct = fixedAns;
+      }
+
+      const check = validateQuestion(merged, cfg);
+      if (check.ok) {
+        verifiedItems.push(check.question);
+      } else {
+        rejectedCount++;
+      }
+    });
+  }
+
+  console.log(`[${subKey}] co-verify (${maker} -> ${verifier}): ${drafts.length} drafted -> ${verifiedItems.length} verified, ${rejectedCount} rejected`);
+  return verifiedItems;
+}
+
+async function generateVerifiedQuestions({ subKey, cfg, count, headlines = [], subjectIndex = 0 }) {
+  const { maker, verifier } = resolveAiPair(subjectIndex);
+  if (!maker) return { items: [], aiPipeline: 'none' };
+
+  const makerSystemPrompt =
+    'You are a senior Indian competitive exam question setter (UPSC, APSC, SSC, IBPS, RRB, ADRE). Write accurate, tricky-yet-fair MCQs with closely matched, plausible distractors of similar length and clear 1-2 line explanations. Always respond strictly in valid JSON.';
+  const makerPrompt = buildAiPrompt({ subKey, cfg, count, headlines });
+
+  let actualMaker = maker;
+  let rawDrafts = null;
+  try {
+    const rawText = await callProviderJson(maker, makerSystemPrompt, makerPrompt, 0.4);
+    rawDrafts = parseQuestionsJson(rawText);
+  } catch (err) {
+    console.warn(`[${subKey}] maker ${maker} failed: ${err.message}`);
+    if (verifier) {
+      actualMaker = verifier;
+      const rawText = await callProviderJson(verifier, makerSystemPrompt, makerPrompt, 0.4);
+      rawDrafts = parseQuestionsJson(rawText);
+    } else {
+      throw err;
+    }
+  }
+
+  const validDrafts = [];
+  for (const item of rawDrafts || []) {
+    const check = validateQuestion(item, cfg);
+    if (check.ok) validDrafts.push(check.question);
+  }
+
+  if (validDrafts.length === 0) {
+    return { items: [], aiPipeline: `${actualMaker}-empty` };
+  }
+
+  if (verifier && verifier !== actualMaker) {
+    try {
+      const verified = await verifyAndEnrichBatch({
+        subKey,
+        cfg,
+        drafts: validDrafts,
+        headlines,
+        maker: actualMaker,
+        verifier
+      });
+      if (verified.length > 0) {
+        return { items: verified, aiPipeline: `${actualMaker}->${verifier}` };
+      }
+      console.warn(`[${subKey}] co-verify (${verifier}) kept 0 items; keeping validated drafts from ${actualMaker}`);
+    } catch (err) {
+      console.warn(`[${subKey}] co-verify (${verifier}) failed (${err.message}); keeping validated drafts from ${actualMaker}`);
+    }
+  }
+
+  return {
+    items: validDrafts.map(q => ({ ...q, aiMaker: actualMaker })),
+    aiPipeline: `${actualMaker}-only`
+  };
+}
+
+async function fetchRecentStems(db, subKey, preserveNumbers = false, cfg = {}) {
   const stems = new Set();
   if (!db) return stems;
   const snap = await db.collection('questions')
@@ -482,7 +704,7 @@ async function fetchRecentStems(db, subKey, preserveNumbers = false) {
     .limit(200)
     .get();
   snap.forEach(doc => {
-    const s = normalizeStem(doc.data().questionText_en, preserveNumbers);
+    const s = normalizeStem(getQuestionStemText(doc.data(), cfg), preserveNumbers);
     if (s) stems.add(s);
   });
   return stems;
@@ -500,7 +722,7 @@ async function commitOperations(db, ops) {
   }
 }
 
-async function publishWeeklySet(store, { subKey, cfg, weekMeta, questionsList }) {
+async function publishWeeklySet(store, { subKey, cfg, weekMeta, questionsList, aiPipeline }) {
   const { db, FieldValue } = store;
   const testDocId = `${EXAM_ID}_${subKey}_${weekMeta.testId}`;
   const ops = [];
@@ -518,6 +740,7 @@ async function publishWeeklySet(store, { subKey, cfg, weekMeta, questionsList })
       weekKey: weekMeta.weekKey,
       weekRangeLabel: weekMeta.rangeLabel,
       questionCount: questionsList.length,
+      ...(aiPipeline ? { aiPipeline } : {}),
       isAutoGenerated: true,
       createdAt: FieldValue.serverTimestamp(),
       updatedAt: FieldValue.serverTimestamp()
@@ -546,7 +769,7 @@ async function publishWeeklySet(store, { subKey, cfg, weekMeta, questionsList })
   await commitOperations(db, ops);
 }
 
-async function prepareNewsSubject(subKey, cfg, count, recentStems) {
+async function prepareNewsSubject(subKey, cfg, count, recentStems, subjectIndex = 0) {
   const headlines = await fetchTopicHeadlines(subKey, 20);
   console.log(`[${subKey}] fetched ${headlines.length} RSS headlines`);
   if (headlines.length < 5) {
@@ -557,13 +780,23 @@ async function prepareNewsSubject(subKey, cfg, count, recentStems) {
     return { items: [], headlinesCount: headlines.length, reason: 'OPENAI_API_KEY / GEMINI_API_KEY not set' };
   }
 
-  const prompt = buildAiPrompt({ subKey, cfg, count: count + 5, headlines });
-  const rawList = await generateWithAI(prompt);
-  const valid = dedupeQuestions(rawList || [], recentStems).slice(0, count);
-  return { items: valid, headlinesCount: headlines.length, reason: valid.length ? 'ok' : 'failed validation' };
+  const res = await generateVerifiedQuestions({
+    subKey,
+    cfg,
+    count: count + 5,
+    headlines,
+    subjectIndex
+  });
+  const valid = dedupeQuestions(res.items || [], recentStems, false, cfg).slice(0, count);
+  return {
+    items: valid,
+    headlinesCount: headlines.length,
+    aiPipeline: res.aiPipeline,
+    reason: valid.length ? 'ok' : 'failed validation'
+  };
 }
 
-async function topUpPoolIfNeeded(store, subKey, cfg, forceSeed, dryRun = false) {
+async function topUpPoolIfNeeded(store, subKey, cfg, forceSeed, dryRun = false, subjectIndex = 0) {
   const { db, FieldValue } = store || {};
   let unusedSnap = db
     ? await db.collection('weekly_bank')
@@ -574,27 +807,37 @@ async function topUpPoolIfNeeded(store, subKey, cfg, forceSeed, dryRun = false) 
     : { size: 0, docs: [] };
 
   const needTopUp = forceSeed || unusedSnap.size < BANK_LOW_WATERMARK;
-  if (!needTopUp) return unusedSnap.docs;
+  if (!needTopUp) return { docs: unusedSnap.docs, aiPipeline: cfg.track === 'parametric' ? 'parametric' : 'weekly_bank' };
 
   const toAdd = Math.max(15, BANK_TARGET_SIZE - unusedSnap.size);
   let generated = [];
+  let aiPipeline = cfg.track === 'parametric' ? 'parametric' : 'weekly_bank';
 
   if (cfg.track === 'parametric') {
     generated = generateParametricBatch(subKey, toAdd);
   } else if (cfg.track === 'ai_bank' && hasAnyAiKey()) {
-    const raw = await generateWithAI(buildAiPrompt({ subKey, cfg, count: Math.min(toAdd, 30) }));
-    generated = raw || [];
+    const res = await generateVerifiedQuestions({
+      subKey,
+      cfg,
+      count: Math.min(toAdd, 25),
+      subjectIndex
+    });
+    generated = res.items || [];
+    aiPipeline = res.aiPipeline;
   }
 
-  if (generated.length === 0) return unusedSnap.docs;
+  if (generated.length === 0) return { docs: unusedSnap.docs, aiPipeline };
 
   const isParametric = cfg.track === 'parametric';
-  const recentStems = await fetchRecentStems(db, subKey, isParametric);
-  unusedSnap.docs.forEach(d => recentStems.add(normalizeStem(d.data().questionText_en, isParametric)));
-  const valid = dedupeQuestions(generated, recentStems, isParametric);
+  const recentStems = await fetchRecentStems(db, subKey, isParametric, cfg);
+  unusedSnap.docs.forEach(d => recentStems.add(normalizeStem(getQuestionStemText(d.data(), cfg), isParametric)));
+  const valid = dedupeQuestions(generated, recentStems, isParametric, cfg);
 
   if (dryRun) {
-    return [...unusedSnap.docs.map(d => ({ data: () => d.data(), ref: d.ref })), ...valid.map(q => ({ data: () => q, ref: null }))];
+    return {
+      docs: [...unusedSnap.docs.map(d => ({ data: () => d.data(), ref: d.ref })), ...valid.map(q => ({ data: () => q, ref: null }))],
+      aiPipeline
+    };
   }
 
   if (db && valid.length > 0) {
@@ -616,27 +859,28 @@ async function topUpPoolIfNeeded(store, subKey, cfg, forceSeed, dryRun = false) 
       .where('usedWeek', '==', null)
       .limit(BANK_TARGET_SIZE)
       .get();
-    console.log(`[${subKey}] topped up ${valid.length} items into weekly_bank`);
+    console.log(`[${subKey}] topped up ${valid.length} items into weekly_bank (${aiPipeline})`);
   }
-  return unusedSnap.docs;
+  return { docs: unusedSnap.docs, aiPipeline };
 }
 
-async function prepareBankSubject(store, subKey, cfg, count, weekMeta, opts) {
+async function prepareBankSubject(store, subKey, cfg, count, weekMeta, opts, subjectIndex = 0) {
   if (!store) {
     if (cfg.track === 'parametric') {
       const items = generateParametricBatch(subKey, count);
-      return { items, source: 'parametric-dry-run' };
+      return { items, source: 'parametric-dry-run', aiPipeline: 'parametric' };
     }
     if (hasAnyAiKey()) {
-      const raw = await generateWithAI(buildAiPrompt({ subKey, cfg, count }));
-      const valid = dedupeQuestions(raw || [], new Set()).slice(0, count);
-      return { items: valid, source: 'ai-dry-run' };
+      const res = await generateVerifiedQuestions({ subKey, cfg, count, subjectIndex });
+      const valid = dedupeQuestions(res.items || [], new Set(), false, cfg).slice(0, count);
+      return { items: valid, source: 'ai-dry-run', aiPipeline: res.aiPipeline };
     }
-    return { items: [], source: 'skipped (no Firestore / AI API key in dry-run)' };
+    return { items: [], source: 'skipped (no Firestore / AI API key in dry-run)', aiPipeline: 'none' };
   }
 
   const { db } = store;
-  const unusedDocs = await topUpPoolIfNeeded(store, subKey, cfg, opts.seedBank, opts.dryRun);
+  const topUpRes = await topUpPoolIfNeeded(store, subKey, cfg, opts.seedBank, opts.dryRun, subjectIndex);
+  const unusedDocs = topUpRes.docs;
   let chosenDocs = unusedDocs.slice(0, count);
 
   // Fallback: recycle oldest used questions sorted in-memory (no Firestore composite index required)
@@ -653,13 +897,13 @@ async function prepareBankSubject(store, subKey, cfg, count, weekMeta, opts) {
   }
 
   const isParametric = cfg.track === 'parametric';
-  const recentStems = await fetchRecentStems(db, subKey, isParametric);
+  const recentStems = await fetchRecentStems(db, subKey, isParametric, cfg);
   const validItems = [];
   const pickedRefs = [];
   for (const docSnap of chosenDocs) {
-    const v = validateQuestion(docSnap.data());
+    const v = validateQuestion(docSnap.data(), cfg);
     if (!v.ok) continue;
-    const stem = normalizeStem(v.question.questionText_en, isParametric);
+    const stem = normalizeStem(getQuestionStemText(v.question, cfg), isParametric);
     if (recentStems.has(stem) && unusedDocs.length >= count) continue;
     recentStems.add(stem);
     validItems.push(v.question);
@@ -673,7 +917,11 @@ async function prepareBankSubject(store, subKey, cfg, count, weekMeta, opts) {
     );
   }
 
-  return { items: validItems.slice(0, count), source: `weekly_bank (${validItems.length})` };
+  return {
+    items: validItems.slice(0, count),
+    source: `weekly_bank (${validItems.length})`,
+    aiPipeline: topUpRes.aiPipeline
+  };
 }
 
 async function main() {
@@ -688,6 +936,7 @@ async function main() {
 
   const gsBuckets = new Map();
   const report = [];
+  let aiSubjectIndex = 0;
 
   // Process regular subjects first, then Mega GS (`gk`)
   const orderedKeys = [
@@ -697,6 +946,7 @@ async function main() {
 
   for (const subKey of orderedKeys) {
     const cfg = SUBJECT_CONFIG[subKey];
+    const currentAiIdx = (cfg.track === 'news' || cfg.track === 'ai_bank') ? aiSubjectIndex++ : 0;
     try {
       if (cfg.track === 'mega_gs') {
         const combined = [];
@@ -717,9 +967,9 @@ async function main() {
 
         if (combined.length >= MIN_PUBLISH_QUESTIONS) {
           if (!opts.dryRun && store) {
-            await publishWeeklySet(store, { subKey, cfg, weekMeta, questionsList: combined.slice(0, opts.count) });
+            await publishWeeklySet(store, { subKey, cfg, weekMeta, questionsList: combined.slice(0, opts.count), aiPipeline: 'mega_gs' });
           }
-          report.push({ subKey, status: opts.dryRun ? 'dry-ok' : 'published', count: Math.min(combined.length, opts.count) });
+          report.push({ subKey, status: opts.dryRun ? 'dry-ok' : 'published', count: Math.min(combined.length, opts.count), aiPipeline: 'mega_gs' });
         } else {
           report.push({ subKey, status: 'skipped', reason: `collected ${combined.length} GS items` });
         }
@@ -727,13 +977,13 @@ async function main() {
       }
 
       if (cfg.track === 'news') {
-        const recentStems = await fetchRecentStems(store?.db, subKey);
-        const res = await prepareNewsSubject(subKey, cfg, opts.count, recentStems);
+        const recentStems = await fetchRecentStems(store?.db, subKey, false, cfg);
+        const res = await prepareNewsSubject(subKey, cfg, opts.count, recentStems, currentAiIdx);
         if (res.items.length >= MIN_PUBLISH_QUESTIONS) {
           if (!opts.dryRun && store) {
-            await publishWeeklySet(store, { subKey, cfg, weekMeta, questionsList: res.items });
+            await publishWeeklySet(store, { subKey, cfg, weekMeta, questionsList: res.items, aiPipeline: res.aiPipeline });
           }
-          report.push({ subKey, status: opts.dryRun ? 'dry-ok' : 'published', count: res.items.length, headlines: res.headlinesCount });
+          report.push({ subKey, status: opts.dryRun ? 'dry-ok' : 'published', count: res.items.length, aiPipeline: res.aiPipeline, headlines: res.headlinesCount });
         } else {
           report.push({ subKey, status: 'skipped', reason: res.reason, headlines: res.headlinesCount || 0 });
         }
@@ -741,16 +991,16 @@ async function main() {
       }
 
       // Parametric or AI Bank track
-      const res = await prepareBankSubject(store, subKey, cfg, opts.count, weekMeta, opts);
+      const res = await prepareBankSubject(store, subKey, cfg, opts.count, weekMeta, opts, currentAiIdx);
       if (['history_culture', 'polity', 'geography', 'general_science', 'economy_budget'].includes(subKey)) {
         gsBuckets.set(subKey, res.items);
       }
 
       if (res.items.length >= MIN_PUBLISH_QUESTIONS) {
         if (!opts.dryRun && store) {
-          await publishWeeklySet(store, { subKey, cfg, weekMeta, questionsList: res.items });
+          await publishWeeklySet(store, { subKey, cfg, weekMeta, questionsList: res.items, aiPipeline: res.aiPipeline });
         }
-        report.push({ subKey, status: opts.dryRun ? 'dry-ok' : 'published', count: res.items.length, source: res.source });
+        report.push({ subKey, status: opts.dryRun ? 'dry-ok' : 'published', count: res.items.length, aiPipeline: res.aiPipeline, source: res.source });
       } else {
         report.push({ subKey, status: 'skipped', reason: res.source });
       }

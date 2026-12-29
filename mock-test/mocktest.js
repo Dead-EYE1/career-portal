@@ -4860,6 +4860,7 @@ const SUB_CATEGORIES = {
     { key: 'math', icon: '➗', name: 'Maths Speed Drill', desc: 'DI, Series & Profit', keywords: 'quant mathematics math numerical ability simplification number series percentage profit loss di' },
     { key: 'reasoning', icon: '🧠', name: 'Reasoning Sprint', desc: 'Puzzles & Speed Sets', keywords: 'reasoning ability seating syllogism coding decoding blood relations direction sense speed booster' },
     { key: 'english', icon: '🔤', name: 'English Booster', desc: 'RC, Cloze & Errors', keywords: 'general english reading comprehension rc cloze test error spotting idioms synonyms antonyms' },
+    { key: 'hindi', icon: '✍️', name: 'Hindi Booster', desc: 'Vyakaran, Muhavare & Vocab', keywords: 'general hindi samanya hindi vyakaran muhavare sandhi samas vilom paryayvachi ssc gd' },
     { key: 'gk', icon: '🏆', name: 'GS Mega Quiz', desc: 'Mixed Weekly GS Set', keywords: 'weekly gs mega quiz general knowledge general studies combined gk' },
     { key: 'history_culture', icon: '🏺', name: 'History & Culture', desc: 'Ancient to Ahom Era', keywords: 'indian history art culture ancient medieval modern freedom struggle assam history ahom moamoria' },
     { key: 'polity', icon: '⚖️', name: 'Indian Polity', desc: 'Rights, Acts & Assam', keywords: 'indian polity constitution fundamental rights parliament panchayati raj amendments assam governance' },
@@ -6224,7 +6225,8 @@ function initMocktestSearch() {
     { exam: 'weekly_quiz', sub: 'banking_awareness', icon: '🏦', title: 'Banking & RBI Quiz', subtitle: 'Weekly Quiz • Repo Rate & Finance', keywords: 'weekly quiz banking rbi financial awareness repo npa' },
     { exam: 'weekly_quiz', sub: 'computer', icon: '💻', title: 'Computer Quiz', subtitle: 'Weekly Quiz • Office, Cyber & DBMS', keywords: 'weekly quiz computer knowledge awareness ms office' },
     { exam: 'weekly_quiz', sub: 'static_gk', icon: '🌍', title: 'Static GK Shots', subtitle: 'Weekly Quiz • Days, Dams & Books', keywords: 'weekly quiz static gk days dams airports folk dances' },
-    { exam: 'weekly_quiz', sub: null, icon: '📚', title: 'All Weekly Quizzes (14 Subjects)', subtitle: 'Weekly Quiz • CA, Assam GK, Maths, GS & Niche', keywords: 'weekly quiz current affairs assam gk math quant reasoning english gs history polity geography science economy computer static' }
+    { exam: 'weekly_quiz', sub: 'hindi', icon: '✍️', title: 'Hindi Booster', subtitle: 'Weekly Quiz • Vyakaran, Muhavare & Vocab', keywords: 'weekly quiz hindi vyakaran samanya hindi muhavare vilom paryayvachi' },
+    { exam: 'weekly_quiz', sub: null, icon: '📚', title: 'All Weekly Quizzes (15 Subjects)', subtitle: 'Weekly Quiz • CA, Assam GK, Maths, Hindi, GS & Niche', keywords: 'weekly quiz current affairs assam gk math quant reasoning english hindi gs history polity geography science economy computer static' }
   ];
 
   function navigateToSearchItem(exam, sub) {
