@@ -271,7 +271,7 @@ function dedupeQuestions(candidates, recentStems, preserveNumbers = false) {
   return accepted;
 }
 
-function postJsonHttps(urlStr, payloadObj, timeoutMs = 90000) {
+function postJsonHttps(urlStr, payloadObj, timeoutMs = 90000, extraHeaders = {}) {
   return new Promise((resolve, reject) => {
     const bodyStr = JSON.stringify(payloadObj);
     const u = new URL(urlStr);
@@ -282,7 +282,8 @@ function postJsonHttps(urlStr, payloadObj, timeoutMs = 90000) {
       family: 4,
       headers: {
         'Content-Type': 'application/json',
-        'Content-Length': Buffer.byteLength(bodyStr)
+        'Content-Length': Buffer.byteLength(bodyStr),
+        ...extraHeaders
       }
     }, (res) => {
       const chunks = [];
@@ -298,6 +299,70 @@ function postJsonHttps(urlStr, payloadObj, timeoutMs = 90000) {
     req.write(bodyStr);
     req.end();
   });
+}
+
+function parseQuestionsJson(rawText) {
+  const parsed = JSON.parse(rawText || '{}');
+  if (Array.isArray(parsed)) return parsed;
+  if (Array.isArray(parsed?.questions)) return parsed.questions;
+  return [];
+}
+
+function hasAnyAiKey() {
+  return Boolean(process.env.OPENAI_API_KEY || process.env.GEMINI_API_KEY);
+}
+
+async function generateWithOpenAI(prompt) {
+  const apiKey = process.env.OPENAI_API_KEY;
+  if (!apiKey) return null;
+
+  const preferred = process.env.OPENAI_MODEL || 'gpt-4o-mini';
+  const candidates = Array.from(new Set([preferred, 'gpt-4o-mini', 'gpt-4.1-mini']));
+  const endpoint = 'https://api.openai.com/v1/chat/completions';
+
+  let lastErr = null;
+  for (const model of candidates) {
+    const body = {
+      model,
+      temperature: 0.4,
+      response_format: { type: 'json_object' },
+      messages: [
+        {
+          role: 'system',
+          content: 'You are a senior Indian competitive exam question setter (UPSC, APSC, SSC, IBPS, RRB, ADRE). Write accurate, tricky-yet-fair MCQs with closely matched, plausible distractors of similar length and clear 1-2 line explanations. Always respond strictly in valid JSON.'
+        },
+        { role: 'user', content: prompt }
+      ]
+    };
+
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const res = await postJsonHttps(endpoint, body, 90000, {
+          Authorization: `Bearer ${apiKey}`
+        });
+        if (res.status >= 200 && res.status < 300) {
+          const payload = JSON.parse(res.text);
+          const rawText = payload?.choices?.[0]?.message?.content || '{}';
+          return parseQuestionsJson(rawText);
+        }
+
+        lastErr = new Error(`OpenAI (${model}) HTTP ${res.status}: ${res.text.slice(0, 240)}`);
+        if (res.status === 404 || res.status === 400) break;
+        if (res.status === 429 || res.status === 503 || res.status >= 500) {
+          await new Promise(r => setTimeout(r, (attempt + 1) * 3000));
+          continue;
+        }
+        throw lastErr;
+      } catch (err) {
+        lastErr = err;
+        if (attempt === 0) {
+          await new Promise(r => setTimeout(r, 2000));
+          continue;
+        }
+      }
+    }
+  }
+  throw lastErr || new Error('OpenAI request failed');
 }
 
 async function generateWithGemini(prompt) {
@@ -322,9 +387,8 @@ async function generateWithGemini(prompt) {
         const res = await postJsonHttps(endpoint, body, 90000);
         if (res.status >= 200 && res.status < 300) {
           const payload = JSON.parse(res.text);
-          const rawText = payload?.candidates?.[0]?.content?.parts?.[0]?.text || '[]';
-          const parsed = JSON.parse(rawText);
-          return Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.questions) ? parsed.questions : []);
+          const rawText = payload?.candidates?.[0]?.content?.parts?.[0]?.text || '{}';
+          return parseQuestionsJson(rawText);
         }
 
         lastErr = new Error(`Gemini (${model}) HTTP ${res.status}: ${res.text.slice(0, 240)}`);
@@ -346,7 +410,29 @@ async function generateWithGemini(prompt) {
   throw lastErr || new Error('Gemini request failed');
 }
 
-function buildGeminiPrompt({ subKey, cfg, count, headlines = [] }) {
+async function generateWithAI(prompt) {
+  const mode = String(process.env.AI_PROVIDER || 'auto').toLowerCase().trim();
+  const order = mode === 'gemini'
+    ? [['gemini', generateWithGemini], ['openai', generateWithOpenAI]]
+    : [['openai', generateWithOpenAI], ['gemini', generateWithGemini]];
+
+  let lastErr = null;
+  for (const [name, fn] of order) {
+    if (name === 'openai' && !process.env.OPENAI_API_KEY) continue;
+    if (name === 'gemini' && !process.env.GEMINI_API_KEY) continue;
+    try {
+      const items = await fn(prompt);
+      if (Array.isArray(items) && items.length > 0) return items;
+    } catch (err) {
+      lastErr = err;
+      console.warn(`[ai] ${name} failed, checking next provider: ${err.message}`);
+    }
+  }
+  if (lastErr) throw lastErr;
+  return null;
+}
+
+function buildAiPrompt({ subKey, cfg, count, headlines = [] }) {
   const langClause = cfg.onlyEnglish
     ? 'Provide ONLY English fields (questionText_en, a_en, b_en, c_en, d_en, explanation_en). Leave _hi and _as empty strings.'
     : (cfg.includeAssamese
@@ -357,31 +443,34 @@ function buildGeminiPrompt({ subKey, cfg, count, headlines = [] }) {
     ? `Use ONLY verifiable facts grounded in these recent news headlines/snippets (do NOT invent dates, names, or figures outside them):\n${headlines.map((h, i) => `${i + 1}. ${h.title}${h.description ? ' — ' + h.description : ''} (${h.pubDate || 'recent'})`).join('\n')}`
     : `Generate authentic Indian competitive-exam MCQs (ADRE, SSC, Railways, APSC, Banking standard) on: ${cfg.focus}. Vary subtopics broadly without repeating clichés.`;
 
-  return `Create ${count} high-quality multiple-choice questions for "${cfg.title}" (category key: ${subKey}).
+  return `Create ${count} high-quality exam-level multiple-choice questions for "${cfg.title}" (category key: ${subKey}).
 ${sourceBlock}
 
-Rules:
-- Exactly 4 distinct options per question (a_en, b_en, c_en, d_en).
+Quality Rules:
+- Test genuine conceptual, current-affairs, or exam-pattern understanding rather than trivial trivia.
+- Provide exactly 4 distinct, plausible options (a_en, b_en, c_en, d_en) of similar length and grammar so the answer is never obvious.
 - Balance correct randomly across "a", "b", "c", "d".
-- Never use "All of the above" / "None of the above" unless strictly needed.
+- Never use "All of the above" / "None of the above" unless strictly essential.
 - ${langClause}
-- Include a crisp 1-2 sentence explanation (explanation_en, etc.).
+- Include a crisp 1-2 sentence explanation (explanation_en, etc.) explaining WHY the answer is correct.
 
-Return a JSON array of objects matching this exact shape:
-[
-  {
-    "questionText_en": "...",
-    "a_en": "...", "b_en": "...", "c_en": "...", "d_en": "...",
-    "questionText_hi": "...",
-    "a_hi": "...", "b_hi": "...", "c_hi": "...", "d_hi": "...",
-    "questionText_as": "...",
-    "a_as": "...", "b_as": "...", "c_as": "...", "d_as": "...",
-    "correct": "a",
-    "explanation_en": "...",
-    "explanation_hi": "...",
-    "explanation_as": "..."
-  }
-]`;
+Return a JSON object with a "questions" array matching this exact shape:
+{
+  "questions": [
+    {
+      "questionText_en": "...",
+      "a_en": "...", "b_en": "...", "c_en": "...", "d_en": "...",
+      "questionText_hi": "...",
+      "a_hi": "...", "b_hi": "...", "c_hi": "...", "d_hi": "...",
+      "questionText_as": "...",
+      "a_as": "...", "b_as": "...", "c_as": "...", "d_as": "...",
+      "correct": "a",
+      "explanation_en": "...",
+      "explanation_hi": "...",
+      "explanation_as": "..."
+    }
+  ]
+}`;
 }
 
 async function fetchRecentStems(db, subKey, preserveNumbers = false) {
@@ -464,12 +553,12 @@ async function prepareNewsSubject(subKey, cfg, count, recentStems) {
     return { items: [], reason: `insufficient RSS headlines (${headlines.length})` };
   }
 
-  if (!process.env.GEMINI_API_KEY) {
-    return { items: [], headlinesCount: headlines.length, reason: 'GEMINI_API_KEY not set' };
+  if (!hasAnyAiKey()) {
+    return { items: [], headlinesCount: headlines.length, reason: 'OPENAI_API_KEY / GEMINI_API_KEY not set' };
   }
 
-  const prompt = buildGeminiPrompt({ subKey, cfg, count: count + 5, headlines });
-  const rawList = await generateWithGemini(prompt);
+  const prompt = buildAiPrompt({ subKey, cfg, count: count + 5, headlines });
+  const rawList = await generateWithAI(prompt);
   const valid = dedupeQuestions(rawList || [], recentStems).slice(0, count);
   return { items: valid, headlinesCount: headlines.length, reason: valid.length ? 'ok' : 'failed validation' };
 }
@@ -492,8 +581,8 @@ async function topUpPoolIfNeeded(store, subKey, cfg, forceSeed, dryRun = false) 
 
   if (cfg.track === 'parametric') {
     generated = generateParametricBatch(subKey, toAdd);
-  } else if (cfg.track === 'ai_bank' && process.env.GEMINI_API_KEY) {
-    const raw = await generateWithGemini(buildGeminiPrompt({ subKey, cfg, count: Math.min(toAdd, 30) }));
+  } else if (cfg.track === 'ai_bank' && hasAnyAiKey()) {
+    const raw = await generateWithAI(buildAiPrompt({ subKey, cfg, count: Math.min(toAdd, 30) }));
     generated = raw || [];
   }
 
@@ -538,12 +627,12 @@ async function prepareBankSubject(store, subKey, cfg, count, weekMeta, opts) {
       const items = generateParametricBatch(subKey, count);
       return { items, source: 'parametric-dry-run' };
     }
-    if (process.env.GEMINI_API_KEY) {
-      const raw = await generateWithGemini(buildGeminiPrompt({ subKey, cfg, count }));
+    if (hasAnyAiKey()) {
+      const raw = await generateWithAI(buildAiPrompt({ subKey, cfg, count }));
       const valid = dedupeQuestions(raw || [], new Set()).slice(0, count);
-      return { items: valid, source: 'gemini-dry-run' };
+      return { items: valid, source: 'ai-dry-run' };
     }
-    return { items: [], source: 'skipped (no Firestore / GEMINI_API_KEY in dry-run)' };
+    return { items: [], source: 'skipped (no Firestore / AI API key in dry-run)' };
   }
 
   const { db } = store;
