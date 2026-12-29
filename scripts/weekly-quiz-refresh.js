@@ -18,6 +18,9 @@
 
 const fs = require('fs');
 const path = require('path');
+const https = require('https');
+const dns = require('dns');
+dns.setDefaultResultOrder('ipv4first');
 const { generateParametricBatch } = require('./weekly-parametric');
 const { fetchTopicHeadlines } = require('./weekly-rss');
 
@@ -268,13 +271,41 @@ function dedupeQuestions(candidates, recentStems, preserveNumbers = false) {
   return accepted;
 }
 
+function postJsonHttps(urlStr, payloadObj, timeoutMs = 90000) {
+  return new Promise((resolve, reject) => {
+    const bodyStr = JSON.stringify(payloadObj);
+    const u = new URL(urlStr);
+    const req = https.request({
+      hostname: u.hostname,
+      path: u.pathname + u.search,
+      method: 'POST',
+      family: 4,
+      headers: {
+        'Content-Type': 'application/json',
+        'Content-Length': Buffer.byteLength(bodyStr)
+      }
+    }, (res) => {
+      const chunks = [];
+      res.on('data', c => chunks.push(c));
+      res.on('end', () => {
+        resolve({ status: res.statusCode || 0, text: Buffer.concat(chunks).toString('utf8') });
+      });
+    });
+    req.setTimeout(timeoutMs, () => {
+      req.destroy(new Error(`Request timeout after ${timeoutMs}ms`));
+    });
+    req.on('error', reject);
+    req.write(bodyStr);
+    req.end();
+  });
+}
+
 async function generateWithGemini(prompt) {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return null;
 
-  const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
-
+  const preferred = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
+  const candidates = Array.from(new Set([preferred, 'gemini-3.5-flash-lite', 'gemini-flash-lite-latest', 'gemini-3-flash-preview']));
   const body = {
     contents: [{ parts: [{ text: prompt }] }],
     generationConfig: {
@@ -283,22 +314,36 @@ async function generateWithGemini(prompt) {
     }
   };
 
-  const res = await fetch(endpoint, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-    signal: AbortSignal.timeout(45000)
-  });
+  let lastErr = null;
+  for (const model of candidates) {
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        const res = await postJsonHttps(endpoint, body, 90000);
+        if (res.status >= 200 && res.status < 300) {
+          const payload = JSON.parse(res.text);
+          const rawText = payload?.candidates?.[0]?.content?.parts?.[0]?.text || '[]';
+          const parsed = JSON.parse(rawText);
+          return Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.questions) ? parsed.questions : []);
+        }
 
-  if (!res.ok) {
-    const errText = await res.text().catch(() => '');
-    throw new Error(`Gemini HTTP ${res.status}: ${errText.slice(0, 240)}`);
+        lastErr = new Error(`Gemini (${model}) HTTP ${res.status}: ${res.text.slice(0, 240)}`);
+        if (res.status === 404) break;
+        if (res.status === 429 || res.status === 503 || res.status >= 500) {
+          await new Promise(r => setTimeout(r, (attempt + 1) * 3000));
+          continue;
+        }
+        throw lastErr;
+      } catch (err) {
+        lastErr = err;
+        if (attempt === 0) {
+          await new Promise(r => setTimeout(r, 2000));
+          continue;
+        }
+      }
+    }
   }
-
-  const payload = await res.json();
-  const rawText = payload?.candidates?.[0]?.content?.parts?.[0]?.text || '[]';
-  const parsed = JSON.parse(rawText);
-  return Array.isArray(parsed) ? parsed : (Array.isArray(parsed?.questions) ? parsed.questions : []);
+  throw lastErr || new Error('Gemini request failed');
 }
 
 function buildGeminiPrompt({ subKey, cfg, count, headlines = [] }) {
