@@ -698,8 +698,7 @@ function initRankKendraCoverflow() {
   let active = cards.findIndex(c => c.getAttribute('data-offset') === '0');
   if (active < 0) active = total === 2 ? 0 : Math.floor(total / 2);
 
-  const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const autoplay = root.dataset.autoplay === '1' && total > 1 && !reducedMotion;
+  const autoplay = root.dataset.autoplay === '1' && total > 1;
   const speedMs = Math.max(2, Math.min(15, parseInt(root.dataset.speed || '5', 10) || 5)) * 1000;
   let timer = null;
   let paused = false;
@@ -843,13 +842,16 @@ function initRankKendraCoverflow() {
     }, true);
   }
 
-  root.addEventListener('mouseenter', () => {
-    paused = true;
-    stopTimer();
-  });
-  root.addEventListener('mouseleave', () => {
-    paused = false;
-    startTimer();
+  const pauseTargets = [...cards, prevBtn, nextBtn, ...dots].filter(Boolean);
+  pauseTargets.forEach((el) => {
+    el.addEventListener('mouseenter', () => {
+      paused = true;
+      stopTimer();
+    });
+    el.addEventListener('mouseleave', () => {
+      paused = false;
+      startTimer();
+    });
   });
   root.addEventListener('focusin', () => {
     paused = true;

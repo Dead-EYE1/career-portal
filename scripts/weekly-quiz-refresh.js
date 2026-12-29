@@ -182,20 +182,15 @@ function getIstWeekMeta(nowMs = Date.now()) {
   const weekStr = String(weekNo).padStart(2, '0');
 
   const endIst = new Date(Date.UTC(istNow.getUTCFullYear(), istNow.getUTCMonth(), istNow.getUTCDate()));
-  const startIst = new Date(endIst.getTime() - 6 * 86400000);
   const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  const startMonth = months[startIst.getUTCMonth()];
   const endMonth = months[endIst.getUTCMonth()];
-  const rangeLabel = startMonth === endMonth
-    ? `${startIst.getUTCDate()}–${endIst.getUTCDate()} ${endMonth} ${endIst.getUTCFullYear()}`
-    : `${startIst.getUTCDate()} ${startMonth}–${endIst.getUTCDate()} ${endMonth} ${endIst.getUTCFullYear()}`;
   const addedDateLabel = `${endIst.getUTCDate()} ${endMonth} ${endIst.getUTCFullYear()}`;
 
   return {
     weekKey: `${year}-W${weekStr}`,
     testId: `week_${year}_${weekStr}`,
     weekLabel: addedDateLabel,
-    rangeLabel
+    rangeLabel: addedDateLabel
   };
 }
 
@@ -766,7 +761,7 @@ async function publishWeeklySet(store, { subKey, cfg, weekMeta, questionsList, a
       section: cfg.section,
       subject: cfg.title,
       testId: weekMeta.testId,
-      testName: weekMeta.weekLabel,
+      testName: `${cfg.title} • ${weekMeta.weekLabel}`,
       weekKey: weekMeta.weekKey,
       weekRangeLabel: weekMeta.rangeLabel,
       questionCount: questionsList.length,
