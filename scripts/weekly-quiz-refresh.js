@@ -26,14 +26,27 @@ const { fetchTopicHeadlines } = require('./weekly-rss');
 
 const EXAM_ID = 'weekly_quiz';
 const VALID_ANSWERS = new Set(['a', 'b', 'c', 'd']);
-const BANK_LOW_WATERMARK = 30;
-const BANK_TARGET_SIZE = 45;
+const BANK_LOW_WATERMARK = 35;
+const BANK_TARGET_SIZE = 60;
 const MIN_PUBLISH_QUESTIONS = 10;
+
+const DEFAULT_WEEKLY_SUBJECTS = [
+  'weekly_ca',
+  'assam_ne_ca',
+  'math',
+  'reasoning',
+  'english',
+  'hindi',
+  'general_science',
+  'computer',
+  'banking_awareness',
+  'gk'
+];
 
 const SUBJECT_CONFIG = {
   weekly_ca: {
     track: 'news',
-    title: 'Sunday CA Express',
+    title: 'Current Affairs',
     section: 'weekly_ca',
     includeAssamese: true,
     focus: 'Indian national & international appointments, awards, sports, summits, defence exercises, Union schemes & economic news from the past 7 days'
@@ -142,7 +155,7 @@ function parseArgs(argv) {
   const opts = {
     dryRun: false,
     seedBank: false,
-    count: 15,
+    count: 20,
     subjects: null
   };
   for (const arg of argv) {
@@ -176,11 +189,14 @@ function getIstWeekMeta(nowMs = Date.now()) {
   const rangeLabel = startMonth === endMonth
     ? `${startIst.getUTCDate()}–${endIst.getUTCDate()} ${endMonth} ${endIst.getUTCFullYear()}`
     : `${startIst.getUTCDate()} ${startMonth}–${endIst.getUTCDate()} ${endMonth} ${endIst.getUTCFullYear()}`;
+  const shortRangeLabel = startMonth === endMonth
+    ? `${startIst.getUTCDate()}–${endIst.getUTCDate()} ${endMonth}`
+    : `${startIst.getUTCDate()} ${startMonth}–${endIst.getUTCDate()} ${endMonth}`;
 
   return {
     weekKey: `${year}-W${weekStr}`,
     testId: `week_${year}_${weekStr}`,
-    weekLabel: `${endMonth} W${weekStr}`,
+    weekLabel: shortRangeLabel,
     rangeLabel
   };
 }
@@ -948,7 +964,7 @@ async function main() {
   const store = initFirestoreIfAvailable(opts.dryRun);
   const targetKeys = opts.subjects
     ? opts.subjects.filter(k => SUBJECT_CONFIG[k])
-    : Object.keys(SUBJECT_CONFIG);
+    : DEFAULT_WEEKLY_SUBJECTS;
 
   const gsBuckets = new Map();
   const report = [];
@@ -966,19 +982,13 @@ async function main() {
     try {
       if (cfg.track === 'mega_gs') {
         const combined = [];
-        const perBucket = Math.max(2, Math.floor(opts.count / cfg.gsSources.length));
+        const perBucket = Math.max(2, Math.ceil(opts.count / cfg.gsSources.length));
         for (const gsKey of cfg.gsSources) {
-          let pool = gsBuckets.get(gsKey) || [];
-          if (pool.length === 0 && store) {
-            const qSnap = await store.db.collection('questions')
-              .where('exam', '==', EXAM_ID)
-              .where('subCategory', '==', gsKey)
-              .where('weekKey', '==', weekMeta.weekKey)
-              .limit(perBucket)
-              .get();
-            pool = qSnap.docs.map(d => d.data());
+          const gsCfg = SUBJECT_CONFIG[gsKey];
+          const gsRes = await prepareBankSubject(store, gsKey, gsCfg, perBucket, weekMeta, opts, aiSubjectIndex++);
+          if (gsRes.items && gsRes.items.length > 0) {
+            combined.push(...gsRes.items.slice(0, perBucket));
           }
-          combined.push(...pool.slice(0, perBucket));
         }
 
         if (combined.length >= MIN_PUBLISH_QUESTIONS) {

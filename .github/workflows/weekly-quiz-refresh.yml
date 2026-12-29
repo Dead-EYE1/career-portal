@@ -18,7 +18,7 @@ on:
       count:
         description: 'Questions per weekly quiz test'
         required: false
-        default: '15'
+        default: '20'
 
 permissions:
   contents: read
@@ -67,7 +67,7 @@ jobs:
           AI_PROVIDER: ${{ vars.AI_PROVIDER || 'auto' }}
           AI_CO_VERIFY: ${{ vars.AI_CO_VERIFY || 'true' }}
         run: |
-          ARGS="--count=${{ github.event.inputs.count || '15' }}"
+          ARGS="--count=${{ github.event.inputs.count || '20' }}"
           if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then
             ARGS="$ARGS --dry-run"
           fi

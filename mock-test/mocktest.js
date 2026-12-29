@@ -887,8 +887,8 @@ const EXAM_STRUCTURE_RULES = {
   weekly_quiz: {
     themeClass: 'cbt-theme-banking',
     timingMode: 'overall',
-    overallDurationSeconds: 10 * 60,
-    sectionDurationSeconds: 10 * 60,
+    overallDurationSeconds: 15 * 60,
+    sectionDurationSeconds: 15 * 60,
     allowModeSwitch: false,
     chipTimeLabel: '10 Minutes'
   },
@@ -996,7 +996,7 @@ function getExamStructureConfig(category, subCategory = '', testMeta = null) {
   const rule = EXAM_STRUCTURE_RULES[cat] || EXAM_STRUCTURE_RULES.others;
   const defaultSectionSecs = Number(rule.sectionDurationSeconds) > 0
     ? Number(rule.sectionDurationSeconds)
-    : (cat === 'banking' ? 20 * 60 : cat === 'weekly_quiz' ? 10 * 60 : 15 * 60);
+    : (cat === 'banking' ? 20 * 60 : cat === 'weekly_quiz' ? 15 * 60 : 15 * 60);
   let mode = rule.timingMode;
   let overallSecs = rule.overallDurationSeconds;
   let sessions = Array.isArray(rule.sessions) ? rule.sessions.map(s => ({ ...s, sections: [...s.sections] })) : null;
@@ -3490,7 +3490,7 @@ function getSectionDurationSeconds(category, sectionKey, subCategory = selectedS
       return 20 * 60;
     }
   }
-  if (category === 'weekly_quiz') return 10 * 60;
+  if (category === 'weekly_quiz') return 15 * 60;
   if (testMeta && typeof testMeta === 'object') {
     const secMetaDur = testMeta.sectionMinutes ?? testMeta.sectionDurationMinutes;
     if (secMetaDur != null && Number.isFinite(Number(secMetaDur)) && Number(secMetaDur) > 0) {
@@ -4794,7 +4794,7 @@ const CATEGORY_META = {
   },
   weekly_quiz: {
     title: 'Weekly Quiz — Quick Subject Drills',
-    desc: 'Rapid 10-minute weekly quizzes across Current Affairs, Assam GK, Maths, Reasoning, English & GS — refreshed every Sunday.'
+    desc: 'Rapid 15-minute weekly quizzes across Current Affairs, Assam GK, Maths, Reasoning, English & GS — refreshed every Sunday.'
   }
 };
 
@@ -4855,21 +4855,16 @@ function goBackToCategories() {
 // ── Render Sub-Category Grid Dynamically ────────────
 const SUB_CATEGORIES = {
   weekly_quiz: [
-    { key: 'weekly_ca', icon: '🗞️', name: 'Sunday CA Express', desc: 'National & World News', keywords: 'weekly current affairs sunday ca express national international appointments awards sports schemes' },
+    { key: 'weekly_ca', icon: '🗞️', name: 'Current Affairs', desc: 'National & World News', keywords: 'weekly current affairs national international appointments awards sports schemes' },
     { key: 'assam_ne_ca', icon: '🏔️', name: 'Assam & NE Pulse', desc: 'State News & Bihu GK', keywords: 'assam northeast current affairs static gk cabinet schemes bihu cultural festivals parks apsc adre' },
     { key: 'math', icon: '➗', name: 'Maths Speed Drill', desc: 'DI, Series & Profit', keywords: 'quant mathematics math numerical ability simplification number series percentage profit loss di' },
     { key: 'reasoning', icon: '🧠', name: 'Reasoning Sprint', desc: 'Puzzles & Speed Sets', keywords: 'reasoning ability seating syllogism coding decoding blood relations direction sense speed booster' },
     { key: 'english', icon: '🔤', name: 'English Booster', desc: 'RC, Cloze & Errors', keywords: 'general english reading comprehension rc cloze test error spotting idioms synonyms antonyms' },
     { key: 'hindi', icon: '✍️', name: 'Hindi Booster', desc: 'Vyakaran, Muhavare & Vocab', keywords: 'general hindi samanya hindi vyakaran muhavare sandhi samas vilom paryayvachi ssc gd' },
-    { key: 'gk', icon: '🏆', name: 'GS Mega Quiz', desc: 'Mixed Weekly GS Set', keywords: 'weekly gs mega quiz general knowledge general studies combined gk' },
-    { key: 'history_culture', icon: '🏺', name: 'History & Culture', desc: 'Ancient to Ahom Era', keywords: 'indian history art culture ancient medieval modern freedom struggle assam history ahom moamoria' },
-    { key: 'polity', icon: '⚖️', name: 'Indian Polity', desc: 'Rights, Acts & Assam', keywords: 'indian polity constitution fundamental rights parliament panchayati raj amendments assam governance' },
-    { key: 'geography', icon: '🗺️', name: 'Geography & Parks', desc: 'Rivers, Maps & NE', keywords: 'geography india world assam rivers soil climate minerals national parks biosphere northeast' },
+    { key: 'gk', icon: '🏆', name: 'GS Mega Quiz', desc: 'History, Polity, Geo, Sci & Eco', keywords: 'weekly gs mega quiz general knowledge general studies combined gk history polity geography science economy' },
     { key: 'general_science', icon: '🔬', name: 'NCERT Science', desc: 'Physics, Chem & Bio', keywords: 'general science ncert class 8 9 10 physics chemistry biology rrb ntpc group d ssc gd adre' },
-    { key: 'economy_budget', icon: '💹', name: 'Economy & Budget', desc: 'Union, Assam & RBI', keywords: 'indian economy budget union budget assam state budget rbi policies five year plans' },
     { key: 'banking_awareness', icon: '🏦', name: 'Banking & RBI', desc: 'Repo Rate & Finance', keywords: 'banking financial awareness rbi circulars repo rate banking terms npa ibps sbi rrb' },
-    { key: 'computer', icon: '💻', name: 'Computer Quiz', desc: 'Office, Cyber & DBMS', keywords: 'computer knowledge awareness ms office shortcuts networking cybersecurity dbms hardware software' },
-    { key: 'static_gk', icon: '🌍', name: 'Static GK Shots', desc: 'Days, Dams & Books', keywords: 'static gk important days themes headquarters organizations dams airports folk dances books' }
+    { key: 'computer', icon: '💻', name: 'Computer Quiz', desc: 'Office, Cyber & DBMS', keywords: 'computer knowledge awareness ms office shortcuts networking cybersecurity dbms hardware software' }
   ],
   banking: [
     { key: 'rrb_clerk', icon: '🌾', name: 'RRB Clerk (IBPS RRB)', desc: 'Office Assistant Free Mock Test', keywords: 'ibps rrb clerk office assistant gramin bank' },
@@ -6220,13 +6215,13 @@ function initMocktestSearch() {
     { exam: 'assam_tet', sub: 'ctet', icon: '🏫', title: 'CTET Free Mock Test', subtitle: 'Teaching • Central Teacher Eligibility Test', keywords: 'ctet teaching teacher eligibility' },
     { exam: 'assam_tet', sub: null, icon: '🎓', title: 'All Teaching / Assam TET Mock Tests', subtitle: 'Teaching • LP/UP TET, GT/PGT & CTET', keywords: 'assam tet teacher lp up gt pgt ctet teaching' },
     { exam: 'assam_police', sub: null, icon: '👮', title: 'Assam Police Free Mock Test', subtitle: 'Assam State • Constable AB/UB & SI SLPRB', keywords: 'assam police constable si slprb forest guard' },
-    { exam: 'weekly_quiz', sub: 'weekly_ca', icon: '🗞️', title: 'Sunday CA Express', subtitle: 'Weekly Quiz • National & World News', keywords: 'weekly quiz sunday ca express current affairs national international' },
+    { exam: 'weekly_quiz', sub: 'weekly_ca', icon: '🗞️', title: 'Current Affairs', subtitle: 'Weekly Quiz • National & World News', keywords: 'weekly quiz current affairs national international' },
     { exam: 'weekly_quiz', sub: 'assam_ne_ca', icon: '🏔️', title: 'Assam & NE Pulse', subtitle: 'Weekly Quiz • State News & Bihu GK', keywords: 'weekly quiz assam northeast pulse current affairs static gk' },
     { exam: 'weekly_quiz', sub: 'banking_awareness', icon: '🏦', title: 'Banking & RBI Quiz', subtitle: 'Weekly Quiz • Repo Rate & Finance', keywords: 'weekly quiz banking rbi financial awareness repo npa' },
     { exam: 'weekly_quiz', sub: 'computer', icon: '💻', title: 'Computer Quiz', subtitle: 'Weekly Quiz • Office, Cyber & DBMS', keywords: 'weekly quiz computer knowledge awareness ms office' },
     { exam: 'weekly_quiz', sub: 'static_gk', icon: '🌍', title: 'Static GK Shots', subtitle: 'Weekly Quiz • Days, Dams & Books', keywords: 'weekly quiz static gk days dams airports folk dances' },
     { exam: 'weekly_quiz', sub: 'hindi', icon: '✍️', title: 'Hindi Booster', subtitle: 'Weekly Quiz • Vyakaran, Muhavare & Vocab', keywords: 'weekly quiz hindi vyakaran samanya hindi muhavare vilom paryayvachi' },
-    { exam: 'weekly_quiz', sub: null, icon: '📚', title: 'All Weekly Quizzes (15 Subjects)', subtitle: 'Weekly Quiz • CA, Assam GK, Maths, Hindi, GS & Niche', keywords: 'weekly quiz current affairs assam gk math quant reasoning english hindi gs history polity geography science economy computer static' }
+    { exam: 'weekly_quiz', sub: null, icon: '📚', title: 'All Weekly Quizzes (10 Subjects)', subtitle: 'Weekly Quiz • CA, Assam GK, Maths, Hindi, GS Mega, Science & Banking', keywords: 'weekly quiz current affairs assam gk math quant reasoning english hindi gs history polity geography science economy computer banking' }
   ];
 
   function navigateToSearchItem(exam, sub) {
