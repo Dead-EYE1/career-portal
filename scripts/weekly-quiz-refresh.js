@@ -6,7 +6,7 @@
  *    generates grounded bilingual MCQs via two-step Maker ↔ Verifier AI.
  *  - Track B (Core / GS / Niche Bank): Maintains a rolling Firestore
  *    `weekly_bank` collection with parametric Maths & Reasoning generators
- *    plus automated two-step AI (Gemini ↔ OpenAI) topic-batch top-ups.
+ *    plus automated two-step AI (Gemini ↔ OpenRouter) topic-batch top-ups.
  *  - Mega Quiz (`gk`): Combines 3 questions from each of the 5 GS subjects.
  *
  * CLI flags:
@@ -341,7 +341,16 @@ function parseJsonPayload(rawText) {
   if (text.startsWith('```')) {
     text = text.replace(/^```(?:json)?\s*/i, '').replace(/```$/, '').trim();
   }
-  return JSON.parse(text || '{}');
+  try {
+    return JSON.parse(text || '{}');
+  } catch (err) {
+    const firstObj = text.indexOf('{');
+    const lastObj = text.lastIndexOf('}');
+    if (firstObj !== -1 && lastObj > firstObj) {
+      return JSON.parse(text.slice(firstObj, lastObj + 1));
+    }
+    throw err;
+  }
 }
 
 function parseQuestionsJson(rawText) {
@@ -359,22 +368,29 @@ function parseReviewsJson(rawText) {
 }
 
 function hasAnyAiKey() {
-  return Boolean(process.env.OPENAI_API_KEY || process.env.GEMINI_API_KEY);
+  return Boolean(process.env.OPENROUTER_API_KEY || process.env.GEMINI_API_KEY);
 }
 
-async function callOpenAIJson(systemPrompt, userPrompt, temperature = 0.35) {
-  const apiKey = process.env.OPENAI_API_KEY;
+async function callOpenRouterJson(systemPrompt, userPrompt, temperature = 0.35) {
+  const apiKey = process.env.OPENROUTER_API_KEY;
   if (!apiKey) return null;
 
-  const preferred = process.env.OPENAI_MODEL || 'gpt-4o-mini';
-  const candidates = Array.from(new Set([preferred, 'gpt-4o-mini', 'gpt-4.1-mini']));
-  const endpoint = 'https://api.openai.com/v1/chat/completions';
+  const preferred = process.env.OPENROUTER_MODEL || 'nvidia/nemotron-3.5-super-vl:free';
+  const candidates = Array.from(new Set([
+    preferred,
+    'nvidia/nemotron-3.5-super-vl:free',
+    'google/gemma-4-31b-it:free',
+    'z-ai/glm-5.3:free',
+    'openrouter/free'
+  ]));
+  const endpoint = 'https://openrouter.ai/api/v1/chat/completions';
 
   let lastErr = null;
   for (const model of candidates) {
     const body = {
       model,
       temperature,
+      max_tokens: 8192,
       response_format: { type: 'json_object' },
       messages: [
         { role: 'system', content: systemPrompt },
@@ -384,18 +400,25 @@ async function callOpenAIJson(systemPrompt, userPrompt, temperature = 0.35) {
 
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
-        const res = await postJsonHttps(endpoint, body, 90000, {
-          Authorization: `Bearer ${apiKey}`
+        const res = await postJsonHttps(endpoint, body, 120000, {
+          Authorization: `Bearer ${apiKey}`,
+          'HTTP-Referer': 'https://www.newjobupdates.in',
+          'X-Title': 'RankKendra Weekly Quiz'
         });
         if (res.status >= 200 && res.status < 300) {
           const payload = JSON.parse(res.text);
-          return payload?.choices?.[0]?.message?.content || '{}';
+          const content = payload?.choices?.[0]?.message?.content;
+          if (typeof content === 'string' && content.trim()) {
+            return content;
+          }
+          lastErr = new Error(`OpenRouter (${model}) returned empty content`);
+          break;
         }
 
-        lastErr = new Error(`OpenAI (${model}) HTTP ${res.status}: ${res.text.slice(0, 240)}`);
-        if (res.status === 404 || res.status === 400) break;
-        if (res.status === 429 || res.status === 503 || res.status >= 500) {
-          await new Promise(r => setTimeout(r, (attempt + 1) * 3000));
+        lastErr = new Error(`OpenRouter (${model}) HTTP ${res.status}: ${res.text.slice(0, 240)}`);
+        if (res.status === 404 || res.status === 400 || res.status === 429) break;
+        if (res.status === 503 || res.status >= 500) {
+          await new Promise(r => setTimeout(r, (attempt + 1) * 2000));
           continue;
         }
         throw lastErr;
@@ -408,7 +431,7 @@ async function callOpenAIJson(systemPrompt, userPrompt, temperature = 0.35) {
       }
     }
   }
-  throw lastErr || new Error('OpenAI request failed');
+  throw lastErr || new Error('OpenRouter request failed');
 }
 
 async function callGeminiJson(systemPrompt, userPrompt, temperature = 0.35) {
@@ -457,32 +480,32 @@ async function callGeminiJson(systemPrompt, userPrompt, temperature = 0.35) {
 }
 
 function callProviderJson(provider, systemPrompt, userPrompt, temperature = 0.35) {
-  return provider === 'openai'
-    ? callOpenAIJson(systemPrompt, userPrompt, temperature)
+  return provider === 'openrouter'
+    ? callOpenRouterJson(systemPrompt, userPrompt, temperature)
     : callGeminiJson(systemPrompt, userPrompt, temperature);
 }
 
 /**
  * Resolves the Maker (question generator) and Verifier (fact-checker & explainer) pair.
  * When both keys are set in `auto` mode, subjects alternate vice versa between
- * `gemini -> openai` and `openai -> gemini` so both AIs co-verify each other.
+ * `gemini -> openrouter` and `openrouter -> gemini` so both AIs co-verify each other.
  */
 function resolveAiPair(subjectIndex = 0) {
-  const hasOpenAI = Boolean(process.env.OPENAI_API_KEY);
+  const hasOpenRouter = Boolean(process.env.OPENROUTER_API_KEY);
   const hasGemini = Boolean(process.env.GEMINI_API_KEY);
   const coVerifyEnabled = String(process.env.AI_CO_VERIFY || 'true').toLowerCase().trim() !== 'false';
   const mode = String(process.env.AI_PROVIDER || 'auto').toLowerCase().trim();
 
-  if (!hasOpenAI && !hasGemini) return { maker: null, verifier: null };
-  if (hasOpenAI && !hasGemini) return { maker: 'openai', verifier: null };
-  if (!hasOpenAI && hasGemini) return { maker: 'gemini', verifier: null };
+  if (!hasOpenRouter && !hasGemini) return { maker: null, verifier: null };
+  if (hasOpenRouter && !hasGemini) return { maker: 'openrouter', verifier: null };
+  if (!hasOpenRouter && hasGemini) return { maker: 'gemini', verifier: null };
 
   let maker = 'gemini';
-  if (mode === 'openai') maker = 'openai';
+  if (mode === 'openrouter') maker = 'openrouter';
   else if (mode === 'gemini') maker = 'gemini';
-  else maker = subjectIndex % 2 === 0 ? 'gemini' : 'openai';
+  else maker = subjectIndex % 2 === 0 ? 'gemini' : 'openrouter';
 
-  const verifier = coVerifyEnabled ? (maker === 'gemini' ? 'openai' : 'gemini') : null;
+  const verifier = coVerifyEnabled ? (maker === 'gemini' ? 'openrouter' : 'gemini') : null;
   return { maker, verifier };
 }
 
@@ -777,7 +800,7 @@ async function prepareNewsSubject(subKey, cfg, count, recentStems, subjectIndex 
   }
 
   if (!hasAnyAiKey()) {
-    return { items: [], headlinesCount: headlines.length, reason: 'OPENAI_API_KEY / GEMINI_API_KEY not set' };
+    return { items: [], headlinesCount: headlines.length, reason: 'OPENROUTER_API_KEY / GEMINI_API_KEY not set' };
   }
 
   const res = await generateVerifiedQuestions({
