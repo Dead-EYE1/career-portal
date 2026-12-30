@@ -1,0 +1,15 @@
+node_modules
+dist-app
+android
+ios
+capacitor.config.json
+package.json
+package-lock.json
+*.jks
+*.keystore
+keystore.properties
+scripts/build-capacitor-app.mjs
+scripts/build-android-apk.mjs
+scripts/build-android-release.mjs
+scripts/capacitor-entry.js
+scripts/generate-android-assets.ps1

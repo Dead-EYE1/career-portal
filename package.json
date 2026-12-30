@@ -1,0 +1,33 @@
+{
+  "name": "mockola-app",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Offline-first Capacitor wrapper for MockOla by NJ Hub",
+  "scripts": {
+    "build:app": "node scripts/build-capacitor-app.mjs",
+    "cap:assets": "powershell -ExecutionPolicy Bypass -File scripts/generate-android-assets.ps1",
+    "cap:sync": "npm run build:app && npx cap sync",
+    "cap:android": "npm run build:app && npx cap sync android && npx cap open android",
+    "cap:ios": "npm run build:app && npx cap sync ios && npx cap open ios",
+    "build:android:apk": "npm run build:app && npx cap sync android && node scripts/build-android-apk.mjs",
+    "build:android:release": "npm run build:app && npx cap sync android && node scripts/build-android-release.mjs"
+  },
+  "dependencies": {
+    "@capacitor-firebase/authentication": "^8.7.0",
+    "@capacitor/android": "^8.7.2",
+    "@capacitor/app": "^8.1.0",
+    "@capacitor/browser": "^8.0.2",
+    "@capacitor/core": "^8.2.0",
+    "@capacitor/network": "^8.0.2",
+    "@capacitor/splash-screen": "^8.0.2",
+    "@capacitor/status-bar": "^8.0.2",
+    "firebase": "^12.6.0"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^8.2.0",
+    "@fontsource/inter": "^5.2.6",
+    "esbuild": "^0.28.0",
+    "mathjax": "^3.2.2"
+  }
+}

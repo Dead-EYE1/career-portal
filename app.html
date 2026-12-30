@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Download MockOla App — Offline Mock Tests by NJ Hub</title>
+  <meta name="description"
+    content="Install MockOla by NJ Hub on Android, iOS, or Desktop for offline mock tests, study mode, and instant solutions." />
+  <meta name="theme-color" content="#0F172A" />
+  <link rel="canonical" href="https://www.newjobupdates.in/app" />
+
+  <link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon-96x96.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="/assets/favicon-192x192.png">
+  <link rel="icon" href="/favicon.ico" type="image/x-icon" sizes="any">
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
+  <link rel="manifest" href="/mockola.webmanifest">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" />
+
+  <script>
+    (function () {
+      const savedTheme = localStorage.getItem('mocktest_theme');
+      if (savedTheme === 'light') {
+        document.documentElement.classList.add('light-theme');
+      }
+    })();
+  </script>
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #0F172A;
+      --card: #1E293B;
+      --surface: rgba(255, 255, 255, 0.04);
+      --border: rgba(148, 163, 184, 0.18);
+      --text: #F8FAFC;
+      --muted: #94A3B8;
+      --accent: #10B981;
+      --accent-light: #34D399;
+      --amber: #F59E0B;
+    }
+    html.light-theme {
+      --bg: #F8FAFC;
+      --card: #FFFFFF;
+      --surface: #F1F5F9;
+      --border: #E2E8F0;
+      --text: #0F172A;
+      --muted: #475569;
+    }
+    body {
+      font-family: 'Inter', system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100dvh;
+      padding: 20px 16px 48px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background-image:
+        radial-gradient(ellipse 80% 45% at 50% -15%, rgba(16, 185, 129, 0.16), transparent),
+        radial-gradient(ellipse 55% 35% at 90% 100%, rgba(245, 158, 11, 0.1), transparent);
+    }
+    .topbar {
+      width: 100%;
+      max-width: 780px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .back-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      text-decoration: none;
+      color: var(--text);
+      font-size: 0.88rem;
+      font-weight: 700;
+      padding: 8px 14px;
+      border-radius: 999px;
+      background: var(--card);
+      border: 1px solid var(--border);
+    }
+    .back-link:hover { border-color: var(--accent); }
+    .theme-btn {
+      padding: 8px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .shell {
+      width: 100%;
+      max-width: 780px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+    .hero-card, .option-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 22px 20px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16);
+    }
+    html.light-theme .hero-card, html.light-theme .option-card {
+      box-shadow: 0 10px 28px rgba(15, 23, 42, 0.06);
+    }
+    .hero-head {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .app-icon {
+      width: 68px;
+      height: 68px;
+      border-radius: 16px;
+      border: 1px solid var(--border);
+      object-fit: cover;
+      flex-shrink: 0;
+    }
+    .hero-title {
+      font-size: 1.45rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .hero-sub {
+      color: var(--muted);
+      font-size: 0.9rem;
+      margin-top: 4px;
+      line-height: 1.45;
+    }
+    .trust-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 14px;
+    }
+    .chip {
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 5px 11px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--muted);
+    }
+    .chip.green {
+      background: rgba(16, 185, 129, 0.14);
+      border-color: rgba(16, 185, 129, 0.35);
+      color: var(--accent-light);
+    }
+    html.light-theme .chip.green { color: #047857; }
+    .recommended-card {
+      border-color: rgba(16, 185, 129, 0.45);
+      background: linear-gradient(180deg, rgba(16, 185, 129, 0.08), transparent 140px), var(--card);
+    }
+    .card-badge {
+      display: inline-block;
+      font-size: 0.7rem;
+      font-weight: 800;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+      background: rgba(16, 185, 129, 0.16);
+      color: var(--accent-light);
+      border: 1px solid rgba(16, 185, 129, 0.38);
+    }
+    html.light-theme .card-badge { color: #047857; }
+    .card-badge.apk {
+      background: rgba(245, 158, 11, 0.14);
+      color: #FBBF24;
+      border-color: rgba(245, 158, 11, 0.35);
+    }
+    html.light-theme .card-badge.apk { color: #B45309; }
+    .option-title {
+      font-size: 1.12rem;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+    .option-desc {
+      font-size: 0.88rem;
+      color: var(--muted);
+      line-height: 1.5;
+      margin-bottom: 14px;
+    }
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .primary-btn, .secondary-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px 18px;
+      border-radius: 12px;
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+    .primary-btn:active, .secondary-btn:active { transform: scale(0.98); }
+    .primary-btn {
+      background: linear-gradient(135deg, #10B981, #059669);
+      color: #FFFFFF;
+      box-shadow: 0 6px 18px rgba(16, 185, 129, 0.28);
+    }
+    .secondary-btn {
+      background: var(--surface);
+      border-color: var(--border);
+      color: var(--text);
+    }
+    .guide-box {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: 12px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 0.82rem;
+      color: var(--muted);
+      line-height: 1.55;
+    }
+    .guide-box ol { margin-left: 18px; margin-top: 6px; }
+    .guide-box strong { color: var(--text); }
+    .sha-box {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .sha-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.72rem;
+      color: var(--muted);
+      word-break: break-all;
+      flex: 1;
+      min-width: 180px;
+    }
+    .copy-btn {
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .hidden { display: none !important; }
+    .footer-note {
+      text-align: center;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-top: 8px;
+    }
+    .footer-note a { color: var(--accent-light); text-decoration: none; }
+  </style>
+</head>
+
+<body>
+  <div class="topbar">
+    <a href="/mockola" class="back-link">← Back to MockOla</a>
+    <button type="button" class="theme-btn" id="app-theme-btn">☀ / 🌙 Theme</button>
+  </div>
+
+  <main class="shell">
+    <section class="hero-card">
+      <div class="hero-head">
+        <img src="/assets/logo-512.png" alt="MockOla App Icon" class="app-icon" />
+        <div>
+          <h1 class="hero-title">Get MockOla Offline App</h1>
+          <p class="hero-sub">Save full mock tests &amp; PYQs on your device and practice anywhere without internet.</p>
+        </div>
+      </div>
+      <div class="trust-chips">
+        <span class="chip green">✓ 100% Free · No Ads</span>
+        <span class="chip" id="chip-version">v1.0.0</span>
+        <span class="chip" id="chip-size">7.1 MB</span>
+        <span class="chip">Internet permission only</span>
+      </div>
+    </section>
+
+    <!-- Option 1: Zero-Warning Web App Install -->
+    <section class="option-card recommended-card">
+      <span class="card-badge">Recommended · Zero Warning</span>
+      <h2 class="option-title">1. Instant App Install (No Security Warning)</h2>
+      <p class="option-desc">
+        Installs MockOla straight onto your home screen from Chrome/Edge/Safari with <strong>zero Android "harmful file" or "unknown app" warnings</strong>. Supports saving tests offline and auto-syncing scores.
+      </p>
+
+      <div class="btn-row">
+        <button type="button" class="primary-btn hidden" id="pwa-install-btn">⚡ Install MockOla Now</button>
+        <a href="/mockola" class="secondary-btn" id="open-mockola-btn">Open MockOla →</a>
+      </div>
+
+      <div class="guide-box hidden" id="pwa-inapp-hint">
+        <strong>Opened inside WhatsApp / Telegram / Instagram?</strong>
+        Tap the top-right <strong>⋮</strong> menu and choose <strong>Open in Chrome</strong> (or Safari) to get the 1-tap warning-free install button.
+      </div>
+
+      <div class="guide-box hidden" id="pwa-ios-hint">
+        <strong>Install on iPhone / iPad (Safari):</strong>
+        <ol>
+          <li>Tap the <strong>Share</strong> icon (square with upward arrow) at the bottom.</li>
+          <li>Scroll and tap <strong>Add to Home Screen</strong>.</li>
+        </ol>
+      </div>
+
+      <div class="guide-box" id="pwa-manual-hint">
+        <strong>If the button doesn't appear automatically:</strong>
+        Open Chrome's <strong>⋮</strong> menu → tap <strong>Add to home screen</strong> / <strong>Install app</strong>.
+      </div>
+    </section>
+
+    <!-- Option 2: Direct Signed Android APK -->
+    <section class="option-card">
+      <span class="card-badge apk">Android Native Package (.APK)</span>
+      <h2 class="option-title">2. Download Signed Android APK</h2>
+      <p class="option-desc">
+        Prefer a standalone Android app installer? Download our official signed release APK.
+        Because it is hosted on our site instead of Google Play Store, Android always displays a standard one-time browser prompt for any direct APK file.
+      </p>
+
+      <div class="btn-row">
+        <a href="/download/mockola.apk" class="primary-btn" id="apk-download-btn">⬇ Download MockOla.apk (<span id="apk-size-label">7.1 MB</span>)</a>
+        <a href="https://github.com/Dead-EYE1/career-portal/releases/latest" target="_blank" rel="noopener noreferrer" class="secondary-btn" id="apk-mirror-btn">GitHub Release</a>
+      </div>
+
+      <div class="sha-box">
+        <span class="sha-code"><strong>SHA-256:</strong> <span id="apk-sha256">cfa8e706fcb952f00d0f3b8e691cc0431f574e56d0dd596c65c516dc1e997cd7</span></span>
+        <button type="button" class="copy-btn" id="copy-sha-btn">Copy SHA-256</button>
+      </div>
+
+      <div class="guide-box">
+        <strong>How to install the APK safely in 10 seconds:</strong>
+        <ol>
+          <li>Tap <strong>Download anyway</strong> if Chrome asks about APK files.</li>
+          <li>Open the downloaded <code>MockOla.apk</code> and tap <strong>Settings → Allow from this source</strong> (one-time Android check).</li>
+          <li>Tap <strong>Install</strong> and launch <strong>MockOla</strong>.</li>
+        </ol>
+      </div>
+    </section>
+
+    <p class="footer-note">
+      Official NJ Hub distribution · <a href="/">NJ Hub Home</a> · <a href="/mockola">MockOla Web</a>
+    </p>
+  </main>
+
+  <script>
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+
+    document.getElementById('app-theme-btn')?.addEventListener('click', () => {
+      document.documentElement.classList.toggle('light-theme');
+      const isLight = document.documentElement.classList.contains('light-theme');
+      localStorage.setItem('mocktest_theme', isLight ? 'light' : 'dark');
+    });
+
+    // Populate live version metadata
+    fetch('/data/app-version.json', { cache: 'no-store' })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((info) => {
+        if (!info) return;
+        if (info.versionName) document.getElementById('chip-version').textContent = 'v' + info.versionName;
+        if (info.sizeLabel) {
+          document.getElementById('chip-size').textContent = info.sizeLabel;
+          document.getElementById('apk-size-label').textContent = info.sizeLabel;
+        }
+        if (info.sha256) document.getElementById('apk-sha256').textContent = info.sha256;
+        if (info.apkUrl) document.getElementById('apk-download-btn').href = info.apkUrl;
+        if (info.releasePageUrl) document.getElementById('apk-mirror-btn').href = info.releasePageUrl;
+      })
+      .catch(() => {});
+
+    // Copy SHA-256 checksum
+    document.getElementById('copy-sha-btn')?.addEventListener('click', async function () {
+      const sha = document.getElementById('apk-sha256')?.textContent?.trim() || '';
+      if (!sha) return;
+      try {
+        await navigator.clipboard.writeText(sha);
+        this.textContent = 'Copied ✓';
+        setTimeout(() => { this.textContent = 'Copy SHA-256'; }, 2000);
+      } catch (e) {}
+    });
+
+    // Zero-Warning PWA Install handling
+    let deferredInstallPrompt = null;
+    const installBtn = document.getElementById('pwa-install-btn');
+    const manualHint = document.getElementById('pwa-manual-hint');
+    const iosHint = document.getElementById('pwa-ios-hint');
+    const inappHint = document.getElementById('pwa-inapp-hint');
+
+    const ua = navigator.userAgent || '';
+    const isIos = /iPad|iPhone|iPod/i.test(ua) && !window.MSStream;
+    const isInAppWebView = /FBAN|FBAV|Instagram|WhatsApp|Line\/|Twitter/i.test(ua);
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+
+    if (isStandalone) {
+      if (manualHint) manualHint.classList.add('hidden');
+      document.getElementById('open-mockola-btn').textContent = '✓ Installed · Open MockOla →';
+    } else if (isIos) {
+      if (iosHint) iosHint.classList.remove('hidden');
+      if (manualHint) manualHint.classList.add('hidden');
+    } else if (isInAppWebView) {
+      if (inappHint) inappHint.classList.remove('hidden');
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      if (installBtn) installBtn.classList.remove('hidden');
+      if (manualHint) manualHint.classList.add('hidden');
+    });
+
+    installBtn?.addEventListener('click', async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      const choice = await deferredInstallPrompt.userChoice;
+      if (choice?.outcome === 'accepted') {
+        installBtn.textContent = '✓ Installed!';
+        installBtn.disabled = true;
+      }
+      deferredInstallPrompt = null;
+    });
+
+    window.addEventListener('appinstalled', () => {
+      if (installBtn) {
+        installBtn.textContent = '✓ Installed!';
+        installBtn.disabled = true;
+      }
+      if (manualHint) manualHint.classList.add('hidden');
+    });
+  </script>
+</body>
+
+</html>

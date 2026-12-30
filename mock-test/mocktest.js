@@ -2,7 +2,9 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
 import { getAnalytics } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-analytics.js";
 import { getFirestore, collection, getDocs, doc, getDoc, setDoc, query, orderBy, where, serverTimestamp, addDoc, getCountFromServer } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
-import { getAuth, signInWithPopup, GoogleAuthProvider, onAuthStateChanged, signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getAuth, signInWithPopup, signInWithCredential, GoogleAuthProvider, onAuthStateChanged, signOut, createUserWithEmailAndPassword, signInWithEmailAndPassword, updateProfile } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import * as offlineStore from "./offline-store.js";
+import * as nativeBridge from "./native-bridge.js";
 
 // ── Firebase Config ─────────────────────────────────
 const firebaseConfig = {
@@ -16,7 +18,12 @@ const firebaseConfig = {
 };
 
 const app = initializeApp(firebaseConfig);
-const analytics = getAnalytics(app);
+let analytics = null;
+try {
+  analytics = getAnalytics(app);
+} catch (e) {
+  console.warn('Analytics skipped:', e?.message || e);
+}
 const db = getFirestore(app);
 const auth = getAuth(app);
 const googleProvider = new GoogleAuthProvider();
@@ -59,6 +66,10 @@ function ensureMathJax() {
     _mathJaxPromise = Promise.resolve();
     return _mathJaxPromise;
   }
+  const localSrc = window.__MOCKOLA_LOCAL_MATHJAX__ || '';
+  if (!localSrc && !nativeBridge.isNetworkOnline()) {
+    return Promise.resolve();
+  }
   _mathJaxPromise = new Promise((resolve) => {
     window.MathJax = {
       tex: {
@@ -69,15 +80,40 @@ function ensureMathJax() {
     };
     const s = document.createElement('script');
     s.id = 'MathJax-script';
-    s.src = 'https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js';
+    s.src = localSrc || 'https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js';
     s.async = true;
+    s.onerror = () => {
+      _mathJaxPromise = null;
+      resolve();
+    };
     document.head.appendChild(s);
   });
   return _mathJaxPromise;
 }
 
-// ── Auth State ───────────────────────────────────────
+// ── Auth State & Offline Access ──────────────────────
 let currentUser = null; // { uid, displayName, email, photoURL }
+let offlineGuestSession = false;
+const CACHED_USER_KEY = 'mockola_cached_user';
+
+function readCachedUserProfile() {
+  try {
+    const raw = localStorage.getItem(CACHED_USER_KEY);
+    return raw ? JSON.parse(raw) : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function writeCachedUserProfile(userObj) {
+  try {
+    if (userObj) {
+      localStorage.setItem(CACHED_USER_KEY, JSON.stringify(userObj));
+    } else {
+      localStorage.removeItem(CACHED_USER_KEY);
+    }
+  } catch (e) { }
+}
 
 // ── Auth DOM Refs ────────────────────────────────────
 const headerLoginBtn = document.getElementById('header-login-btn');
@@ -112,12 +148,14 @@ const FALLBACK_AVATAR = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000
 // ── Listen for Auth State Changes ────────────────────
 onAuthStateChanged(auth, (user) => {
   if (user) {
+    offlineGuestSession = false;
     currentUser = {
       uid: user.uid,
       displayName: user.displayName || user.phoneNumber || 'User',
       email: user.email || user.phoneNumber || '',
       photoURL: user.photoURL || ''
     };
+    writeCachedUserProfile(currentUser);
     const avatarSrc = currentUser.photoURL || FALLBACK_AVATAR;
 
     // Update header UI: hide login btn, show profile avatar
@@ -152,7 +190,13 @@ onAuthStateChanged(auth, (user) => {
       saveResultToFirestore(pendingResultData);
       pendingResultData = null;
     }
+
+    // Sync any offline test results queued while offline
+    if (nativeBridge.isNetworkOnline()) {
+      syncPendingOfflineData(false);
+    }
   } else {
+    const hadUser = Boolean(currentUser);
     currentUser = null;
     pendingResultData = null;
     // Update header UI: show login btn, hide profile avatar
@@ -167,14 +211,17 @@ onAuthStateChanged(auth, (user) => {
       (resultScreen && !resultScreen.classList.contains('hidden')) ||
       (myResultsScreen && !myResultsScreen.classList.contains('hidden'))
     );
-    clearActiveExamSession();
-    unmountCbtDom();
 
-    if (wasViewingProtectedScreen) {
-      if (resultScreen) resultScreen.classList.add('hidden');
-      if (myResultsScreen) myResultsScreen.classList.add('hidden');
-      if (startScreen) startScreen.classList.remove('hidden');
-      pushUrlState(null, null, null);
+    if (hadUser || (!offlineGuestSession && wasViewingProtectedScreen)) {
+      clearActiveExamSession();
+      unmountCbtDom();
+
+      if (wasViewingProtectedScreen) {
+        if (resultScreen) resultScreen.classList.add('hidden');
+        if (myResultsScreen) myResultsScreen.classList.add('hidden');
+        if (startScreen) startScreen.classList.remove('hidden');
+        pushUrlState(null, null, null);
+      }
     }
 
     if (!authReadyResolved) {
@@ -203,14 +250,25 @@ if (profileTrigger) profileTrigger.addEventListener('click', toggleProfileDropdo
 
 // ── Google Sign In ───────────────────────────────────
 async function handleGoogleLogin() {
+  if (!nativeBridge.isNetworkOnline()) {
+    showToast('You are offline. Open Offline Tests to practice saved papers without signing in.', 'warning');
+    return;
+  }
   try {
+    if (nativeBridge.isCapacitorApp()) {
+      await nativeBridge.signInWithNativeGoogle({ signInWithCredential }, auth, GoogleAuthProvider);
+      return;
+    }
     await signInWithPopup(auth, googleProvider);
     // onAuthStateChanged callback will handle the rest
   } catch (error) {
     console.error('Google sign-in error:', error);
-    if (error.code === 'auth/popup-blocked') {
+    const errMsg = String(error?.message || error?.code || '');
+    if (errMsg.includes('NATIVE_GOOGLE_PLUGIN_MISSING') || errMsg.includes('DEVELOPER_ERROR') || errMsg.includes('10:')) {
+      showToast('Native Google Sign-In needs Firebase Android setup (google-services.json + SHA-1). Use Mobile Number login or Offline Mode.', 'warning');
+    } else if (error.code === 'auth/popup-blocked') {
       showToast('Popup blocked by browser. Allow popups or sign in with Mobile Number.', 'warning');
-    } else if (error.code !== 'auth/popup-closed-by-user' && error.code !== 'auth/cancelled-popup-request') {
+    } else if (error.code !== 'auth/popup-closed-by-user' && error.code !== 'auth/cancelled-popup-request' && !errMsg.toLowerCase().includes('cancel')) {
       showToast('Sign-in failed. Please try again.', 'error');
     }
   }
@@ -220,7 +278,15 @@ async function handleGoogleLogin() {
 async function handleLogout() {
   // Close dropdown first
   if (profileDropdown) profileDropdown.classList.remove('open');
+  offlineGuestSession = false;
+  writeCachedUserProfile(null);
+  clearActiveExamSession();
   try {
+    localStorage.removeItem('current_answers');
+    localStorage.removeItem('is_reattempting');
+  } catch (e) { }
+  try {
+    await nativeBridge.signOutNativeGoogle();
     await signOut(auth);
     // onAuthStateChanged will reset currentUser and toggle header UI
   } catch (error) {
@@ -262,9 +328,28 @@ function openHeaderLogin() {
   if (loginModal) loginModal.classList.remove('hidden');
 }
 
-async function ensureAuthenticatedForTest(resumeCallback, subtitleText = 'Sign in with Google or your NJ Hub account to start this mock test.') {
+async function ensureAuthenticatedForTest(resumeCallback, subtitleText = 'Sign in with Google or your NJ Hub account to start this mock test.', offlineContext = null) {
   await waitForAuthReady();
   if (currentUser) return true;
+
+  // Allow offline practice of downloaded tests (or restored cached profile) without network login
+  if (!nativeBridge.isNetworkOnline()) {
+    const cachedUser = readCachedUserProfile();
+    if (cachedUser && cachedUser.uid) {
+      offlineGuestSession = true;
+      showToast(`Offline mode: continuing as ${cachedUser.displayName || 'saved user'}. Scores will sync when online.`, 'info');
+      return true;
+    }
+    if (offlineContext && offlineContext.exam && offlineContext.testId) {
+      const savedTest = await offlineStore.getDownloadedTest(offlineContext.exam, offlineContext.sub, offlineContext.testId);
+      if (savedTest) {
+        offlineGuestSession = true;
+        showToast('Offline mode: practicing locally. Sign in later online to sync scores.', 'info');
+        return true;
+      }
+    }
+    if (offlineGuestSession) return true;
+  }
 
   hideGlobalLoader();
   pendingResultData = null;
@@ -457,45 +542,171 @@ async function handlePhoneAuth() {
   }
 }
 
-// ── Save Result to Firestore ─────────────────────────
+// ── Save Result to Firestore + Offline Queue ─────────
+function buildFirestoreScorePayload(resultData, userObj) {
+  const testId = resultData.testId || '';
+  return {
+    userId: userObj.uid,
+    studentName: userObj.displayName || 'User',
+    email: userObj.email || '',
+    exam: resultData.exam || '',
+    subCategory: resultData.subCategory || '',
+    testId: testId,
+    totalQuestions: resultData.totalQuestions || 0,
+    attempted: resultData.attempted || 0,
+    correct: resultData.correct || 0,
+    wrong: resultData.wrong || 0,
+    score: resultData.score || 0,
+    totalMarks: resultData.totalMarks || 0,
+    percentage: resultData.percentage || 0,
+    sectionBreakdown: resultData.sectionBreakdown || {},
+    quizState: resultData.quizState || {},
+    timeSpentPerQuestion: resultData.timeSpentPerQuestion || {},
+    submittedAt: serverTimestamp()
+  };
+}
+
 async function saveResultToFirestore(resultData) {
   const statusContainer = document.getElementById('save-status-container');
   if (!statusContainer) return;
   statusContainer.innerHTML = '';
 
-  if (!currentUser) {
-    // Should not reach here (modal gates it), but just in case
-    statusContainer.innerHTML = '<div class="save-status info">Login to save your scores.</div>';
+  const effectiveUser = currentUser || (offlineGuestSession ? readCachedUserProfile() : null);
+  const testId = resultData.testId || '';
+  const subKey = resultData.subCategory || 'default';
+  const uidForKey = effectiveUser?.uid || 'offline_guest';
+  const scoreDocId = `${uidForKey}_${resultData.exam}_${subKey}_${testId}`;
+  const submittedAtMs = Date.now();
+
+  // Always persist locally so My Results and offline review work without internet
+  await offlineStore.saveLocalResult(scoreDocId, {
+    ...resultData,
+    userId: uidForKey,
+    studentName: effectiveUser?.displayName || 'Offline User',
+    submittedAtMs,
+    synced: false
+  });
+
+  if (!currentUser || !nativeBridge.isNetworkOnline()) {
+    await offlineStore.queuePendingResult(scoreDocId, {
+      ...resultData,
+      submittedAtMs
+    });
+    refreshOfflineStatusBanner();
+    if (!currentUser && nativeBridge.isNetworkOnline() && !offlineGuestSession) {
+      statusContainer.innerHTML = '<div class="save-status info">Saved locally. Login to sync your score to your account.</div>';
+    } else if (!currentUser) {
+      statusContainer.innerHTML = '<div class="save-status success">✓ Score saved on device · Sign in when online to sync</div>';
+    } else {
+      statusContainer.innerHTML = '<div class="save-status success">✓ Score saved offline · Will auto-sync when online</div>';
+    }
     return;
   }
 
   try {
-    const testId = resultData.testId || '';
-    const subKey = resultData.subCategory || 'default';
-    const scoreDocId = `${currentUser.uid}_${resultData.exam}_${subKey}_${testId}`;
-    await setDoc(doc(db, 'scores', scoreDocId), {
+    await setDoc(doc(db, 'scores', scoreDocId), buildFirestoreScorePayload(resultData, currentUser));
+    await offlineStore.saveLocalResult(scoreDocId, {
+      ...resultData,
       userId: currentUser.uid,
       studentName: currentUser.displayName || 'User',
-      email: currentUser.email || '',
-      exam: resultData.exam || '',
-      subCategory: resultData.subCategory || '',
-      testId: testId,
-      totalQuestions: resultData.totalQuestions || 0,
-      attempted: resultData.attempted || 0,
-      correct: resultData.correct || 0,
-      wrong: resultData.wrong || 0,
-      score: resultData.score || 0,
-      totalMarks: resultData.totalMarks || 0,
-      percentage: resultData.percentage || 0,
-      sectionBreakdown: resultData.sectionBreakdown || {},
-      quizState: resultData.quizState || {},
-      timeSpentPerQuestion: resultData.timeSpentPerQuestion || {},
-      submittedAt: serverTimestamp()
+      submittedAtMs,
+      synced: true
     });
+    await offlineStore.removePendingResult(scoreDocId);
+    refreshOfflineStatusBanner();
     statusContainer.innerHTML = '<div class="save-status success">✓ Score saved to your account</div>';
   } catch (error) {
-    console.error('Error saving result:', error);
-    statusContainer.innerHTML = '<div class="save-status error">⚠ Could not save score. Please try again.</div>';
+    console.error('Error saving result online, queuing offline:', error);
+    await offlineStore.queuePendingResult(scoreDocId, {
+      ...resultData,
+      submittedAtMs
+    });
+    refreshOfflineStatusBanner();
+    statusContainer.innerHTML = '<div class="save-status success">✓ Saved on device · Will retry sync when connection improves</div>';
+  }
+}
+
+let _syncInProgress = false;
+async function syncPendingOfflineData(showFeedback = false) {
+  if (_syncInProgress) return;
+  if (!nativeBridge.isNetworkOnline()) {
+    if (showFeedback) showToast('Still offline. Connect to the internet to sync.', 'warning');
+    return;
+  }
+  if (!currentUser) {
+    if (showFeedback) {
+      const pending = await offlineStore.listPendingResults();
+      if (pending.length > 0) {
+        openHeaderLogin();
+        showToast('Sign in to sync your saved offline results to your account.', 'info');
+      } else {
+        showToast('Nothing pending to sync.', 'info');
+      }
+    }
+    return;
+  }
+
+  _syncInProgress = true;
+  let syncedCount = 0;
+  try {
+    const pendingResults = await offlineStore.listPendingResults();
+    for (const item of pendingResults) {
+      const r = item.resultData;
+      if (!r) {
+        await offlineStore.removePendingResult(item.key);
+        continue;
+      }
+      const subKey = r.subCategory || 'default';
+      const targetDocId = `${currentUser.uid}_${r.exam || ''}_${subKey}_${r.testId || ''}`;
+      try {
+        await setDoc(doc(db, 'scores', targetDocId), buildFirestoreScorePayload(r, currentUser));
+        await offlineStore.saveLocalResult(targetDocId, {
+          ...r,
+          userId: currentUser.uid,
+          studentName: currentUser.displayName || 'User',
+          submittedAtMs: r.submittedAtMs || item.queuedAt || Date.now(),
+          synced: true
+        });
+        if (item.key !== targetDocId) {
+          await offlineStore.saveLocalResult(item.key, {
+            ...r,
+            userId: currentUser.uid,
+            submittedAtMs: r.submittedAtMs || item.queuedAt || Date.now(),
+            synced: true
+          });
+        }
+        await offlineStore.removePendingResult(item.key);
+        syncedCount++;
+      } catch (err) {
+        console.warn('Retry sync failed for', item.key, err);
+      }
+    }
+
+    const pendingReports = await offlineStore.listPendingErrorReports();
+    for (const rep of pendingReports) {
+      try {
+        await addDoc(collection(db, 'question_errors'), {
+          userId: currentUser.uid,
+          studentName: currentUser.displayName || rep.studentName || 'User',
+          exam: rep.exam || '',
+          testId: rep.testId || '',
+          reportText: rep.reportText || '',
+          createdAt: serverTimestamp()
+        });
+        await offlineStore.removePendingErrorReport(rep.id);
+      } catch (err) {
+        console.warn('Retry error report failed:', err);
+      }
+    }
+
+    await refreshOfflineStatusBanner();
+    if (syncedCount > 0) {
+      showToast(`Synced ${syncedCount} offline test ${syncedCount === 1 ? 'result' : 'results'} to your account.`, 'success');
+    } else if (showFeedback) {
+      showToast('All offline results are already synced.', 'info');
+    }
+  } finally {
+    _syncInProgress = false;
   }
 }
 
@@ -535,7 +746,7 @@ window.submitErrorReport = async function () {
     return;
   }
 
-  if (!currentUser) {
+  if (!currentUser && !offlineGuestSession) {
     statusElem.textContent = 'You must be logged in to submit a report.';
     statusElem.className = 'error';
     return;
@@ -546,6 +757,31 @@ window.submitErrorReport = async function () {
     btn.textContent = 'Submitting...';
   }
   statusElem.textContent = '';
+
+  if (!nativeBridge.isNetworkOnline() || !currentUser) {
+    try {
+      await offlineStore.queuePendingErrorReport({
+        userId: currentUser?.uid || 'offline_guest',
+        studentName: currentUser?.displayName || 'Offline User',
+        exam: selectedCategory,
+        testId: selectedTestId,
+        reportText
+      });
+      reportTextElem.value = '';
+      statusElem.textContent = 'Saved offline — will submit automatically when back online.';
+      statusElem.className = 'success';
+      if (btn) btn.textContent = 'Queued ✓';
+      setTimeout(() => resetErrorReportUI(), 3000);
+    } catch (err) {
+      statusElem.textContent = 'Could not save report offline.';
+      statusElem.className = 'error';
+      if (btn) {
+        btn.disabled = false;
+        btn.textContent = 'Submit Report';
+      }
+    }
+    return;
+  }
 
   try {
     await addDoc(collection(db, 'question_errors'), {
@@ -1840,7 +2076,7 @@ function refreshCbtDomRefs() {
 }
 
 function ensureCbtDomMounted() {
-  if (!currentUser) return false;
+  if (!currentUser && !offlineGuestSession) return false;
 
   const submitModalEl = document.getElementById('submit-summary-modal');
   const transitionModalEl = document.getElementById('section-transition-modal');
@@ -2017,7 +2253,8 @@ function buildQuestionObj(docSnap, rawSec) {
 async function fetchQuestions(category, subCategory, testId, testLang = 'en', options = {}) {
   const authed = await ensureAuthenticatedForTest(
     () => fetchQuestions(category, subCategory, testId, testLang, options),
-    'Sign in with Google or your NJ Hub account to start this mock test.'
+    'Sign in with Google or your NJ Hub account to start this mock test.',
+    { exam: category, sub: subCategory, testId }
   );
   if (!authed) return;
   ensureCbtDomMounted();
@@ -2041,6 +2278,13 @@ async function fetchQuestions(category, subCategory, testId, testLang = 'en', op
   try {
     selectedMockTestLanguage = testLang;
 
+    // Check offline pack first so offline launches are instant and resilient
+    const offlineRecord = await offlineStore.getDownloadedTest(category, subCategory, testId);
+    if (!selectedTestMeta && offlineRecord?.testMeta) {
+      selectedTestMeta = offlineStore.hydrateSerializedValue(offlineRecord.testMeta);
+      if (!selectedTestTitle && offlineRecord.testName) selectedTestTitle = offlineRecord.testName;
+    }
+
     // Dynamically populate SECTION_ORDER so both English & Hindi sections can load before instruction-screen language pick
     const activeStage = detectTestStage(selectedTestMeta || selectedTestTitle || selectedTestId, category, subCategory);
     if (category === 'weekly_quiz') {
@@ -2059,16 +2303,55 @@ async function fetchQuestions(category, subCategory, testId, testLang = 'en', op
     }
 
     const dbSubCategory = dbSubCategoryMap[subCategory] || subCategory;
-    const q = query(
-      collection(db, 'questions'),
-      where('exam', '==', category),
-      where('subCategory', '==', dbSubCategory),
-      where('testId', '==', testId)
-    );
+    let questionDocs = [];
+    let loadedFromOffline = false;
 
-    const snapshot = await getDocs(q);
+    if (!nativeBridge.isNetworkOnline()) {
+      if (offlineRecord && Array.isArray(offlineRecord.questions) && offlineRecord.questions.length > 0) {
+        loadedFromOffline = true;
+        questionDocs = offlineRecord.questions.map((item) => ({
+          id: item.id,
+          data: () => offlineStore.applyCachedMediaToQuestionData(
+            offlineStore.hydrateSerializedValue(item.data),
+            offlineRecord.mediaCache,
+            resolveMediaUrl
+          )
+        }));
+      } else {
+        hideGlobalLoader();
+        if (testSelectionScreen) testSelectionScreen.classList.remove('hidden');
+        showToast('This test is not saved offline. Connect to internet and tap "Save Offline" first.', 'warning');
+        return;
+      }
+    } else {
+      try {
+        const q = query(
+          collection(db, 'questions'),
+          where('exam', '==', category),
+          where('subCategory', '==', dbSubCategory),
+          where('testId', '==', testId)
+        );
+        const snapshot = await getDocs(q);
+        questionDocs = snapshot.docs;
+      } catch (netErr) {
+        if (offlineRecord && Array.isArray(offlineRecord.questions) && offlineRecord.questions.length > 0) {
+          loadedFromOffline = true;
+          questionDocs = offlineRecord.questions.map((item) => ({
+            id: item.id,
+            data: () => offlineStore.applyCachedMediaToQuestionData(
+              offlineStore.hydrateSerializedValue(item.data),
+              offlineRecord.mediaCache,
+              resolveMediaUrl
+            )
+          }));
+          showToast('Network unreachable — loaded saved offline copy.', 'info');
+        } else {
+          throw netErr;
+        }
+      }
+    }
 
-    if (snapshot.empty) {
+    if (questionDocs.length === 0) {
       hideGlobalLoader();
       if (testSelectionScreen) testSelectionScreen.classList.remove('hidden');
       showToast(`No questions available in category "${categoryNames[category] || category}" for ${subCategory.replace('_', ' ')} (${testId}).`, 'warning');
@@ -2081,7 +2364,7 @@ async function fetchQuestions(category, subCategory, testId, testLang = 'en', op
       allQuestionsBySection[sec] = [];
     });
 
-    snapshot.docs.forEach(doc => {
+    questionDocs.forEach(doc => {
       const data = doc.data();
       // For weekly_quiz, section = subCategory (they're the same subject)
       const rawSec = category === 'weekly_quiz'
@@ -2178,18 +2461,32 @@ async function fetchQuestions(category, subCategory, testId, testLang = 'en', op
     // Sync available language options for instructions, live quiz, and result solutions review
     syncQuizAndResultLanguageDropdowns(category);
 
-    const isReattempting = sessionStorage.getItem('is_reattempting') === 'true' || Boolean(savedSession);
+    const isReattempting = getExamStorageItem('is_reattempting') === 'true' || Boolean(savedSession);
 
     let hasSavedScore = false;
-    if (currentUser && !isReattempting) {
+    const effectiveUser = currentUser || (offlineGuestSession ? readCachedUserProfile() : null);
+    if (!isReattempting && (currentUser || offlineGuestSession)) {
       try {
         const subKey = subCategory || 'default';
-        let scoreDocSnap = await getDoc(doc(db, 'scores', `${currentUser.uid}_${category}_${subKey}_${testId || ''}`));
-        if (!scoreDocSnap.exists()) {
-          scoreDocSnap = await getDoc(doc(db, 'scores', `${currentUser.uid}_${category}_${testId || ''}`));
+        const uidLookup = effectiveUser?.uid || 'offline_guest';
+        let savedData = null;
+
+        if (currentUser && nativeBridge.isNetworkOnline()) {
+          let scoreDocSnap = await getDoc(doc(db, 'scores', `${currentUser.uid}_${category}_${subKey}_${testId || ''}`));
+          if (!scoreDocSnap.exists()) {
+            scoreDocSnap = await getDoc(doc(db, 'scores', `${currentUser.uid}_${category}_${testId || ''}`));
+          }
+          if (scoreDocSnap.exists()) {
+            savedData = scoreDocSnap.data();
+          }
         }
-        if (scoreDocSnap.exists()) {
-          const savedData = scoreDocSnap.data();
+
+        if (!savedData) {
+          savedData = await offlineStore.getLocalResult(`${uidLookup}_${category}_${subKey}_${testId || ''}`)
+            || await offlineStore.getLocalResult(`offline_guest_${category}_${subKey}_${testId || ''}`);
+        }
+
+        if (savedData) {
           hasSavedScore = true;
 
           if (savedData.quizState) {
@@ -2234,7 +2531,9 @@ async function fetchQuestions(category, subCategory, testId, testLang = 'en', op
 
           const statusContainer = document.getElementById('save-status-container');
           if (statusContainer) {
-            statusContainer.innerHTML = '<div class="save-status success">✓ Loaded saved score from your account</div>';
+            statusContainer.innerHTML = loadedFromOffline
+              ? '<div class="save-status success">✓ Loaded saved score (Offline Review)</div>'
+              : '<div class="save-status success">✓ Loaded saved score from your account</div>';
           }
 
           renderSolutionsReview();
@@ -2276,13 +2575,37 @@ async function fetchQuestions(category, subCategory, testId, testLang = 'en', op
 
 const ACTIVE_EXAM_SESSION_KEY = 'active_exam_session';
 
+function getExamStorageItem(key) {
+  try {
+    const val = localStorage.getItem(key);
+    if (val !== null) return val;
+    return sessionStorage.getItem(key);
+  } catch (e) {
+    return null;
+  }
+}
+
+function setExamStorageItem(key, value) {
+  try {
+    localStorage.setItem(key, value);
+  } catch (e) {
+    try { sessionStorage.setItem(key, value); } catch (err) { }
+  }
+}
+
+function removeExamStorageItem(key) {
+  try { localStorage.removeItem(key); } catch (e) { }
+  try { sessionStorage.removeItem(key); } catch (e) { }
+}
+
 function saveActiveExamSession() {
   if (!selectedCategory || !selectedSubCategory || !selectedTestId) return;
   try {
-    sessionStorage.setItem(ACTIVE_EXAM_SESSION_KEY, JSON.stringify({
+    setExamStorageItem(ACTIVE_EXAM_SESSION_KEY, JSON.stringify({
       exam: selectedCategory,
       sub: selectedSubCategory,
       test: selectedTestId,
+      testName: selectedTestTitle || selectedTestMeta?.testName || selectedTestId,
       lang: selectedMockTestLanguage,
       timingMode,
       customOverallDurationSeconds,
@@ -2290,14 +2613,15 @@ function saveActiveExamSession() {
       currentIndex,
       sectionTimeLeft,
       completedSections: Array.from(completedSections || []),
-      timeSpentPerQuestion
+      timeSpentPerQuestion,
+      updatedAt: Date.now()
     }));
   } catch (e) { }
 }
 
 function getMatchingActiveExamSession(category, subCategory, testId) {
   try {
-    const raw = sessionStorage.getItem(ACTIVE_EXAM_SESSION_KEY);
+    const raw = getExamStorageItem(ACTIVE_EXAM_SESSION_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
     if (
@@ -2313,14 +2637,13 @@ function getMatchingActiveExamSession(category, subCategory, testId) {
 }
 
 function clearActiveExamSession() {
-  try {
-    sessionStorage.removeItem(ACTIVE_EXAM_SESSION_KEY);
-  } catch (e) { }
+  removeExamStorageItem(ACTIVE_EXAM_SESSION_KEY);
+  checkResumeBanner();
 }
 
 // ── Initialize Global State Tracking ─────────────────
 function initializeQuizState() {
-  const savedAnswers = sessionStorage.getItem('current_answers');
+  const savedAnswers = getExamStorageItem('current_answers');
   let parsedAnswers = null;
   if (savedAnswers) {
     try {
@@ -3862,7 +4185,7 @@ function selectOption(index, btn) {
   };
 
   // Save progress dynamically
-  sessionStorage.setItem('current_answers', JSON.stringify(quizState));
+  setExamStorageItem('current_answers', JSON.stringify(quizState));
 
   syncClearButtonState();
 
@@ -4047,8 +4370,8 @@ function showResult() {
   }
 
   // Clear saved progress on finish
-  sessionStorage.removeItem('current_answers');
-  sessionStorage.removeItem('is_reattempting');
+  removeExamStorageItem('current_answers');
+  removeExamStorageItem('is_reattempting');
   clearActiveExamSession();
 
   // Record time for the last question being viewed
@@ -4155,8 +4478,8 @@ function showResult() {
     quizState: quizState
   };
 
-  // If logged in → save immediately. If not → show login modal.
-  if (currentUser) {
+  // If logged in → save immediately. If offline or offline guest → save locally & queue sync. Otherwise show login modal.
+  if (currentUser || offlineGuestSession || !nativeBridge.isNetworkOnline()) {
     saveResultToFirestore(resultData);
   } else {
     showLoginModal(resultData);
@@ -4642,10 +4965,19 @@ function selectCategory(category, btn, options = {}) {
 
   startScreen.classList.add('hidden');
   if (subScreen) {
-    subScreen.classList.remove('hidden');
-    const subSearchInput = document.getElementById('sub-search-input');
-    if (subSearchInput) subSearchInput.value = '';
-    renderSubCategoryGrid(category);
+    if (hasPostSubCategories(category)) {
+      subScreen.classList.remove('hidden');
+      const subSearchInput = document.getElementById('sub-search-input');
+      if (subSearchInput) subSearchInput.value = '';
+      renderSubCategoryGrid(category);
+    } else {
+      subScreen.classList.add('hidden');
+      if (!options.skipAutoLoad) {
+        selectedSubCategory = 'all';
+        loadTestsDynamically(category, 'all');
+      }
+      return;
+    }
   }
 
   // Update info chips based on mode
@@ -4876,7 +5208,6 @@ const SUB_CATEGORIES = {
     { key: 'sbi_clerk', icon: '📋', name: 'SBI Clerk', desc: 'Junior Associates Free Mock Test', keywords: 'sbi clerk junior associate' },
     { key: 'rbi_grade_b', icon: '🪙', name: 'RBI Grade A / B', desc: 'Reserve Bank Officer Mock Test', keywords: 'rbi grade a grade b officer' },
     { key: 'rbi_assistant', icon: '💼', name: 'RBI Assistant', desc: 'Reserve Bank Clerical Mock Test', keywords: 'rbi assistant' },
-    { key: 'subject_wise', icon: '📚', name: 'Banking Subject-Wise', desc: 'Reasoning, Quant, English & Banking GA', keywords: 'reasoning quant math english banking awareness subject wise' },
     { key: 'other_banking', icon: '🏢', name: 'Other Banking', desc: 'NABARD, SIDBI, LIC, IDBI & Punjab & Sind Bank', keywords: 'nabard sidbi lic idbi punjab sind bank sco' }
   ],
   railways: [
@@ -4885,11 +5216,7 @@ const SUB_CATEGORIES = {
     { key: 'rrb_alp', icon: '🚄', name: 'RRB ALP', desc: 'Assistant Loco Pilot CBT', keywords: 'rrb alp assistant loco pilot railway' },
     { key: 'rrb_technician', icon: '⚙️', name: 'RRB Technician', desc: 'Technician Grade I & III', keywords: 'rrb technician tech grade railway' },
     { key: 'rrb_je', icon: '📐', name: 'RRB JE', desc: 'Junior Engineer CBT', keywords: 'rrb je junior engineer railway' },
-    { key: 'rpf', icon: '🛡️', name: 'RPF Constable & SI', desc: 'Railway Protection Force', keywords: 'rpf constable si sub inspector railway' },
-    { key: 'full_mock', icon: '🚃', name: 'RRB Full Mock (All Posts)', desc: 'Full-length CBT practice paper', keywords: 'rrb ntpc group d alp technician full mock' },
-    { key: 'previous_year', icon: '📄', name: 'RRB Previous Year Papers', desc: 'Real Railway shift papers', keywords: 'rrb ntpc group d alp previous year pyq' },
-    { key: 'subject_wise', icon: '📚', name: 'RRB Subject-Wise Test', desc: 'Maths, Reasoning & General Science', keywords: 'railway math reasoning gk science' },
-    { key: 'speed_booster', icon: '⚡', name: 'RRB Speed Boosters', desc: 'Timed rapid fire CBT round', keywords: 'railway speed booster' }
+    { key: 'rpf', icon: '🛡️', name: 'RPF Constable & SI', desc: 'Railway Protection Force', keywords: 'rpf constable si sub inspector railway' }
   ],
   upsc: [
     { key: 'upsc_gs', icon: '🏛️', name: 'UPSC CSE Prelims GS (Paper-I)', desc: 'Polity, History, Economy, Geo & Current', keywords: 'upsc cse ias ips prelims gs paper 1' },
@@ -4899,47 +5226,82 @@ const SUB_CATEGORIES = {
     { key: 'upsc_capf', icon: '⚔️', name: 'UPSC CAPF (AC)', desc: 'Assistant Commandant (BSF, CRPF, CISF, ITBP, SSB)', keywords: 'upsc capf ac assistant commandant' },
     { key: 'upsc_epfo', icon: '📋', name: 'UPSC EPFO', desc: 'Enforcement Officer / Accounts Officer & APFC', keywords: 'upsc epfo eo ao apfc' },
     { key: 'upsc_ies', icon: '⚙️', name: 'UPSC ESE / IES', desc: 'Engineering Services Examination', keywords: 'upsc ese ies engineering services' },
-    { key: 'upsc_cms', icon: '🩺', name: 'UPSC CMS', desc: 'Combined Medical Services Examination', keywords: 'upsc cms combined medical services' },
-    { key: 'full_mock', icon: '🏆', name: 'Full Mock Test', desc: 'Full length practice paper' },
-    { key: 'subject_wise', icon: '📚', name: 'Subject-Wise Test', desc: 'Target specific subjects' },
-    { key: 'previous_year', icon: '📄', name: 'Previous Year Papers', desc: 'Real UPSC exam questions' },
-    { key: 'speed_booster', icon: '⚡', name: 'Speed Boosters', desc: 'Timed rapid fire round' }
+    { key: 'upsc_cms', icon: '🩺', name: 'UPSC CMS', desc: 'Combined Medical Services Examination', keywords: 'upsc cms combined medical services' }
   ],
   apsc_cce: [
     { key: 'apsc_gs', icon: '🎯', name: 'APSC Prelims GS (Paper-I)', desc: 'General Studies & Assam GK', keywords: 'apsc cce acs aps gs paper 1 assam' },
-    { key: 'apsc_csat', icon: '🧠', name: 'APSC Prelims CSAT (Paper-II)', desc: 'Aptitude, Reasoning & Comprehension', keywords: 'apsc csat paper 2' },
-    { key: 'full_mock', icon: '🏆', name: 'Full Mock Test', desc: 'Full length practice paper' },
-    { key: 'subject_wise', icon: '📚', name: 'Subject-Wise Test', desc: 'Target specific subjects' },
-    { key: 'previous_year', icon: '📄', name: 'Previous Year Papers', desc: 'Real APSC exam questions' },
-    { key: 'speed_booster', icon: '⚡', name: 'Speed Boosters', desc: 'Timed rapid fire round' }
+    { key: 'apsc_csat', icon: '🧠', name: 'APSC Prelims CSAT (Paper-II)', desc: 'Aptitude, Reasoning & Comprehension', keywords: 'apsc csat paper 2' }
   ],
   assam_tet: [
     { key: 'tet_lp', icon: '🎒', name: 'Assam TET (Lower Primary)', desc: 'LP Paper-I (Class I to V)', keywords: 'assam tet lp lower primary paper 1' },
     { key: 'tet_up', icon: '🎓', name: 'Assam TET (Upper Primary)', desc: 'UP Paper-II (Class VI to VIII)', keywords: 'assam tet up upper primary paper 2' },
     { key: 'gt_pgt', icon: '📘', name: 'Graduate & PG Teacher (GT/PGT)', desc: 'High & Higher Secondary Teacher', keywords: 'assam graduate teacher gt pgt high school' },
-    { key: 'ctet', icon: '🏫', name: 'CTET (Paper I & II)', desc: 'Central Teacher Eligibility Test', keywords: 'ctet central teacher eligibility' },
-    { key: 'full_mock', icon: '🏆', name: 'Full Mock Test', desc: 'Full length teaching mock paper' },
-    { key: 'subject_wise', icon: '📚', name: 'Subject-Wise Test', desc: 'CDP, Pedagogy, Assamese & Maths' },
-    { key: 'previous_year', icon: '📄', name: 'Previous Year Papers', desc: 'Real TET question papers' },
-    { key: 'speed_booster', icon: '⚡', name: 'Speed Boosters', desc: 'Timed rapid fire round' }
+    { key: 'ctet', icon: '🏫', name: 'CTET (Paper I & II)', desc: 'Central Teacher Eligibility Test', keywords: 'ctet central teacher eligibility' }
   ],
   agniveer: [
     { key: 'agniveer_army', icon: '🪖', name: 'Agniveer Army', desc: 'GD, Clerk, Technical & Tradesman', keywords: 'agniveer army gd clerk technical tradesman' },
     { key: 'agniveer_navy', icon: '⚓', name: 'Agniveer Navy (SSR / MR)', desc: 'Indian Navy Sailor Entry', keywords: 'agniveer navy ssr mr' },
     { key: 'agniveer_airforce', icon: '✈️', name: 'Agniveer Air Force (X / Y)', desc: 'Agniveer Vayu Science & Non-Science', keywords: 'agniveer air force vayu group x y' },
-    { key: 'cds_nda', icon: '🎖️', name: 'NDA & CDS', desc: 'Officer Entry Defence Exam', keywords: 'nda cds defence officer' },
-    { key: 'full_mock', icon: '🏆', name: 'Full Mock Test', desc: 'Full length defence practice paper' },
-    { key: 'subject_wise', icon: '📚', name: 'Subject-Wise Test', desc: 'Maths, Reasoning, GK & Science' },
-    { key: 'previous_year', icon: '📄', name: 'Previous Year Papers', desc: 'Real defence exam questions' },
-    { key: 'speed_booster', icon: '⚡', name: 'Speed Boosters', desc: 'Timed rapid fire round' }
+    { key: 'cds_nda', icon: '🎖️', name: 'NDA & CDS', desc: 'Officer Entry Defence Exam', keywords: 'nda cds defence officer' }
   ],
-  _default: [
-    { key: 'full_mock', icon: '🏆', name: 'Full Mock Test', desc: 'Full length practice paper' },
-    { key: 'subject_wise', icon: '📚', name: 'Subject-Wise Test', desc: 'Target specific subjects' },
-    { key: 'previous_year', icon: '📄', name: 'Previous Year Papers', desc: 'Real exam questions' },
-    { key: 'speed_booster', icon: '⚡', name: 'Speed Boosters', desc: 'Timed rapid fire round' }
-  ]
+  _default: []
 };
+
+function hasPostSubCategories(category) {
+  const items = SUB_CATEGORIES[category];
+  return Array.isArray(items) && items.length > 0;
+}
+
+function extractSubjectBadgeLabel(testData) {
+  const rawSubj = String(testData.section || testData.subject || '').trim();
+  const hay = `${rawSubj} ${testData.testName || testData.title || ''}`.toLowerCase();
+  if (/\b(reason|reasoning|puzzle|syllogism|seating)\b/i.test(hay)) return 'Reasoning';
+  if (/\b(quant|quantitative|math|maths|mathematics|numerical|arithmetic|di)\b/i.test(hay)) return 'Quant';
+  if (/\b(english|eng|rc|comprehension|cloze)\b/i.test(hay)) return 'English';
+  if (/\b(hindi|vyakaran|muhavare)\b/i.test(hay)) return 'Hindi';
+  if (/\b(general science|science|physics|chemistry|biology|ncert)\b/i.test(hay)) return 'Science';
+  if (/\b(computer|ms office|dbms|cyber)\b/i.test(hay)) return 'Computer';
+  if (/\b(assamese)\b/i.test(hay)) return 'Assamese';
+  if (/\b(bengali)\b/i.test(hay)) return 'Bengali';
+  if (/\b(bodo)\b/i.test(hay)) return 'Bodo';
+  if (/\b(cdp|pedagogy|child dev)\b/i.test(hay)) return 'CDP';
+  if (/\b(gk|ga|general knowledge|general awareness|general studies|current affairs|static gk|history|polity|geography|economy)\b/i.test(hay)) return 'GK';
+  if (rawSubj) return rawSubj.charAt(0).toUpperCase() + rawSubj.slice(1).toLowerCase();
+  return 'Subject';
+}
+
+function getTestTypeBadge(testData, fallbackSub = '') {
+  const rawSub = String(testData.subCategory || fallbackSub || '').toLowerCase().trim();
+  const titleHay = `${testData.testName || ''} ${testData.title || ''} ${testData.testId || ''}`.toLowerCase();
+
+  if (rawSub === 'previous_year' || rawSub === 'pyq' || rawSub === 'pyp') {
+    return { label: 'PYP', cls: 'is-type-pyp' };
+  }
+  if (rawSub === 'speed_boost' || rawSub === 'speed_booster') {
+    return { label: 'SPEED', cls: 'is-type-speed' };
+  }
+  if (rawSub === 'subject_wise') {
+    return { label: extractSubjectBadgeLabel(testData), cls: 'is-type-subject' };
+  }
+  if (rawSub === 'full_mock') {
+    return { label: 'FULL', cls: 'is-type-full' };
+  }
+
+  // Fallback for post-based tests (e.g. rrb_clerk, rrb_ntpc, upsc_gs)
+  if (/\b(previous\s*year|pyq|pyp|shift\s*paper|memory\s*based)\b/i.test(titleHay)) {
+    return { label: 'PYP', cls: 'is-type-pyp' };
+  }
+  if (/\b(speed\s*boost|rapid\s*fire|speed\s*drill)\b/i.test(titleHay)) {
+    return { label: 'SPEED', cls: 'is-type-speed' };
+  }
+  if (/\b(subject[\s_-]*wise|sectional|topic[\s_-]*wise)\b/i.test(titleHay) || (testData.section || testData.subject)) {
+    return { label: extractSubjectBadgeLabel(testData), cls: 'is-type-subject' };
+  }
+  if (/\b(full[\s_-]*mock|full[\s_-]*length|full[\s_-]*test|mock\s*test|mock\s*\d+)\b/i.test(titleHay)) {
+    return { label: 'FULL', cls: 'is-type-full' };
+  }
+  return null;
+}
 
 function renderSubCategoryGrid(category, filterText = '') {
   const grid = document.getElementById('sub-category-grid');
@@ -5008,9 +5370,10 @@ async function loadTestsDynamically(category, subCategory) {
 
   if (testSelectionExamBadge) {
     const catName = categoryNames[category] || category.toUpperCase();
+    const isAllSub = !subCategory || subCategory === 'all';
     const subItems = SUB_CATEGORIES[category] || SUB_CATEGORIES._default;
-    const matchedSub = subItems.find(item => item.key === subCategory);
-    const subLabel = matchedSub ? matchedSub.name : (subCategory ? subCategory.replace(/_/g, ' ').toUpperCase() : '');
+    const matchedSub = !isAllSub ? subItems.find(item => item.key === subCategory) : null;
+    const subLabel = isAllSub ? '' : (matchedSub ? matchedSub.name : subCategory.replace(/_/g, ' ').toUpperCase());
     testSelectionExamBadge.textContent = subLabel ? `${catName} - ${subLabel}` : catName;
     updatePageSeo(
       `${subLabel || catName} Free Mock Test | MockOla by NJ Hub`,
@@ -5074,25 +5437,87 @@ async function loadTestsDynamically(category, subCategory) {
   };
 
   try {
+    const isAllSub = !subCategory || subCategory === 'all';
     const dbSubCategory = dbSubCategoryMap[subCategory] || subCategory;
-    let q = query(
-      collection(db, 'tests'),
-      where('exam', '==', category),
-      where('subCategory', '==', dbSubCategory)
-    );
+    let matchedDocs = [];
+    let usingOfflineCatalog = false;
 
-    let snapshot = await getDocs(q);
-    let matchedDocs = snapshot.docs;
+    if (nativeBridge.isNetworkOnline()) {
+      try {
+        const q = isAllSub
+          ? query(collection(db, 'tests'), where('exam', '==', category))
+          : query(
+            collection(db, 'tests'),
+            where('exam', '==', category),
+            where('subCategory', '==', dbSubCategory)
+          );
+        const snapshot = await getDocs(q);
+        matchedDocs = snapshot.docs;
 
-    // If a post sub-category has no dedicated Firestore subCategory yet, filter existing tests by post keyword
-    if (matchedDocs.length === 0 && POST_FILTER_KEYWORDS[subCategory]) {
-      const allExamSnap = await getDocs(query(collection(db, 'tests'), where('exam', '==', category)));
-      const kws = POST_FILTER_KEYWORDS[subCategory];
-      matchedDocs = allExamSnap.docs.filter(docSnap => {
-        const d = docSnap.data();
-        const hay = `${d.testName || ''} ${d.title || ''} ${d.section || ''} ${d.subCategory || ''}`.toLowerCase();
-        return kws.some(kw => hay.includes(kw));
-      });
+        // If a post sub-category has no dedicated Firestore subCategory yet, filter existing tests by post keyword
+        if (!isAllSub && matchedDocs.length === 0 && POST_FILTER_KEYWORDS[subCategory]) {
+          const allExamSnap = await getDocs(query(collection(db, 'tests'), where('exam', '==', category)));
+          const kws = POST_FILTER_KEYWORDS[subCategory];
+          matchedDocs = allExamSnap.docs.filter(docSnap => {
+            const d = docSnap.data();
+            const hay = `${d.testName || ''} ${d.title || ''} ${d.section || ''} ${d.subCategory || ''}`.toLowerCase();
+            return kws.some(kw => hay.includes(kw));
+          });
+        }
+
+        if (matchedDocs.length > 0) {
+          await offlineStore.cacheCatalogTests(
+            category,
+            isAllSub ? 'all' : subCategory,
+            matchedDocs.map(d => ({ id: d.id, data: d.data() }))
+          );
+        }
+      } catch (netErr) {
+        console.warn('Online test catalog fetch failed, trying offline cache:', netErr);
+        usingOfflineCatalog = true;
+      }
+    } else {
+      usingOfflineCatalog = true;
+    }
+
+    if (usingOfflineCatalog) {
+      let cached = isAllSub
+        ? await offlineStore.getCachedCatalogTestsByExam(category)
+        : await offlineStore.getCachedCatalogTests(category, dbSubCategory);
+      if (!isAllSub && cached.length === 0 && dbSubCategory !== subCategory) {
+        cached = await offlineStore.getCachedCatalogTests(category, subCategory);
+      }
+      if (!isAllSub && cached.length === 0 && POST_FILTER_KEYWORDS[subCategory]) {
+        const allCached = await offlineStore.getCachedCatalogTestsByExam(category);
+        const kws = POST_FILTER_KEYWORDS[subCategory];
+        cached = allCached.filter(docSnap => {
+          const d = docSnap.data();
+          const hay = `${d.testName || ''} ${d.title || ''} ${d.section || ''} ${d.subCategory || ''}`.toLowerCase();
+          return kws.some(kw => hay.includes(kw));
+        });
+      }
+
+      // Ensure downloaded tests always show up even if catalog was never cached separately
+      const downloadedAll = await offlineStore.listDownloadedTests();
+      const seenTestIds = new Set(cached.map(c => c.data()?.testId).filter(Boolean));
+      for (const dl of downloadedAll) {
+        const matchesSub = isAllSub || dl.subCategory === dbSubCategory || dl.subCategory === subCategory;
+        if (dl.exam === category && matchesSub && !seenTestIds.has(dl.testId)) {
+          const hydratedMeta = offlineStore.hydrateSerializedValue(dl.testMeta || {});
+          cached.push({
+            id: dl.testId,
+            data: () => ({
+              exam: dl.exam,
+              subCategory: dl.subCategory,
+              testId: dl.testId,
+              testName: dl.testName,
+              questionCount: dl.questionCount,
+              ...hydratedMeta
+            })
+          });
+        }
+      }
+      matchedDocs = cached;
     }
 
 function getCurrentIsoWeekKey() {
@@ -5163,6 +5588,66 @@ function getTestCreatedMs(data) {
       let activeStageFilter = 'all';
       let activeSubjectFilter = 'All Tests';
 
+      const downloadedMap = new Map();
+      const downloadedItems = await offlineStore.listDownloadedTests();
+      downloadedItems.forEach((item) => {
+        downloadedMap.set(offlineStore.buildTestKey(item.exam, item.subCategory, item.testId), item);
+      });
+
+      const downloadToolbar = document.getElementById('test-download-toolbar');
+      const downloadSummary = document.getElementById('test-download-summary');
+      const downloadAllBtn = document.getElementById('download-all-tests-btn');
+
+      const updateToolbarSummary = (currentDocs) => {
+        if (!downloadToolbar) return;
+        if (!currentDocs || currentDocs.length === 0) {
+          downloadToolbar.classList.add('hidden');
+          return;
+        }
+        downloadToolbar.classList.remove('hidden');
+        const savedHere = currentDocs.filter(d => {
+          const td = d.data();
+          const aSub = td.subCategory || subCategory;
+          return downloadedMap.has(offlineStore.buildTestKey(category, aSub, td.testId));
+        }).length;
+        if (downloadSummary) {
+          downloadSummary.textContent = `${savedHere}/${currentDocs.length} saved for offline practice`;
+        }
+        if (downloadAllBtn) {
+          const allSaved = savedHere === currentDocs.length;
+          downloadAllBtn.disabled = false;
+          downloadAllBtn.textContent = allSaved ? '✓ All Saved Offline' : '⬇ Save All Offline';
+          downloadAllBtn.onclick = async () => {
+            if (allSaved) {
+              showToast('All tests in this list are already saved offline.', 'info');
+              return;
+            }
+            if (!nativeBridge.isNetworkOnline()) {
+              showToast('Connect to the internet to download new tests.', 'warning');
+              return;
+            }
+            downloadAllBtn.disabled = true;
+            let done = 0;
+            const toDownload = currentDocs.filter(d => {
+              const td = d.data();
+              const aSub = td.subCategory || subCategory;
+              return !downloadedMap.has(offlineStore.buildTestKey(category, aSub, td.testId));
+            });
+            for (const d of toDownload) {
+              const td = d.data();
+              const aSub = td.subCategory || subCategory;
+              downloadAllBtn.textContent = `Saving ${++done}/${toDownload.length}...`;
+              const saved = await downloadTestForOffline(category, aSub, td.testId, td, true);
+              if (saved) {
+                downloadedMap.set(offlineStore.buildTestKey(category, aSub, td.testId), saved);
+              }
+            }
+            renderTestCards();
+            showToast(`Saved ${done} test(s) for offline practice.`, 'success');
+          };
+        }
+      };
+
       const renderTestCards = () => {
         listContainer.innerHTML = '';
 
@@ -5189,19 +5674,29 @@ function getTestCreatedMs(data) {
           });
         }
 
+        updateToolbarSummary(filteredDocs);
+
         if (filteredDocs.length === 0) {
           const emptyMsg = (showStageTabs && activeStageFilter === 'stage2')
             ? `No ${stageMeta.stage2Label} tests added yet. Try ${stageMeta.stage1Label} or All Tests.`
-            : 'No tests available for this section.';
+            : (usingOfflineCatalog ? 'No cached or downloaded tests found offline for this category.' : 'No tests available for this section.');
           listContainer.innerHTML = `<div style="grid-column: 1 / -1; text-align: center; color: var(--text-secondary); padding: 20px;">${emptyMsg}</div>`;
           return;
         }
 
         filteredDocs.forEach(doc => {
           const testData = doc.data();
+          const actualSub = testData.subCategory || subCategory;
+          const offlineKey = offlineStore.buildTestKey(category, actualSub, testData.testId);
+          const savedRecord = downloadedMap.get(offlineKey);
+          const isSavedOffline = Boolean(savedRecord);
+
+          const cardWrap = document.createElement('div');
+          cardWrap.className = 'test-card-item';
+
           const btn = document.createElement('button');
           btn.className = 'sub-card';
-          const testStage = showStageTabs ? detectTestStage(testData, category, subCategory) : '';
+          const testStage = showStageTabs ? detectTestStage(testData, category, actualSub) : '';
           const stageLabel = testStage === 'stage2' ? stageMeta.stage2Label : (testStage === 'stage1' ? stageMeta.stage1Label : '');
           const isNewWeek = Boolean(testData.weekKey && testData.weekKey === currentWeekKey);
           const stageBadgeHtml = stageLabel
@@ -5210,8 +5705,15 @@ function getTestCreatedMs(data) {
           const weekBadgeHtml = isNewWeek
             ? `<span class="new-week-pill">NEW THIS WEEK</span>`
             : '';
-          const badgesWrapHtml = (stageBadgeHtml || weekBadgeHtml)
-            ? `<div class="test-card-badges">${weekBadgeHtml}${stageBadgeHtml}</div>`
+          const typeBadge = getTestTypeBadge(testData, subCategory);
+          const typeBadgeHtml = typeBadge
+            ? `<span class="test-type-pill ${typeBadge.cls}">${typeBadge.label}</span>`
+            : '';
+          const leftBadgesHtml = (weekBadgeHtml || stageBadgeHtml)
+            ? `<div class="test-badges-left">${weekBadgeHtml}${stageBadgeHtml}</div>`
+            : '<div class="test-badges-left"></div>';
+          const badgesWrapHtml = (stageBadgeHtml || weekBadgeHtml || typeBadgeHtml)
+            ? `<div class="test-card-badges">${leftBadgesHtml}${typeBadgeHtml}</div>`
             : '';
           const metaSubtext = testData.weekRangeLabel
             ? `${testData.weekRangeLabel} • ${testData.questionCount || 15} Qs`
@@ -5223,7 +5725,6 @@ function getTestCreatedMs(data) {
                 ${badgesWrapHtml}
               `;
           btn.onclick = () => {
-            const actualSub = testData.subCategory || subCategory;
             let testLang = 'en';
             const testNameLower = (testData.testName || '').toLowerCase();
             const subjectLower = (testData.section || testData.subject || '').toLowerCase();
@@ -5244,8 +5745,8 @@ function getTestCreatedMs(data) {
             }
 
             // ── Mock Test Mode (CBT Instructions -> Official Structure Workstation) ──
-            sessionStorage.removeItem('current_answers');
-            sessionStorage.removeItem('is_reattempting');
+            removeExamStorageItem('current_answers');
+            removeExamStorageItem('is_reattempting');
             clearActiveExamSession();
             selectedTestTitle = testData.testName || '';
             selectedTestMeta = testData;
@@ -5253,7 +5754,47 @@ function getTestCreatedMs(data) {
             timingMode = structCfg.timingMode;
             fetchQuestions(category, actualSub, testData.testId, testLang, { testName: testData.testName, testMeta: testData, keepTimingMode: true, forceFreshStart: true });
           };
-          listContainer.appendChild(btn);
+
+          const offlineBar = document.createElement('div');
+          offlineBar.className = 'test-offline-bar';
+          const metaLabel = document.createElement('span');
+          metaLabel.className = 'test-offline-meta';
+          metaLabel.textContent = isSavedOffline
+            ? `✓ Ready offline (${savedRecord.questionCount || testData.questionCount || '?'} Qs)`
+            : (!nativeBridge.isNetworkOnline() ? 'Not downloaded' : 'Online only');
+
+          const dlBtn = document.createElement('button');
+          dlBtn.type = 'button';
+          dlBtn.className = `test-offline-btn ${isSavedOffline ? 'is-saved' : ''}`;
+          dlBtn.textContent = isSavedOffline ? '✓ Saved · Remove' : '⬇ Save Offline';
+          dlBtn.onclick = async (e) => {
+            e.stopPropagation();
+            if (isSavedOffline) {
+              await offlineStore.deleteDownloadedTest(category, actualSub, testData.testId);
+              downloadedMap.delete(offlineKey);
+              await refreshOfflineStatusBanner();
+              renderTestCards();
+              showToast('Removed from offline storage.', 'info');
+              return;
+            }
+            if (!nativeBridge.isNetworkOnline()) {
+              showToast('Connect to the internet to save this test offline.', 'warning');
+              return;
+            }
+            dlBtn.disabled = true;
+            dlBtn.textContent = 'Saving...';
+            const saved = await downloadTestForOffline(category, actualSub, testData.testId, testData, false);
+            if (saved) {
+              downloadedMap.set(offlineKey, saved);
+            }
+            renderTestCards();
+          };
+
+          offlineBar.appendChild(metaLabel);
+          offlineBar.appendChild(dlBtn);
+          cardWrap.appendChild(btn);
+          cardWrap.appendChild(offlineBar);
+          listContainer.appendChild(cardWrap);
         });
       };
 
@@ -5316,6 +5857,10 @@ function getTestCreatedMs(data) {
 
 // ── Test Selection Back Button Action ─────────────────
 function goBackToSubCategories() {
+  if (!hasPostSubCategories(selectedCategory)) {
+    goBackToCategories();
+    return;
+  }
   pushUrlState(selectedCategory, null, null);
   initFromURL(true);
 }
@@ -5331,7 +5876,8 @@ function goBackToTestSelection() {
   const statusContainer = document.getElementById('save-status-container');
   if (statusContainer) statusContainer.innerHTML = '';
 
-  pushUrlState(selectedCategory, selectedSubCategory, null);
+  const targetSub = hasPostSubCategories(selectedCategory) ? selectedSubCategory : null;
+  pushUrlState(selectedCategory, targetSub, null);
   initFromURL(true);
 }
 
@@ -5366,9 +5912,9 @@ function reattemptTest() {
   if (timerBadge) timerBadge.classList.remove('danger');
 
   // Clear saved answers & active quiz session
-  sessionStorage.removeItem('current_answers');
+  removeExamStorageItem('current_answers');
   clearActiveExamSession();
-  sessionStorage.setItem('is_reattempting', 'true');
+  setExamStorageItem('is_reattempting', 'true');
 
   // Reset scoring & timing mode for fresh attempt
   score = 0;
@@ -5425,8 +5971,8 @@ function handlePrevClick() {
 // ── Exit Test Back Action ────────────────────────────
 function confirmExitQuiz() {
   showCustomConfirm("Are you sure you want to exit the test? Your progress will be lost.", () => {
-    sessionStorage.removeItem('current_answers');
-    sessionStorage.removeItem('is_reattempting');
+    removeExamStorageItem('current_answers');
+    removeExamStorageItem('is_reattempting');
     clearActiveExamSession();
     if (timerInterval) {
       clearInterval(timerInterval);
@@ -5468,7 +6014,7 @@ function clearResponse() {
       isCorrect: null
     };
 
-    sessionStorage.setItem('current_answers', JSON.stringify(quizState));
+    setExamStorageItem('current_answers', JSON.stringify(quizState));
 
     answered = false;
     selectedOption = -1;
@@ -5571,21 +6117,83 @@ async function startStudyMode(category, subCategory, testId, testLang = 'en') {
     }
 
     const dbSubCategory = dbSubCategoryMap[subCategory] || subCategory;
-    const queryArgs = [
-      collection(db, 'questions'),
-      where('exam', '==', category),
-      where('subCategory', '==', dbSubCategory)
-    ];
+    let questionDocs = [];
 
-    if (testId) {
-      queryArgs.push(where('testId', '==', testId));
+    if (!nativeBridge.isNetworkOnline()) {
+      if (testId) {
+        const offlineRecord = await offlineStore.getDownloadedTest(category, subCategory, testId);
+        if (offlineRecord && Array.isArray(offlineRecord.questions) && offlineRecord.questions.length > 0) {
+          questionDocs = offlineRecord.questions.map((item) => ({
+            id: item.id,
+            data: () => offlineStore.applyCachedMediaToQuestionData(
+              offlineStore.hydrateSerializedValue(item.data),
+              offlineRecord.mediaCache,
+              resolveMediaUrl
+            )
+          }));
+        }
+      } else {
+        const allDl = await offlineStore.listDownloadedTests();
+        const matchingPacks = allDl.filter(p => p.exam === category && (p.subCategory === dbSubCategory || p.subCategory === subCategory));
+        matchingPacks.forEach(pack => {
+          (pack.questions || []).forEach(item => {
+            questionDocs.push({
+              id: item.id,
+              data: () => offlineStore.applyCachedMediaToQuestionData(
+                offlineStore.hydrateSerializedValue(item.data),
+                pack.mediaCache,
+                resolveMediaUrl
+              )
+            });
+          });
+        });
+      }
+      if (questionDocs.length === 0) {
+        hideGlobalLoader();
+        if (testSelectionScreen) testSelectionScreen.classList.remove('hidden');
+        showToast('Study material not saved offline yet. Save the test offline while connected.', 'warning');
+        return;
+      }
+    } else {
+      const queryArgs = (subCategory && subCategory !== 'all')
+        ? [
+          collection(db, 'questions'),
+          where('exam', '==', category),
+          where('subCategory', '==', dbSubCategory)
+        ]
+        : [
+          collection(db, 'questions'),
+          where('exam', '==', category)
+        ];
+      if (testId) {
+        queryArgs.push(where('testId', '==', testId));
+      }
+      const q = query(...queryArgs);
+      try {
+        const snapshot = await getDocs(q);
+        questionDocs = snapshot.docs;
+      } catch (netErr) {
+        if (testId) {
+          const offlineRecord = await offlineStore.getDownloadedTest(category, subCategory, testId);
+          if (offlineRecord && Array.isArray(offlineRecord.questions) && offlineRecord.questions.length > 0) {
+            questionDocs = offlineRecord.questions.map((item) => ({
+              id: item.id,
+              data: () => offlineStore.applyCachedMediaToQuestionData(
+                offlineStore.hydrateSerializedValue(item.data),
+                offlineRecord.mediaCache,
+                resolveMediaUrl
+              )
+            }));
+          } else {
+            throw netErr;
+          }
+        } else {
+          throw netErr;
+        }
+      }
     }
 
-    const q = query(...queryArgs);
-
-    const snapshot = await getDocs(q);
-
-    if (snapshot.empty) {
+    if (questionDocs.length === 0) {
       hideGlobalLoader();
       if (testSelectionScreen) testSelectionScreen.classList.remove('hidden');
       showToast(`No questions available for study.`, 'warning');
@@ -5598,7 +6206,7 @@ async function startStudyMode(category, subCategory, testId, testLang = 'en') {
       allQuestionsBySection[sec] = [];
     });
 
-    snapshot.docs.forEach(docSnap => {
+    questionDocs.forEach(docSnap => {
       const data = docSnap.data();
       const rawSec = category === 'weekly_quiz'
         ? normalizeQuestionSection(subCategory || 'gk')
@@ -6087,7 +6695,7 @@ const initFromURL = (isPopState = false) => {
     selectedSubCategory = subParam;
 
     // Initialize the sub-category screen state in case they navigate back
-    selectCategory(examParam, null, { skipRecent: true });
+    selectCategory(examParam, null, { skipRecent: true, skipAutoLoad: true });
 
     if (modeParam === 'study') {
       startStudyMode(examParam, subParam, testParam, 'en');
@@ -6097,7 +6705,7 @@ const initFromURL = (isPopState = false) => {
   } else if (examParam && subParam) {
     selectedCategory = examParam;
     selectedSubCategory = subParam;
-    selectCategory(examParam, null, { skipRecent: true });
+    selectCategory(examParam, null, { skipRecent: true, skipAutoLoad: true });
     loadTestsDynamically(examParam, subParam);
     recordRecentVisit({ exam: examParam, sub: subParam });
   } else if (examParam) {
@@ -6120,8 +6728,8 @@ window.addEventListener('popstate', (e) => {
       pushUrlState(selectedCategory, selectedSubCategory, selectedTestId);
       return;
     }
-    sessionStorage.removeItem('current_answers');
-    sessionStorage.removeItem('is_reattempting');
+    removeExamStorageItem('current_answers');
+    removeExamStorageItem('is_reattempting');
     clearActiveExamSession();
     if (timerInterval) {
       clearInterval(timerInterval);
@@ -6134,8 +6742,40 @@ window.addEventListener('popstate', (e) => {
 });
 
 // ── Fetch Category Test Counts ───────────────────────
-async function loadCategoryCounts() {
+function applyCategoryCountBadges(countsMap) {
+  if (!countsMap) return;
   const categories = document.querySelectorAll('.category-card:not(.hub-card)');
+  for (const card of categories) {
+    const onclickAttr = card.getAttribute('onclick');
+    if (onclickAttr && onclickAttr.includes('selectCategory')) {
+      const match = onclickAttr.match(/selectCategory\('([^']+)'/);
+      if (match) {
+        const category = match[1];
+        const count = Number(countsMap[category] || 0);
+        if (count > 0) {
+          let badge = card.querySelector('.test-count-pill');
+          if (!badge) {
+            badge = document.createElement('span');
+            badge.className = 'test-count-pill';
+            card.appendChild(badge);
+          }
+          badge.textContent = `${count} ${count === 1 ? 'Test' : 'Tests'}`;
+          badge.style.display = isStudyMode ? 'none' : '';
+        }
+      }
+    }
+  }
+}
+
+async function loadCategoryCounts() {
+  const cachedCounts = await offlineStore.getCachedCategoryCounts();
+  if (cachedCounts) {
+    applyCategoryCountBadges(cachedCounts);
+  }
+  if (!nativeBridge.isNetworkOnline()) return;
+
+  const categories = document.querySelectorAll('.category-card:not(.hub-card)');
+  const nextCounts = { ...(cachedCounts || {}) };
   for (const card of categories) {
     const onclickAttr = card.getAttribute('onclick');
     if (onclickAttr && onclickAttr.includes('selectCategory')) {
@@ -6146,23 +6786,15 @@ async function loadCategoryCounts() {
           const q = query(collection(db, 'tests'), where('exam', '==', category));
           const snapshot = await getCountFromServer(q);
           const count = snapshot.data().count;
-
-          if (count > 0) {
-            let badge = card.querySelector('.test-count-pill');
-            if (!badge) {
-              badge = document.createElement('span');
-              badge.className = 'test-count-pill';
-              card.appendChild(badge);
-            }
-            badge.textContent = `${count} ${count === 1 ? 'Test' : 'Tests'}`;
-            badge.style.display = isStudyMode ? 'none' : '';
-          }
+          nextCounts[category] = count;
         } catch (error) {
           console.error("Error fetching count for", category, error);
         }
       }
     }
   }
+  applyCategoryCountBadges(nextCounts);
+  await offlineStore.cacheCategoryCounts(nextCounts);
 }
 
 function initMocktestSearch() {
@@ -6182,8 +6814,7 @@ function initMocktestSearch() {
     { exam: 'banking', sub: 'sbi_clerk', icon: '📋', title: 'SBI Clerk Free Mock Test', subtitle: 'Banking • Junior Associates', keywords: 'sbi clerk junior associate banking' },
     { exam: 'banking', sub: 'rbi_grade_b', icon: '🪙', title: 'RBI Grade A / B Free Mock Test', subtitle: 'Banking • Reserve Bank Officers', keywords: 'rbi grade a grade b officer banking' },
     { exam: 'banking', sub: 'rbi_assistant', icon: '💼', title: 'RBI Assistant Free Mock Test', subtitle: 'Banking • Reserve Bank Clerical', keywords: 'rbi assistant banking' },
-    { exam: 'banking', sub: 'subject_wise', icon: '📚', title: 'Banking Subject-Wise Practice Test', subtitle: 'Banking • Reasoning, Quant, English & GA', keywords: 'banking reasoning quant math english subject wise' },
-    { exam: 'banking', sub: null, icon: '🏦', title: 'All Banking Free Mock Tests', subtitle: 'Department • IBPS, RRB Clerk/PO, SBI, RBI, NABARD', keywords: 'banking bank department all' },
+    { exam: 'banking', sub: null, icon: '🏦', title: 'All Banking Free Mock Tests', subtitle: 'Department • IBPS, RRB Clerk/PO, SBI, RBI, NABARD', keywords: 'banking bank department all reasoning quant math english subject wise' },
     { exam: 'railways', sub: 'rrb_ntpc', icon: '🚆', title: 'RRB NTPC Free Mock Test', subtitle: 'Railways • Graduate & Undergraduate Posts', keywords: 'rrb ntpc railway non technical' },
     { exam: 'railways', sub: 'rrb_group_d', icon: '🛠️', title: 'RRB Group D Free Mock Test', subtitle: 'Railways • Level-1 Posts', keywords: 'rrb group d railway level 1' },
     { exam: 'railways', sub: 'rrb_alp', icon: '🚄', title: 'RRB ALP Free Mock Test', subtitle: 'Railways • Assistant Loco Pilot', keywords: 'rrb alp assistant loco pilot railway' },
@@ -6333,18 +6964,430 @@ function initRecentTestsUI() {
   renderRecentTests();
 }
 
-if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', () => {
-    initRecentTestsUI();
-    initFromURL(false);
-    initMocktestSearch();
-    loadCategoryCounts();
+// ── Offline Download, Library & Lifecycle Management ──
+async function downloadTestForOffline(category, subCategory, testId, testMeta = null, silent = false) {
+  if (!category || !testId) return null;
+  if (!nativeBridge.isNetworkOnline()) {
+    if (!silent) showToast('Connect to the internet to download this test.', 'warning');
+    return null;
+  }
+  try {
+    const dbSubCategory = dbSubCategoryMap[subCategory] || subCategory;
+    const q = query(
+      collection(db, 'questions'),
+      where('exam', '==', category),
+      where('subCategory', '==', dbSubCategory),
+      where('testId', '==', testId)
+    );
+    const snapshot = await getDocs(q);
+    if (snapshot.empty) {
+      if (!silent) showToast('No questions found to save offline.', 'warning');
+      return null;
+    }
+
+    const rawQuestions = snapshot.docs.map(d => ({ id: d.id, data: d.data() }));
+    const mediaCache = await offlineStore.downloadMediaMapForQuestions(rawQuestions, resolveMediaUrl);
+    const saved = await offlineStore.saveDownloadedTest({
+      exam: category,
+      subCategory: subCategory || dbSubCategory,
+      testId,
+      testName: testMeta?.testName || testId,
+      testMeta: testMeta || {},
+      rawQuestions,
+      mediaCache
+    });
+
+    await refreshOfflineStatusBanner();
+    if (!silent) {
+      showToast(`"${saved.testName}" saved for offline practice (${saved.questionCount} Qs).`, 'success');
+    }
+    return saved;
+  } catch (err) {
+    console.error('Error saving test offline:', err);
+    if (!silent) showToast('Failed to download test for offline use.', 'error');
+    return null;
+  }
+}
+
+async function refreshOfflineStatusBanner() {
+  const strip = document.getElementById('offline-status-strip');
+  const dot = document.getElementById('offline-status-dot');
+  const statusText = document.getElementById('offline-status-text');
+  const savedCountEl = document.getElementById('offline-saved-count');
+  const syncBtn = document.getElementById('sync-now-btn');
+  const syncCountEl = document.getElementById('pending-sync-count');
+
+  const online = nativeBridge.isNetworkOnline();
+  const summary = await offlineStore.getOfflineStorageSummary();
+
+  if (savedCountEl) savedCountEl.textContent = String(summary.downloadedCount);
+  if (syncCountEl) syncCountEl.textContent = String(summary.pendingResultsCount);
+
+  if (strip) strip.classList.toggle('is-offline', !online);
+  if (dot) {
+    dot.classList.toggle('online', online);
+    dot.classList.toggle('offline', !online);
+  }
+  if (statusText) {
+    if (!online) {
+      statusText.textContent = summary.downloadedCount > 0
+        ? `Offline Mode · ${summary.downloadedCount} ${summary.downloadedCount === 1 ? 'test' : 'tests'} ready`
+        : 'Offline Mode · Download tests while online to practice';
+    } else if (summary.pendingResultsCount > 0) {
+      statusText.textContent = `Online · ${summary.pendingResultsCount} offline result(s) waiting to sync`;
+    } else {
+      statusText.textContent = 'Online · Save tests for offline practice';
+    }
+  }
+  if (syncBtn) {
+    syncBtn.classList.toggle('hidden', summary.pendingResultsCount === 0);
+  }
+}
+
+function formatBytesHuman(bytes) {
+  const num = Number(bytes) || 0;
+  if (num < 1024) return `${num} B`;
+  if (num < 1024 * 1024) return `${(num / 1024).toFixed(1)} KB`;
+  return `${(num / (1024 * 1024)).toFixed(2)} MB`;
+}
+
+async function renderOfflineLibrary() {
+  const listEl = document.getElementById('offline-library-list');
+  const emptyEl = document.getElementById('offline-library-empty');
+  const badgeEl = document.getElementById('offline-storage-badge');
+  const clearAllBtn = document.getElementById('offline-clear-all-btn');
+  if (!listEl) return;
+
+  const items = await offlineStore.listDownloadedTests();
+  const totalBytes = items.reduce((s, x) => s + (Number(x.sizeBytes) || 0), 0);
+  if (badgeEl) badgeEl.textContent = `${items.length} Saved · ${formatBytesHuman(totalBytes)}`;
+  if (clearAllBtn) clearAllBtn.classList.toggle('hidden', items.length === 0);
+
+  listEl.innerHTML = '';
+  if (items.length === 0) {
+    if (emptyEl) emptyEl.classList.remove('hidden');
+    return;
+  }
+  if (emptyEl) emptyEl.classList.add('hidden');
+
+  items.forEach(item => {
+    const catName = categoryNames[item.exam] || (item.exam || '').toUpperCase();
+    const subName = (item.subCategory || '').replace(/_/g, ' ');
+    const card = document.createElement('div');
+    card.className = 'offline-pack-card';
+    card.innerHTML = `
+      <div class="offline-pack-top">
+        <div>
+          <div class="offline-pack-title">${item.testName || item.testId}</div>
+          <div class="offline-pack-meta">${catName} · ${subName} · ${item.questionCount || 0} Questions · ${formatBytesHuman(item.sizeBytes)}</div>
+        </div>
+      </div>
+      <div class="offline-pack-actions">
+        <button type="button" class="offline-pill-btn primary pack-start-btn">📝 Start Mock</button>
+        <button type="button" class="offline-pill-btn pack-study-btn">📖 Study</button>
+        <button type="button" class="offline-pill-btn danger pack-delete-btn">🗑 Remove</button>
+      </div>
+    `;
+
+    card.querySelector('.pack-start-btn').onclick = () => {
+      removeExamStorageItem('current_answers');
+      removeExamStorageItem('is_reattempting');
+      clearActiveExamSession();
+      selectedCategory = item.exam;
+      selectedSubCategory = item.subCategory;
+      selectedTestTitle = item.testName || '';
+      selectedTestMeta = offlineStore.hydrateSerializedValue(item.testMeta || {});
+      const structCfg = getExamStructureConfig(item.exam, item.subCategory, selectedTestMeta);
+      timingMode = structCfg.timingMode;
+      hideAllScreens();
+      fetchQuestions(item.exam, item.subCategory, item.testId, 'en', {
+        testName: item.testName,
+        testMeta: selectedTestMeta,
+        keepTimingMode: true,
+        forceFreshStart: true
+      });
+    };
+
+    card.querySelector('.pack-study-btn').onclick = () => {
+      selectedCategory = item.exam;
+      selectedSubCategory = item.subCategory;
+      hideAllScreens();
+      startStudyMode(item.exam, item.subCategory, item.testId, 'en');
+    };
+
+    card.querySelector('.pack-delete-btn').onclick = async () => {
+      await offlineStore.deleteDownloadedTestByKey(item.key);
+      await refreshOfflineStatusBanner();
+      await renderOfflineLibrary();
+      showToast('Removed test from offline storage.', 'info');
+    };
+
+    listEl.appendChild(card);
   });
-} else {
+}
+
+async function openOfflineLibrary() {
+  if (profileDropdown) profileDropdown.classList.remove('open');
+  hideAllScreens();
+  const libScreen = document.getElementById('offline-library-screen');
+  if (libScreen) libScreen.classList.remove('hidden');
+  await renderOfflineLibrary();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function closeOfflineLibrary() {
+  const libScreen = document.getElementById('offline-library-screen');
+  if (libScreen) libScreen.classList.add('hidden');
+  if (startScreen) startScreen.classList.remove('hidden');
+  renderRecentTests();
+  refreshOfflineStatusBanner();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function confirmClearOfflineLibrary() {
+  showCustomConfirm('Remove all downloaded offline tests from this device?', async () => {
+    await offlineStore.clearAllDownloadedTests();
+    await refreshOfflineStatusBanner();
+    await renderOfflineLibrary();
+    showToast('Cleared all offline tests.', 'info');
+  });
+}
+
+function checkResumeBanner() {
+  const banner = document.getElementById('resume-exam-banner');
+  const titleEl = document.getElementById('resume-exam-title');
+  const subEl = document.getElementById('resume-exam-sub');
+  if (!banner) return;
+
+  try {
+    const raw = getExamStorageItem(ACTIVE_EXAM_SESSION_KEY);
+    if (!raw) {
+      banner.classList.add('hidden');
+      return;
+    }
+    const sess = JSON.parse(raw);
+    if (!sess || !sess.exam || !sess.sub || !sess.test) {
+      banner.classList.add('hidden');
+      return;
+    }
+    if (titleEl) {
+      titleEl.textContent = `Resume: ${sess.testName || sess.test}`;
+    }
+    if (subEl) {
+      const catName = categoryNames[sess.exam] || sess.exam.toUpperCase();
+      const minsLeft = Number.isFinite(Number(sess.sectionTimeLeft)) && Number(sess.sectionTimeLeft) > 0
+        ? ` · ${Math.ceil(Number(sess.sectionTimeLeft) / 60)}m left`
+        : '';
+      subEl.textContent = `${catName}${minsLeft}`;
+    }
+    banner.classList.remove('hidden');
+  } catch (e) {
+    banner.classList.add('hidden');
+  }
+}
+
+function resumeInterruptedExam() {
+  try {
+    const raw = getExamStorageItem(ACTIVE_EXAM_SESSION_KEY);
+    if (!raw) return;
+    const sess = JSON.parse(raw);
+    if (!sess || !sess.exam || !sess.sub || !sess.test) return;
+    hideAllScreens();
+    fetchQuestions(sess.exam, sess.sub, sess.test, sess.lang || 'en', {
+      testName: sess.testName || sess.test
+    });
+  } catch (e) {
+    showToast('Could not resume previous exam session.', 'error');
+  }
+}
+
+function discardInterruptedExam() {
+  removeExamStorageItem('current_answers');
+  removeExamStorageItem('is_reattempting');
+  clearActiveExamSession();
+  checkResumeBanner();
+}
+
+function handleAppBackNavigation({ exitApp } = {}) {
+  if (loginModal && !loginModal.classList.contains('hidden')) {
+    dismissLoginModal();
+    return;
+  }
+  const submitModal = document.getElementById('submit-summary-modal');
+  if (submitModal && !submitModal.classList.contains('hidden')) {
+    closeSubmitSummaryModal();
+    return;
+  }
+  const paperModal = document.getElementById('question-paper-modal');
+  if (paperModal && !paperModal.classList.contains('hidden')) {
+    closeQuestionPaperModal();
+    return;
+  }
+  const transModal = document.getElementById('section-transition-modal');
+  if (transModal && !transModal.classList.contains('hidden')) {
+    closeSectionTransitionModal();
+    return;
+  }
+
+  if (quizScreen && !quizScreen.classList.contains('hidden')) {
+    confirmExitQuiz();
+    return;
+  }
+  if (instructionsScreen && !instructionsScreen.classList.contains('hidden')) {
+    cancelInstructionsScreen();
+    return;
+  }
+  if (studyModeScreen && !studyModeScreen.classList.contains('hidden')) {
+    exitStudyMode();
+    return;
+  }
+  if (resultScreen && !resultScreen.classList.contains('hidden')) {
+    goBackToTestSelection();
+    return;
+  }
+  if (myResultsScreen && !myResultsScreen.classList.contains('hidden')) {
+    hideMyResults();
+    return;
+  }
+  const libScreen = document.getElementById('offline-library-screen');
+  if (libScreen && !libScreen.classList.contains('hidden')) {
+    closeOfflineLibrary();
+    return;
+  }
+  if (testSelectionScreen && !testSelectionScreen.classList.contains('hidden')) {
+    goBackToSubCategories();
+    return;
+  }
+  if (subScreen && !subScreen.classList.contains('hidden')) {
+    goBackToCategories();
+    return;
+  }
+  const groupPanel = document.getElementById('category-group-panel');
+  if (groupPanel && !groupPanel.classList.contains('hidden')) {
+    closeCategoryGroup();
+    return;
+  }
+  if (typeof exitApp === 'function') {
+    exitApp();
+  }
+}
+
+window.openOfflineLibrary = openOfflineLibrary;
+window.closeOfflineLibrary = closeOfflineLibrary;
+window.confirmClearOfflineLibrary = confirmClearOfflineLibrary;
+window.syncPendingOfflineData = syncPendingOfflineData;
+window.resumeInterruptedExam = resumeInterruptedExam;
+window.discardInterruptedExam = discardInterruptedExam;
+
+const APP_VERSION_CODE = 1;
+const APP_VERSION_CHECK_URL = 'https://www.newjobupdates.in/data/app-version.json';
+let _deferredWebInstallPrompt = null;
+
+function initWebPwaAndServiceWorker() {
+  if (nativeBridge.isCapacitorApp()) return;
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('/sw.js').catch((err) => {
+      console.warn('ServiceWorker registration skipped:', err?.message || err);
+    });
+  }
+
+  const installBtn = document.getElementById('web-pwa-install-btn');
+  const installBanner = document.getElementById('install-app-banner');
+
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    _deferredWebInstallPrompt = e;
+    if (installBtn) installBtn.classList.remove('hidden');
+  });
+
+  if (installBtn) {
+    installBtn.addEventListener('click', async () => {
+      if (!_deferredWebInstallPrompt) {
+        window.location.href = '/app';
+        return;
+      }
+      _deferredWebInstallPrompt.prompt();
+      const choice = await _deferredWebInstallPrompt.userChoice;
+      if (choice?.outcome === 'accepted') {
+        if (installBanner) installBanner.classList.add('hidden');
+        showToast('MockOla installed! You can now launch it from your home screen.', 'success');
+      }
+      _deferredWebInstallPrompt = null;
+    });
+  }
+
+  window.addEventListener('appinstalled', () => {
+    if (installBanner) installBanner.classList.add('hidden');
+  });
+}
+
+async function checkForAppUpdate() {
+  if (!nativeBridge.isCapacitorApp() || !nativeBridge.isNetworkOnline()) return;
+  try {
+    const resp = await fetch(APP_VERSION_CHECK_URL, { cache: 'no-store' });
+    if (!resp.ok) return;
+    const info = await resp.json();
+    const remoteCode = Number(info?.versionCode || 0);
+    if (remoteCode > APP_VERSION_CODE && info?.apkUrl) {
+      const banner = document.getElementById('app-update-banner');
+      const titleEl = document.getElementById('app-update-title');
+      const subEl = document.getElementById('app-update-sub');
+      const updateBtn = document.getElementById('app-update-btn');
+      const dismissBtn = document.getElementById('app-update-dismiss-btn');
+      if (!banner) return;
+
+      if (titleEl) titleEl.textContent = `Update Available (v${info.versionName || remoteCode})`;
+      if (subEl) subEl.textContent = info.changelog || 'Tap Update to download the latest MockOla APK';
+      if (updateBtn) {
+        updateBtn.onclick = () => nativeBridge.openExternalUrl(info.apkUrl);
+      }
+      if (dismissBtn) {
+        dismissBtn.onclick = () => banner.classList.add('hidden');
+      }
+      banner.classList.remove('hidden');
+    }
+  } catch (err) {
+    // Non-fatal
+  }
+}
+
+function bootMockOlaApp() {
+  nativeBridge.initCapacitorNativeFeatures({
+    onBackPressed: handleAppBackNavigation,
+    onAppResume: () => {
+      refreshOfflineStatusBanner();
+      if (nativeBridge.isNetworkOnline() && currentUser) {
+        syncPendingOfflineData(false);
+      }
+    },
+    onNetworkChange: (connected) => {
+      refreshOfflineStatusBanner();
+      if (connected) {
+        showToast('Back online! Syncing any pending offline results...', 'info');
+        syncPendingOfflineData(false);
+        loadCategoryCounts();
+        checkForAppUpdate();
+      } else {
+        showToast('You are offline. Saved tests remain available in Offline Tests.', 'warning');
+      }
+    }
+  });
+
+  initWebPwaAndServiceWorker();
   initRecentTestsUI();
   initFromURL(false);
   initMocktestSearch();
   loadCategoryCounts();
+  refreshOfflineStatusBanner();
+  checkResumeBanner();
+  checkForAppUpdate();
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', bootMockOlaApp);
+} else {
+  bootMockOlaApp();
 }
 
 // ── My Results Screen ────────────────────────────────
@@ -6354,12 +7397,13 @@ const myResultsEmpty = document.getElementById('my-results-empty');
 const myResultsList = document.getElementById('my-results-list');
 const myResultsBackBtn = document.getElementById('my-results-back-btn');
 const dropdownResult = document.getElementById('dropdown-result');
+const offlineLibraryScreen = document.getElementById('offline-library-screen');
 
 const studyModeScreen = document.getElementById('study-mode-screen');
 
 function hideAllScreens() {
   exitCbtWorkstationMode();
-  [startScreen, subScreen, testSelectionScreen, instructionsScreen, quizScreen, resultScreen, myResultsScreen, studyModeScreen]
+  [startScreen, subScreen, testSelectionScreen, instructionsScreen, quizScreen, resultScreen, myResultsScreen, studyModeScreen, offlineLibraryScreen]
     .forEach(s => { if (s) s.classList.add('hidden'); });
 }
 
@@ -6367,7 +7411,8 @@ async function showMyResults() {
   // Close the profile dropdown
   if (profileDropdown) profileDropdown.classList.remove('open');
 
-  if (!currentUser) {
+  const localHistory = await offlineStore.listLocalResults(currentUser?.uid || null);
+  if (!currentUser && localHistory.length === 0) {
     showLoginModal(null);
     return;
   }
@@ -6379,37 +7424,49 @@ async function showMyResults() {
   myResultsList.innerHTML = '';
   window.scrollTo({ top: 0, behavior: 'smooth' });
 
-  try {
-    const scoresQuery = query(
-      collection(db, 'scores'),
-      where('userId', '==', currentUser.uid)
-    );
-    const snapshot = await getDocs(scoresQuery);
+  const toMillis = (r) => {
+    if (r?.submittedAt?.toDate) return r.submittedAt.toDate().getTime();
+    return Number(r?.submittedAtMs || r?.savedLocallyAt || 0);
+  };
 
-    if (snapshot.empty) {
-      myResultsLoading.classList.add('hidden');
+  try {
+    const mergedByKey = new Map();
+    if (currentUser && nativeBridge.isNetworkOnline()) {
+      const scoresQuery = query(
+        collection(db, 'scores'),
+        where('userId', '==', currentUser.uid)
+      );
+      const snapshot = await getDocs(scoresQuery);
+      snapshot.forEach(docSnap => {
+        const data = docSnap.data();
+        mergedByKey.set(docSnap.id, { id: docSnap.id, synced: true, ...data });
+      });
+    }
+
+    localHistory.forEach(item => {
+      const k = item.key || `${item.userId || 'offline'}_${item.exam}_${item.subCategory || 'default'}_${item.testId || ''}`;
+      if (!mergedByKey.has(k) || !item.synced) {
+        mergedByKey.set(k, { id: k, ...item });
+      }
+    });
+
+    const results = Array.from(mergedByKey.values()).sort((a, b) => toMillis(b) - toMillis(a));
+    myResultsLoading.classList.add('hidden');
+
+    if (results.length === 0) {
       myResultsEmpty.classList.remove('hidden');
       return;
     }
 
-    // Build array and sort by submittedAt descending
-    let results = [];
-    snapshot.forEach(docSnap => {
-      const data = docSnap.data();
-      results.push({ id: docSnap.id, ...data });
-    });
-
-    results.sort((a, b) => {
-      const dateA = a.submittedAt?.toDate ? a.submittedAt.toDate() : new Date(0);
-      const dateB = b.submittedAt?.toDate ? b.submittedAt.toDate() : new Date(0);
-      return dateB - dateA;
-    });
-
-    myResultsLoading.classList.add('hidden');
     renderMyResults(results);
   } catch (error) {
-    console.error('Error fetching results:', error);
+    console.error('Error fetching results online, showing local history:', error);
     myResultsLoading.classList.add('hidden');
+    if (localHistory.length > 0) {
+      renderMyResults(localHistory);
+      showToast('Showing locally saved results (offline).', 'info');
+      return;
+    }
     myResultsList.innerHTML = `
           <div class="my-results-empty">
             <div class="empty-icon">⚠️</div>
@@ -6440,18 +7497,22 @@ function renderMyResults(results) {
 
     // Format date
     let dateStr = '—';
-    if (r.submittedAt?.toDate) {
-      const d = r.submittedAt.toDate();
+    const rawDateMs = r.submittedAt?.toDate ? r.submittedAt.toDate().getTime() : Number(r.submittedAtMs || r.savedLocallyAt || 0);
+    if (rawDateMs > 0) {
+      const d = new Date(rawDateMs);
       dateStr = d.toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })
         + ' · ' + d.toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
     }
+    const pendingSyncHtml = r.synced === false
+      ? '<span class="result-sync-pill">Pending Sync</span>'
+      : '';
 
     const card = document.createElement('div');
     card.className = 'result-history-card';
     card.innerHTML = `
           <div class="result-card-header">
             <div>
-              <div class="result-card-exam">${examName}</div>
+              <div class="result-card-exam">${examName}${pendingSyncHtml}</div>
               ${testId ? `<div class="result-card-test-id">${testId}</div>` : ''}
             </div>
             <span class="result-card-badge">${subName || 'Test'}</span>
@@ -6504,7 +7565,7 @@ function renderMyResults(results) {
         const sub = this.dataset.sub;
         const test = this.dataset.test;
         if (exam && sub && test) {
-          sessionStorage.setItem('is_reattempting', 'false');
+          setExamStorageItem('is_reattempting', 'false');
           hideAllScreens();
           fetchQuestions(exam, sub, test, selectedMockTestLanguage);
         }
@@ -6519,9 +7580,9 @@ function renderMyResults(results) {
         const sub = this.dataset.sub;
         const test = this.dataset.test;
         if (exam && sub && test) {
-          sessionStorage.removeItem('current_answers');
+          removeExamStorageItem('current_answers');
           clearActiveExamSession();
-          sessionStorage.setItem('is_reattempting', 'true');
+          setExamStorageItem('is_reattempting', 'true');
           hideAllScreens();
           fetchQuestions(exam, sub, test, selectedMockTestLanguage, { forceFreshStart: true });
         }
@@ -6551,6 +7612,7 @@ if (themeToggleBtn) {
     document.documentElement.classList.toggle('light-theme');
     const isLight = document.documentElement.classList.contains('light-theme');
     localStorage.setItem('mocktest_theme', isLight ? 'light' : 'dark');
+    nativeBridge.syncNativeStatusBar(isLight);
   });
 }
 

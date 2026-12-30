@@ -288,6 +288,13 @@
               </svg>
               MockOla Mock Tests
             </a>
+            <a href="/app" class="dropdown-item" id="dropdown-app">
+              <svg viewBox="0 0 24 24">
+                <rect x="5" y="2" width="14" height="20" rx="2" ry="2" />
+                <line x1="12" y1="18" x2="12.01" y2="18" />
+              </svg>
+              Get Offline App
+            </a>
             <button class="dropdown-item logout-item" id="dropdown-logout" type="button">
               <svg viewBox="0 0 24 24">
                 <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
@@ -320,6 +327,7 @@
         <li><a href="/#central-jobs-section" class="nav-link" id="nav-govt">Govt Jobs</a></li>
         <li><a href="/#result-admit-section" class="nav-link" id="nav-result-admit">Result & Admit</a></li>
         <li><a href="/mockola" class="nav-link" id="nav-mocktest">📝 MockOla</a></li>
+        <li><a href="/app" class="nav-link" id="nav-app">📱 Get App</a></li>
         <li><a href="#" class="nav-link" id="nav-contact" onclick="openContactModal(event)">Contact</a></li>
       </ul>
     </div>
@@ -1167,32 +1175,51 @@
           const stats = item.summary_stats || {};
           const dates = item.dates || {};
 
-          const summaryRows = [
-            item.organization ? `<tr><th>Conducting Authority</th><td>${item.organization}</td></tr>` : '',
-            item.exam_name ? `<tr><th>Examination Name</th><td>${item.exam_name}</td></tr>` : '',
+          const resultReleaseDate = fmtDate(dates.result_declared || item.date) || 'Latest Update';
+          const resultStatusCount = stats.selected || stats.shortlisted_next || stats.qualified || stats.vacancies || '';
+          const resultStatusLabel = stats.selected ? 'Selected' : (stats.shortlisted_next ? 'Shortlisted' : (stats.qualified ? 'Qualified' : 'Vacancies'));
+
+          const quickHasSelected = Boolean(stats.selected);
+          const quickHasShortlistedNext = !quickHasSelected && Boolean(stats.shortlisted_next);
+          const quickHasQualified = !quickHasSelected && !quickHasShortlistedNext && Boolean(stats.qualified);
+          const quickHasVacancies = !quickHasSelected && !quickHasShortlistedNext && !quickHasQualified && Boolean(stats.vacancies);
+
+          const keyDetailRows = [
             item.notice_no ? `<tr><th>Notice / Advt. No.</th><td>${item.notice_no}</td></tr>` : '',
-            stats.vacancies ? `<tr><th>Total Vacancies</th><td>${stats.vacancies}</td></tr>` : '',
+            (stats.vacancies && !quickHasVacancies) ? `<tr><th>Total Vacancies</th><td>${stats.vacancies}</td></tr>` : '',
             stats.shortlisted_for_stage ? `<tr><th>Shortlisted for Stage</th><td>${stats.shortlisted_for_stage}</td></tr>` : '',
-            stats.appeared ? `<tr><th>Candidates Appeared</th><td>${stats.appeared}</td></tr>` : '',
-            stats.qualified ? `<tr><th>Total Qualified</th><td>${stats.qualified}</td></tr>` : '',
-            stats.shortlisted_next ? `<tr><th>Shortlisted for Next Stage</th><td><strong class="highlight-text">${stats.shortlisted_next}</strong></td></tr>` : '',
-            stats.selected ? `<tr><th>Provisionally Selected</th><td><strong class="highlight-text">${stats.selected}</strong></td></tr>` : '',
-            stats.withheld ? `<tr><th>Withheld Cases</th><td>${stats.withheld}</td></tr>` : '',
-            stats.next_stage ? `<tr><th>Next Selection Stage</th><td>${stats.next_stage}</td></tr>` : ''
+            stats.appeared ? `<tr><th>Appeared</th><td>${stats.appeared}</td></tr>` : '',
+            (stats.qualified && !quickHasQualified) ? `<tr><th>Qualified</th><td>${stats.qualified}</td></tr>` : '',
+            (stats.shortlisted_next && !quickHasShortlistedNext) ? `<tr><th>Shortlisted (Next)</th><td><strong class="highlight-text">${stats.shortlisted_next}</strong></td></tr>` : '',
+            (stats.selected && !quickHasSelected) ? `<tr><th>Selected</th><td><strong class="highlight-text">${stats.selected}</strong></td></tr>` : '',
+            stats.withheld ? `<tr><th>Withheld</th><td>${stats.withheld}</td></tr>` : '',
+            dates.exam_date ? `<tr><th>Exam / Stage Date</th><td>${dates.exam_date}</td></tr>` : '',
+            dates.scorecard_window ? `<tr><th>Scorecard Window</th><td>${dates.scorecard_window}</td></tr>` : '',
+            (dates.next_stage_date && dates.next_stage_date !== stats.next_stage) ? `<tr><th>Next Stage / DME / DV</th><td>${dates.next_stage_date}</td></tr>` : ''
           ].filter(Boolean).join('');
 
-          const dateRows = [
-            (dates.result_declared || item.date) ? `<tr><th>${isResult ? 'Result Declared Date' : 'Release Date'}</th><td><strong class="highlight-text">${fmtDate(dates.result_declared || item.date)}</strong></td></tr>` : '',
-            dates.exam_date ? `<tr><th>Exam / Stage Date</th><td>${dates.exam_date}</td></tr>` : '',
-            dates.scorecard_window ? `<tr><th>Marks / Scorecard Window</th><td>${dates.scorecard_window}</td></tr>` : '',
-            dates.next_stage_date ? `<tr><th>Next Stage / DME / DV</th><td>${dates.next_stage_date}</td></tr>` : ''
-          ].filter(Boolean).join('');
+          const sortedRelated = (related || [])
+            .filter(rel => !isResult || !(rel.type || rel.tag || '').toLowerCase().includes('admit'))
+            .sort((a, b) => {
+              const yearDiff = (parseInt(String(b.year || 0), 10) || 0) - (parseInt(String(a.year || 0), 10) || 0);
+              if (yearDiff !== 0) return yearDiff;
+              return (new Date(b.date || 0).getTime() || 0) - (new Date(a.date || 0).getTime() || 0);
+            });
+
+          const hasKeyDetails = Boolean(keyDetailRows);
+          const hasTables = Boolean(item.tables && item.tables.length > 0);
+          const hasRelated = Boolean(sortedRelated.length > 0 || item.previous_year_notes);
+          let nextSecCode = hasKeyDetails ? 'B'.charCodeAt(0) : 'A'.charCodeAt(0);
+          const tablesLetter = hasTables ? String.fromCharCode(nextSecCode++) : '';
+          const relatedLetter = hasRelated ? String.fromCharCode(nextSecCode++) : '';
+          const linksLetter = String.fromCharCode(nextSecCode++);
+          const stepsLetter = String.fromCharCode(nextSecCode++);
 
           const hasSearchableTables = (item.tables || []).some(t => t.searchable || (t.rows && t.rows.length > 8));
           const hasGenderScopedTables = (item.tables || []).some(t => t.scope === 'male' || t.scope === 'female');
-          const tablesHtml = (item.tables && item.tables.length > 0) ? `
+          const tablesHtml = hasTables ? `
             <div class="job-section" id="cutoff-section">
-              ${buildSectionTitle('C', 'Qualifying Stats &amp; Cut-Off Marks')}
+              ${buildSectionTitle(tablesLetter, 'Qualifying Stats &amp; Cut-Off Marks')}
               ${(hasSearchableTables || hasGenderScopedTables) ? `
                 <div class="cutoff-controls">
                   ${hasGenderScopedTables ? `
@@ -1223,16 +1250,9 @@
             </div>
           ` : '';
 
-          const sortedRelated = (related || [])
-            .filter(rel => !isResult || !(rel.type || rel.tag || '').toLowerCase().includes('admit'))
-            .sort((a, b) => {
-              const yearDiff = (parseInt(String(b.year || 0), 10) || 0) - (parseInt(String(a.year || 0), 10) || 0);
-              if (yearDiff !== 0) return yearDiff;
-              return (new Date(b.date || 0).getTime() || 0) - (new Date(a.date || 0).getTime() || 0);
-            });
-          const relatedHtml = (sortedRelated.length > 0 || item.previous_year_notes) ? `
+          const relatedHtml = hasRelated ? `
             <div class="job-section">
-              ${buildSectionTitle(item.tables && item.tables.length > 0 ? 'D' : 'C', 'Previous Year &amp; Related Cycle Results')}
+              ${buildSectionTitle(relatedLetter, 'Previous Year &amp; Related Cycle Results')}
               ${item.previous_year_notes ? `<p class="job-other-details" style="margin-top: 0; margin-bottom: 14px;">${item.previous_year_notes}</p>` : ''}
               ${sortedRelated.length > 0 ? `
                 <div class="prev-year-compare-grid">
@@ -1258,12 +1278,6 @@
             </div>
           ` : '';
 
-          let secCode = 'C';
-          if (item.tables && item.tables.length > 0) secCode = 'D';
-          if (sortedRelated.length > 0 || item.previous_year_notes) secCode = String.fromCharCode(secCode.charCodeAt(0) + 1);
-          const linksLetter = secCode;
-          const stepsLetter = String.fromCharCode(secCode.charCodeAt(0) + 1);
-
           const actionLinks = (item.links && item.links.length > 0)
             ? item.links
             : (item.apply_link ? [{ label: isResult ? 'Open Official Result Portal' : 'Download Admit Card', url: item.apply_link }] : []);
@@ -1279,9 +1293,6 @@
           ` : '';
 
           const safeResultDetails = window.wrapTablesInResponsiveDiv(item.details || '');
-          const resultReleaseDate = fmtDate(dates.result_declared || item.date) || 'Latest Update';
-          const resultStatusCount = stats.selected || stats.shortlisted_next || stats.qualified || stats.vacancies || '';
-          const resultStatusLabel = stats.selected ? 'Selected' : (stats.shortlisted_next ? 'Shortlisted' : (stats.qualified ? 'Qualified' : 'Vacancies'));
 
           const resultPageHtml = `
             ${buildDetailHeaderHtml({
@@ -1314,15 +1325,12 @@
             })}
 
             <div class="structured-job-content">
+              ${hasKeyDetails ? `
               <div class="job-section">
-                ${buildSectionTitle('A', isResult ? 'Result Highlights &amp; Summary' : 'Admit Card Highlights')}
-                <table class="job-details-table">${summaryRows}</table>
+                ${buildSectionTitle('A', isResult ? 'Key Details &amp; Dates' : 'Admit Card Details &amp; Dates')}
+                <table class="job-details-table">${keyDetailRows}</table>
               </div>
-
-              <div class="job-section">
-                ${buildSectionTitle('B', 'Important Dates')}
-                <table class="job-details-table">${dateRows}</table>
-              </div>
+              ` : ''}
 
               ${tablesHtml}
               ${relatedHtml}

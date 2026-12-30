@@ -430,8 +430,80 @@ html.light-theme .theme-icon-moon {
   border-color: #fcd34d;
 }
 
+.light-theme .test-type-pill.is-type-full {
+  background: #d1fae5;
+  color: #047857;
+  border-color: #6ee7b7;
+}
+
+.light-theme .test-type-pill.is-type-pyp {
+  background: #ede9fe;
+  color: #6d28d9;
+  border-color: #c4b5fd;
+}
+
+.light-theme .test-type-pill.is-type-subject {
+  background: #cffafe;
+  color: #0e7490;
+  border-color: #67e8f9;
+}
+
+.light-theme .test-type-pill.is-type-speed {
+  background: #ffe4e6;
+  color: #be123c;
+  border-color: #fda4af;
+}
+
 .light-theme .new-week-pill {
   background: #d1fae5;
   color: #047857;
+  border-color: #6ee7b7;
+}
+
+.light-theme .offline-status-strip,
+.light-theme .test-download-toolbar,
+.light-theme .offline-pack-card {
+  background: #f8fafc;
+  border-color: #e2e8f0;
+}
+
+.light-theme .offline-status-strip.is-offline {
+  background: #fffbeb;
+  border-color: #fcd34d;
+}
+
+.light-theme .offline-pill-btn,
+.light-theme .test-offline-btn {
+  background: #ffffff;
+  color: #0f172a;
+  border-color: #cbd5e1;
+}
+
+.light-theme .offline-pill-btn.primary,
+.light-theme .test-offline-btn.is-saved {
+  background: #ecfdf5;
+  color: #047857;
+  border-color: #6ee7b7;
+}
+
+.light-theme .offline-pill-btn.danger {
+  background: #fef2f2;
+  color: #b91c1c;
+  border-color: #fca5a5;
+}
+
+.light-theme .test-offline-bar {
+  background: #f1f5f9;
+  border-color: #e2e8f0;
+}
+
+.light-theme .result-sync-pill {
+  background: #fef3c7;
+  color: #b45309;
+  border-color: #fcd34d;
+}
+
+.light-theme .install-app-banner {
+  background: #ecfdf5;
   border-color: #6ee7b7;
 }

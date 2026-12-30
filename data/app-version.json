@@ -1,0 +1,10 @@
+{
+  "versionCode": 1,
+  "versionName": "1.0.0",
+  "packageId": "in.newjobupdates.mockola",
+  "apkUrl": "https://www.newjobupdates.in/download/mockola.apk",
+  "releasePageUrl": "https://github.com/Dead-EYE1/career-portal/releases/latest",
+  "sizeLabel": "7.1 MB",
+  "sha256": "cfa8e706fcb952f00d0f3b8e691cc0431f574e56d0dd596c65c516dc1e997cd7",
+  "changelog": "Initial offline-first release with downloadable mock tests, Study Mode, and automatic score sync."
+}

@@ -24,9 +24,26 @@
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=300, stale-while-revalidate=600" }
       ]
+    },
+    {
+      "source": "/sw.js",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }
+      ]
+    },
+    {
+      "source": "/data/app-version.json",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }
+      ]
     }
   ],
   "redirects": [
+    {
+      "source": "/download/mockola.apk",
+      "destination": "https://github.com/Dead-EYE1/career-portal/releases/latest/download/MockOla.apk",
+      "statusCode": 302
+    },
     {
       "source": "/rankkendra",
       "destination": "/mockola",
@@ -80,7 +97,15 @@
   ],
   "rewrites": [
     {
-      "source": "/((?!.*\\.(?:css|js|svg|png|jpg|jpeg|gif|json|ico|txt|xml)$).*)",
+      "source": "/app",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/app/",
+      "destination": "/app.html"
+    },
+    {
+      "source": "/((?!.*\\.(?:css|js|svg|png|jpg|jpeg|gif|json|ico|txt|xml|webmanifest)$).*)",
       "has": [{ "type": "host", "value": "mocktest.newjobupdates.in" }],
       "destination": "/mock-test/mocktest"
     },

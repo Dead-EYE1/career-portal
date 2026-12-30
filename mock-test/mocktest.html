@@ -3,7 +3,7 @@
 
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>MockOla by NJ Hub — Free ADRE, Assam Police, SSC &amp; RRB Mock Tests</title>
   <meta name="description"
     content="Practice free timed CBT mock tests and 2023–2025 previous year shift papers for ADRE Grade 3 &amp; 4, Assam Police, APSC, SSC GD, CGL, and RRB NTPC on MockOla." />
@@ -82,7 +82,7 @@
   <link rel="shortcut icon" href="/favicon.ico">
   <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
   <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
-  <link rel="manifest" href="/site.webmanifest">
+  <link rel="manifest" href="/mockola.webmanifest">
 
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -91,8 +91,8 @@
   <noscript>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
   </noscript>
-  <link rel="stylesheet" href="/mock-test/mocktest.css?v=104" />
-  <link rel="stylesheet" href="/mock-test/theme-light.css?v=98" />
+  <link rel="stylesheet" href="/mock-test/mocktest.css?v=105" />
+  <link rel="stylesheet" href="/mock-test/theme-light.css?v=99" />
   <script>
     (function () {
       const savedTheme = localStorage.getItem('mocktest_theme');
@@ -265,6 +265,14 @@
           </svg>
           Home
         </a>
+        <button class="dropdown-item" id="dropdown-offline" type="button" onclick="openOfflineLibrary()">
+          <svg viewBox="0 0 24 24">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+            <polyline points="7 10 12 15 17 10" />
+            <line x1="12" y1="15" x2="12" y2="3" />
+          </svg>
+          Offline Tests
+        </button>
         <button class="dropdown-item" id="dropdown-result" type="button">
           <svg viewBox="0 0 24 24">
             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
@@ -321,6 +329,58 @@
           </svg>
           Study Mode
         </button>
+      </div>
+    </div>
+
+    <!-- Offline Status & Library Strip -->
+    <div class="offline-status-strip" id="offline-status-strip">
+      <div class="offline-status-info">
+        <span class="offline-dot online" id="offline-status-dot"></span>
+        <span class="offline-status-text" id="offline-status-text">Online · Save tests for offline practice</span>
+      </div>
+      <div class="offline-status-actions">
+        <button type="button" class="offline-pill-btn hidden" id="sync-now-btn" onclick="syncPendingOfflineData(true)">
+          🔄 Sync (<span id="pending-sync-count">0</span>)
+        </button>
+        <button type="button" class="offline-pill-btn offline-library-btn" id="open-offline-library-btn" onclick="openOfflineLibrary()">
+          📥 Offline (<span id="offline-saved-count">0</span>)
+        </button>
+      </div>
+    </div>
+
+    <!-- Interrupted In-Progress Exam Resume Banner -->
+    <div class="resume-exam-banner hidden" id="resume-exam-banner">
+      <div class="resume-exam-copy">
+        <strong id="resume-exam-title">Unfinished Mock Test</strong>
+        <span id="resume-exam-sub">Resume right where you left off</span>
+      </div>
+      <div class="resume-exam-actions">
+        <button type="button" class="offline-pill-btn primary" id="resume-exam-btn" onclick="resumeInterruptedExam()">Resume</button>
+        <button type="button" class="offline-pill-btn" id="discard-exam-btn" onclick="discardInterruptedExam()">Discard</button>
+      </div>
+    </div>
+
+    <!-- Web-Only Install App Banner (hidden inside Capacitor & standalone PWA) -->
+    <div class="install-app-banner" id="install-app-banner">
+      <div class="install-app-copy">
+        <strong>📱 Practice Mock Tests Offline</strong>
+        <span>Install MockOla instantly (zero warning) or download the Android APK</span>
+      </div>
+      <div class="install-app-actions">
+        <button type="button" class="offline-pill-btn primary hidden" id="web-pwa-install-btn">⚡ Install App</button>
+        <a href="/app" class="offline-pill-btn" id="web-apk-download-link">Download App →</a>
+      </div>
+    </div>
+
+    <!-- Capacitor In-App Update Banner (shown when newer APK exists) -->
+    <div class="resume-exam-banner hidden" id="app-update-banner">
+      <div class="resume-exam-copy">
+        <strong id="app-update-title">New App Update Available</strong>
+        <span id="app-update-sub">Tap Update to download the latest MockOla APK</span>
+      </div>
+      <div class="resume-exam-actions">
+        <button type="button" class="offline-pill-btn primary" id="app-update-btn">Update</button>
+        <button type="button" class="offline-pill-btn" id="app-update-dismiss-btn">Later</button>
       </div>
     </div>
 
@@ -696,6 +756,12 @@
     <!-- Subject Filter Tabs -->
     <div id="subject-filter-tabs" class="filter-tabs-container hidden"></div>
 
+    <!-- Offline Pack Download Toolbar -->
+    <div id="test-download-toolbar" class="test-download-toolbar hidden">
+      <span class="test-download-summary" id="test-download-summary">Save tests to practice without internet</span>
+      <button type="button" class="offline-pill-btn primary" id="download-all-tests-btn">⬇ Save All Offline</button>
+    </div>
+
     <!-- Dynamic Test List Wrapper -->
     <div id="dynamic-test-list" class="sub-category-grid">
       <!-- Buttons will be injected here -->
@@ -974,6 +1040,46 @@
     <div class="my-results-list" id="my-results-list"></div>
   </div>
 
+  <!-- ══════════════════════════════════════════════ -->
+  <!--  OFFLINE LIBRARY SCREEN                        -->
+  <!-- ══════════════════════════════════════════════ -->
+  <div class="card hidden" id="offline-library-screen">
+    <div class="sub-header">
+      <button class="back-btn" id="offline-library-back-btn" onclick="closeOfflineLibrary()" aria-label="Go back to home">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
+          stroke-linejoin="round">
+          <line x1="19" y1="12" x2="5" y2="12"></line>
+          <polyline points="12 19 5 12 12 5"></polyline>
+        </svg>
+        Back
+      </button>
+      <span class="exam-badge" id="offline-storage-badge">0 MB</span>
+    </div>
+
+    <div class="my-results-header">
+      <div class="result-icon">📥</div>
+      <h2>Offline Mock Tests</h2>
+      <p>Downloaded papers available anytime without internet</p>
+    </div>
+
+    <div class="offline-library-toolbar">
+      <button type="button" class="offline-pill-btn" id="offline-sync-library-btn" onclick="syncPendingOfflineData(true)">
+        🔄 Sync Pending Results
+      </button>
+      <button type="button" class="offline-pill-btn danger hidden" id="offline-clear-all-btn" onclick="confirmClearOfflineLibrary()">
+        🗑 Clear All
+      </button>
+    </div>
+
+    <div class="my-results-empty hidden" id="offline-library-empty">
+      <div class="empty-icon">📦</div>
+      <h3>No Offline Tests Yet</h3>
+      <p>Open any exam category and tap <strong>Save Offline</strong> on a test to take it anywhere without internet.</p>
+    </div>
+
+    <div class="offline-library-list" id="offline-library-list"></div>
+  </div>
+
   <footer class="footer">
     © 2026 <a href="/">NJ Hub — MockOla</a> · <a href="/mockola">newjobupdates.in/mockola</a>
   </footer>
@@ -986,7 +1092,7 @@
   <!-- ══════════════════════════════════════════════ -->
   <!--  JAVASCRIPT (Firebase Firestore Integration)   -->
   <!-- ══════════════════════════════════════════════ -->
-  <script type="module" src="/mock-test/mocktest.js?v=114"></script>
+  <script type="module" src="/mock-test/mocktest.js?v=115"></script>
 </body>
 
 </html>
