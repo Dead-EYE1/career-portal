@@ -1,5 +1,5 @@
 /**
- * Automated Weekly Quiz Refresh Pipeline for MockOLA (NJ Hub).
+ * Automated Weekly Quiz Refresh Pipeline for MockOla (NJ Hub).
  *
  * Hybrid architecture:
  *  - Track A (News / Current Affairs): Fetches past-7-day RSS headlines and
@@ -412,7 +412,7 @@ async function callOpenRouterJson(systemPrompt, userPrompt, temperature = 0.35) 
       const res = await postJsonHttps(endpoint, body, 90000, {
         Authorization: `Bearer ${apiKey}`,
         'HTTP-Referer': 'https://www.newjobupdates.in',
-        'X-Title': 'MockOLA Weekly Quiz'
+        'X-Title': 'MockOla Weekly Quiz'
       });
       if (res.status >= 200 && res.status < 300) {
         const payload = JSON.parse(res.text);

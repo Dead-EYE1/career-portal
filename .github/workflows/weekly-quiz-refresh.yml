@@ -1,4 +1,4 @@
-name: Weekly Quiz Auto-Refresh (MockOLA)
+name: Weekly Quiz Auto-Refresh (MockOla)
 
 on:
   schedule:

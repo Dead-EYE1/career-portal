@@ -4636,7 +4636,7 @@ function selectCategory(category, btn, options = {}) {
       : metaInfo.desc;
   }
   updatePageSeo(
-    `${metaInfo.title} | MockOLA by NJ Hub`,
+    `${metaInfo.title} | MockOla by NJ Hub`,
     metaInfo.desc
   );
 
@@ -4730,8 +4730,8 @@ async function updateQuestionCount(category) {
   }
 }
 
-const DEFAULT_PAGE_TITLE = 'MockOLA by NJ Hub — Free ADRE, Assam Police, SSC & RRB Mock Tests';
-const DEFAULT_PAGE_DESC = 'Practice free timed CBT mock tests and 2023–2025 previous year shift papers for ADRE Grade 3 & 4, Assam Police, APSC, SSC GD, CGL, and RRB NTPC on MockOLA.';
+const DEFAULT_PAGE_TITLE = 'MockOla by NJ Hub — Free ADRE, Assam Police, SSC & RRB Mock Tests';
+const DEFAULT_PAGE_DESC = 'Practice free timed CBT mock tests and 2023–2025 previous year shift papers for ADRE Grade 3 & 4, Assam Police, APSC, SSC GD, CGL, and RRB NTPC on MockOla.';
 
 function updatePageSeo(title, desc) {
   if (title) document.title = title;
@@ -5013,8 +5013,8 @@ async function loadTestsDynamically(category, subCategory) {
     const subLabel = matchedSub ? matchedSub.name : (subCategory ? subCategory.replace(/_/g, ' ').toUpperCase() : '');
     testSelectionExamBadge.textContent = subLabel ? `${catName} - ${subLabel}` : catName;
     updatePageSeo(
-      `${subLabel || catName} Free Mock Test | MockOLA by NJ Hub`,
-      `Take free online ${subLabel || catName} mock tests on MockOLA by NJ Hub with real exam timers, negative marking, and instant solutions.`
+      `${subLabel || catName} Free Mock Test | MockOla by NJ Hub`,
+      `Take free online ${subLabel || catName} mock tests on MockOla by NJ Hub with real exam timers, negative marking, and instant solutions.`
     );
   }
 
