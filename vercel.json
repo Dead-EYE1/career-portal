@@ -28,28 +28,38 @@
   ],
   "redirects": [
     {
+      "source": "/rankkendra",
+      "destination": "/mockola",
+      "statusCode": 301
+    },
+    {
+      "source": "/rankkendra/",
+      "destination": "/mockola",
+      "statusCode": 301
+    },
+    {
       "source": "/mock-test.html",
-      "destination": "/rankkendra",
+      "destination": "/mockola",
       "statusCode": 301
     },
     {
       "source": "/mock-test",
-      "destination": "/rankkendra",
+      "destination": "/mockola",
       "statusCode": 301
     },
     {
       "source": "/mock-test/",
-      "destination": "/rankkendra",
+      "destination": "/mockola",
       "statusCode": 301
     },
     {
       "source": "/mocktest",
-      "destination": "/rankkendra",
+      "destination": "/mockola",
       "statusCode": 301
     },
     {
       "source": "/mocktest/",
-      "destination": "/rankkendra",
+      "destination": "/mockola",
       "statusCode": 301
     },
     {
@@ -75,11 +85,11 @@
       "destination": "/mock-test/mocktest"
     },
     {
-      "source": "/rankkendra",
+      "source": "/mockola",
       "destination": "/mock-test/mocktest"
     },
     {
-      "source": "/rankkendra/",
+      "source": "/mockola/",
       "destination": "/mock-test/mocktest"
     },
     {
