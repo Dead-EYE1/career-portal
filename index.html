@@ -127,8 +127,8 @@
   <noscript>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
   </noscript>
-  <link rel="stylesheet" href="/job.css?v=102">
-  <link rel="stylesheet" href="/theme-light.css?v=101">
+  <link rel="stylesheet" href="/job.css?v=103">
+  <link rel="stylesheet" href="/theme-light.css?v=102">
   <script>
     (function () {
       const savedTheme = localStorage.getItem('theme');
@@ -325,7 +325,7 @@
       <ul class="nav-menu" id="nav-menu">
         <li><a href="/" class="nav-link active" id="nav-home">🏠 Home</a></li>
         <li><a href="/#central-jobs-section" class="nav-link" id="nav-govt">Govt Jobs</a></li>
-        <li><a href="/#result-admit-section" class="nav-link" id="nav-result-admit">Result & Admit</a></li>
+        <li><a href="/#result-admit-section" class="nav-link" id="nav-result-admit">Result, Admit &amp; Key</a></li>
         <li><a href="/mockola" class="nav-link" id="nav-mocktest">📝 MockOla</a></li>
         <li><a href="/app" class="nav-link" id="nav-app">📱 Get App</a></li>
         <li><a href="#" class="nav-link" id="nav-contact" onclick="openContactModal(event)">Contact</a></li>
@@ -671,23 +671,22 @@
 
       <div class="tabs-wrapper">
         <div class="job-tabs-container" id="job-tabs">
-          <button class="job-tab active" data-target="central-jobs-container">Central Govt & Banking</button>
-          <button class="job-tab" data-target="assam-jobs-container">Assam State Jobs</button>
-          <button class="job-tab" data-target="upcoming-jobs-container">Upcoming Jobs</button>
+          <button type="button" class="job-tab active" data-target="central-jobs-container">Central Govt & Banking</button>
+          <button type="button" class="job-tab" data-target="assam-jobs-container">Assam State Jobs</button>
+          <button type="button" class="job-tab" data-target="upcoming-jobs-container">Upcoming Jobs</button>
         </div>
 
         <div id="central-jobs-container" class="job-tab-content active">
           <div class="section-block" id="central-jobs-section">
             <div class="section-header section-header-with-pills">
               <h2 class="section-title">🏛️ Central Govt & Banking</h2>
-              <div class="section-quick-pills" role="group" aria-label="Central exam updates">
-                <button type="button" class="section-quick-pill" data-scope="central" data-quick-filter="admit">🎫 Admit</button>
-                <button type="button" class="section-quick-pill" data-scope="central" data-quick-filter="result">📜 Result</button>
-                <button type="button" class="section-quick-pill" data-scope="central" data-quick-filter="answer-key">🔑 Answer key</button>
+              <div class="section-quick-pills" role="group" aria-label="Central exam updates shortcuts">
+                <button type="button" class="section-quick-pill" data-scope="central" data-quick-filter="admit-cards">🎫 Admit</button>
+                <button type="button" class="section-quick-pill" data-scope="central" data-quick-filter="latest-results">📜 Result</button>
+                <button type="button" class="section-quick-pill" data-scope="central" data-quick-filter="answer-keys">🔑 Answer key</button>
               </div>
               <a href="#archived-jobs-container" class="view-all-link" onclick="openArchivedJobsTab(event)">Expired Jobs →</a>
             </div>
-            <div class="section-quick-panel hidden" id="central-quick-updates"></div>
             <div class="posts-list" id="central-posts-list">
               <div class="skeleton-card">
                 <div class="skeleton-line w60"></div>
@@ -712,14 +711,13 @@
           <div class="section-block" id="assam-jobs-section">
             <div class="section-header section-header-with-pills">
               <h2 class="section-title">🌿 Assam State Jobs</h2>
-              <div class="section-quick-pills" role="group" aria-label="Assam exam updates">
-                <button type="button" class="section-quick-pill" data-scope="assam" data-quick-filter="admit">🎫 Admit</button>
-                <button type="button" class="section-quick-pill" data-scope="assam" data-quick-filter="result">📜 Result</button>
-                <button type="button" class="section-quick-pill" data-scope="assam" data-quick-filter="answer-key">🔑 Answer key</button>
+              <div class="section-quick-pills" role="group" aria-label="Assam exam updates shortcuts">
+                <button type="button" class="section-quick-pill" data-scope="assam" data-quick-filter="admit-cards">🎫 Admit</button>
+                <button type="button" class="section-quick-pill" data-scope="assam" data-quick-filter="latest-results">📜 Result</button>
+                <button type="button" class="section-quick-pill" data-scope="assam" data-quick-filter="answer-keys">🔑 Answer key</button>
               </div>
               <a href="#archived-jobs-container" class="view-all-link" onclick="openArchivedJobsTab(event)">Expired Jobs →</a>
             </div>
-            <div class="section-quick-panel hidden" id="assam-quick-updates"></div>
             <div class="posts-list" id="assam-posts-list">
               <div class="skeleton-card">
                 <div class="skeleton-line w60"></div>
@@ -779,12 +777,20 @@
 
 
       <div class="section-block scholarship-section result-admit-section" id="result-admit-section">
-        <div class="section-header">
-          <h2 class="section-title">📋 Result & Admit Card</h2>
+        <div class="section-header section-header-with-pills">
+          <h2 class="section-title">📋 Result, Admit and Answer Key</h2>
+          <div class="result-scope-pills" id="result-scope-pills" role="group" aria-label="Filter by region">
+            <button type="button" class="result-scope-pill active" data-scope="all">All</button>
+            <button type="button" class="result-scope-pill" data-scope="central">🏛️ Central</button>
+            <button type="button" class="result-scope-pill" data-scope="assam">🌿 Assam</button>
+          </div>
         </div>
-        <div class="result-subtabs" id="result-subtabs" role="tablist" aria-label="Result and Admit Card Categories">
+        <div class="result-subtabs" id="result-subtabs" role="tablist" aria-label="Result, Admit and Answer Key Categories">
+          <button type="button" class="result-subtab active" data-filter="latest-results">📜 Latest Results</button>
           <button type="button" class="result-subtab" data-filter="previous-results">🗂️ Previous Year Results</button>
-          <button type="button" class="result-subtab active" data-filter="all">All Updates</button>
+          <button type="button" class="result-subtab" data-filter="admit-cards">🎫 Admit Cards</button>
+          <button type="button" class="result-subtab" data-filter="answer-keys">🔑 Answer Keys</button>
+          <button type="button" class="result-subtab" data-filter="all">All Updates</button>
         </div>
         <div class="posts-list scholarship-grid result-admit-grid" id="result-admit-list">
           <div class="skeleton-card">
@@ -912,7 +918,7 @@
           <ul class="footer-link-list">
             <li><a href="/" id="fl-home">Home</a></li>
             <li><a href="/#central-jobs-section" id="fl-govt">Govt Jobs</a></li>
-            <li><a href="/#result-admit-section" id="fl-result-admit">Result &amp; Admit</a></li>
+            <li><a href="/#result-admit-section" id="fl-result-admit">Result, Admit &amp; Answer Key</a></li>
             <li><a href="/mockola" id="fl-mocktest">MockOla Free Mock Tests</a></li>
             <li><a href="#" id="fl-contact" onclick="openContactModal(event)">Contact Us</a></li>
           </ul>
@@ -1001,7 +1007,7 @@
     </div>
   </div>
 
-  <script type="module" src="/job.js?v=104"></script>
+  <script type="module" src="/job.js?v=105"></script>
   <script type="module">
     import { fetchJobById, fetchResultAdmitById } from '/firebase.js?v=98';
 

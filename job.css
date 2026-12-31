@@ -6143,6 +6143,36 @@ html.light-theme .theme-icon-moon {
   display: none !important;
 }
 
+.result-scope-pills {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.result-scope-pill {
+  padding: 6px 13px;
+  border-radius: 50px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.result-scope-pill:hover {
+  border-color: var(--primary);
+  color: var(--text-primary);
+}
+
+.result-scope-pill.active {
+  background: rgba(56, 189, 248, 0.16);
+  border-color: #38bdf8;
+  color: #38bdf8;
+}
+
 @media (max-width: 768px) {
   .section-header-with-pills .section-quick-pills {
     order: 3;

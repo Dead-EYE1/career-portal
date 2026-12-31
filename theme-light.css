@@ -368,6 +368,18 @@
   border-color: var(--border);
 }
 
+.light-theme .result-scope-pill {
+  background: #ffffff;
+  color: var(--text-secondary);
+  border-color: var(--border);
+}
+
+.light-theme .result-scope-pill.active {
+  background: #e0f2fe;
+  color: #0369a1;
+  border-color: #38bdf8;
+}
+
 .light-theme .prev-year-archive-banner {
   background: #fffbeb;
   border-color: #fde68a;

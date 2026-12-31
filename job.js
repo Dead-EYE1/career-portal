@@ -414,10 +414,16 @@ function renderPosts(listId, data) {
 }
 
 let allResultAdmitData = [];
-let activeResultFilter = 'all';
+let activeResultFilter = 'latest-results';
+let activeResultScope = 'all';
 let resultAdmitLoaded = false;
 
-function filterResultAdmitItems(data, filterKey) {
+function isAssamResultItem(item) {
+  const text = `${item.category || ''} ${item.organization || ''} ${item.exam_name || ''} ${item.title || ''}`.toLowerCase();
+  return /\bassam\b|\bapsc\b|\badre\b|\bslprb\b|\bseba\b/.test(text);
+}
+
+function filterResultAdmitItems(data, filterKey, scopeKey = 'all') {
   if (!data || data.length === 0) return [];
   const sortByDateDesc = (a, b) => {
     const tA = new Date(a.raw_date || a.date || 0).getTime() || 0;
@@ -426,15 +432,23 @@ function filterResultAdmitItems(data, filterKey) {
   };
 
   let filtered = data;
+  if (scopeKey === 'assam') {
+    filtered = filtered.filter(isAssamResultItem);
+  } else if (scopeKey === 'central') {
+    filtered = filtered.filter(item => !isAssamResultItem(item));
+  }
+
   if (filterKey === 'latest-results') {
-    filtered = data.filter(item => {
-      const isAdmit = (item.type || '').toLowerCase().includes('admit');
-      return !isAdmit && !item.is_previous_year;
+    filtered = filtered.filter(item => {
+      const tagType = `${item.type || ''} ${item.tag || ''}`.toLowerCase();
+      return !tagType.includes('admit') && !/answer[\s-]*key/.test(tagType) && !item.is_previous_year;
     });
   } else if (filterKey === 'previous-results') {
-    filtered = data.filter(item => Boolean(item.is_previous_year));
+    filtered = filtered.filter(item => Boolean(item.is_previous_year));
   } else if (filterKey === 'admit-cards') {
-    filtered = data.filter(item => (item.type || '').toLowerCase().includes('admit'));
+    filtered = filtered.filter(item => `${item.type || ''} ${item.tag || ''}`.toLowerCase().includes('admit'));
+  } else if (filterKey === 'answer-keys') {
+    filtered = filtered.filter(item => /answer[\s-]*key/.test(`${item.type || ''} ${item.tag || ''} ${item.title || ''}`.toLowerCase()));
   }
 
   return [...filtered].sort((a, b) => {
@@ -509,28 +523,56 @@ function renderResultAdmit(listId, data) {
   resultAdmitLoaded = true;
   const container = document.getElementById(listId) || document.getElementById("result-admit-list") || document.getElementById("scholarship-list");
   if (!container) return;
-  const filtered = filterResultAdmitItems(allResultAdmitData, activeResultFilter);
+  const filtered = filterResultAdmitItems(allResultAdmitData, activeResultFilter, activeResultScope);
   container.innerHTML = generateResultAdmitHTML(filtered);
-  if (sectionQuickState.central) renderSectionQuickPanel('central');
-  if (sectionQuickState.assam) renderSectionQuickPanel('assam');
+}
+
+function syncResultSectionUi() {
+  const tabsWrap = document.getElementById('result-subtabs');
+  if (tabsWrap) {
+    tabsWrap.querySelectorAll('.result-subtab').forEach(btn => {
+      btn.classList.toggle('active', btn.getAttribute('data-filter') === activeResultFilter);
+    });
+  }
+  const scopeWrap = document.getElementById('result-scope-pills');
+  if (scopeWrap) {
+    scopeWrap.querySelectorAll('.result-scope-pill').forEach(btn => {
+      btn.classList.toggle('active', btn.getAttribute('data-scope') === activeResultScope);
+    });
+  }
+}
+
+function applyResultSectionFilter(filterKey, scopeKey) {
+  if (filterKey) activeResultFilter = filterKey;
+  if (scopeKey) activeResultScope = scopeKey;
+  syncResultSectionUi();
+  const container = document.getElementById('result-admit-list');
+  if (container && resultAdmitLoaded) {
+    const filtered = filterResultAdmitItems(allResultAdmitData, activeResultFilter, activeResultScope);
+    container.innerHTML = generateResultAdmitHTML(filtered);
+  }
 }
 
 function initResultSubTabs() {
   const tabsWrap = document.getElementById('result-subtabs');
-  if (!tabsWrap) return;
-  const buttons = tabsWrap.querySelectorAll('.result-subtab');
-  buttons.forEach(btn => {
-    btn.addEventListener('click', () => {
-      buttons.forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      activeResultFilter = btn.getAttribute('data-filter') || 'latest-results';
-      const container = document.getElementById('result-admit-list');
-      if (container) {
-        const filtered = filterResultAdmitItems(allResultAdmitData, activeResultFilter);
-        container.innerHTML = generateResultAdmitHTML(filtered);
-      }
+  if (tabsWrap && !tabsWrap.dataset.bound) {
+    tabsWrap.dataset.bound = '1';
+    tabsWrap.querySelectorAll('.result-subtab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        applyResultSectionFilter(btn.getAttribute('data-filter') || 'latest-results', null);
+      });
     });
-  });
+  }
+  const scopeWrap = document.getElementById('result-scope-pills');
+  if (scopeWrap && !scopeWrap.dataset.bound) {
+    scopeWrap.dataset.bound = '1';
+    scopeWrap.querySelectorAll('.result-scope-pill').forEach(btn => {
+      btn.addEventListener('click', () => {
+        applyResultSectionFilter(null, btn.getAttribute('data-scope') || 'all');
+      });
+    });
+  }
+  syncResultSectionUi();
 }
 const generateScholarshipHTML = generateResultAdmitHTML;
 const renderScholarships = renderResultAdmit;
@@ -1100,32 +1142,41 @@ function initSearch() {
 }
 
 // ---- TAB SWITCHER LOGIC ----
+function activateJobTab(targetId) {
+  const targetContent = document.getElementById(targetId);
+  if (!targetContent) return;
+  const wrapper = targetContent.closest('.tabs-wrapper') || document;
+  const tabs = wrapper.querySelectorAll('.job-tab');
+  const contents = wrapper.querySelectorAll('.job-tab-content');
+
+  tabs.forEach(t => {
+    t.classList.toggle('active', t.getAttribute('data-target') === targetId);
+  });
+
+  contents.forEach(content => {
+    content.classList.toggle('active', content.id === targetId);
+  });
+
+  // Ensure cards revealed by switching tabs are never left hidden by scroll animations
+  targetContent.querySelectorAll('.post-item').forEach(item => {
+    item.style.opacity = '1';
+    item.style.transform = 'translateY(0)';
+  });
+}
+
 function initJobTabs() {
   const wrappers = document.querySelectorAll('.tabs-wrapper');
   if (!wrappers.length) return;
 
   wrappers.forEach(wrapper => {
+    if (wrapper.dataset.tabsBound) return;
+    wrapper.dataset.tabsBound = '1';
     const tabs = wrapper.querySelectorAll('.job-tab');
-    const contents = wrapper.querySelectorAll('.job-tab-content');
 
     tabs.forEach(tab => {
       tab.addEventListener('click', () => {
-        // Remove active class from all tabs in this wrapper
-        tabs.forEach(t => t.classList.remove('active'));
-        // Add active class to clicked tab
-        tab.classList.add('active');
-
-        // Hide all tab contents in this wrapper
-        contents.forEach(content => {
-          content.classList.remove('active');
-        });
-
-        // Show the targeted content
         const targetId = tab.getAttribute('data-target');
-        const targetContent = document.getElementById(targetId);
-        if (targetContent) {
-          targetContent.classList.add('active');
-        }
+        if (targetId) activateJobTab(targetId);
       });
     });
   });
@@ -1148,6 +1199,12 @@ function initAnimations() {
     });
   }, { threshold: 0.05 });
   items.forEach((item) => {
+    // Never hide cards inside currently inactive tabs
+    if (item.offsetParent === null) {
+      item.style.opacity = "1";
+      item.style.transform = "translateY(0)";
+      return;
+    }
     item.style.opacity = "0";
     item.style.transform = "translateY(12px)";
     item.style.transition = `opacity 0.4s ease, transform 0.4s ease`;
@@ -1227,6 +1284,26 @@ async function initApp() {
   const yearSpan = document.getElementById("copyright-year");
   if (yearSpan) {
     yearSpan.textContent = new Date().getFullYear();
+  }
+
+  // Bind interactive UI controls immediately so tabs/shortcuts work before network fetches settle
+  initTicker();
+  initHamburger();
+  initNewsletter();
+  initNavLinks();
+  initMobileNav();
+  initBackToTop();
+  initScrollHeader();
+  initThemeToggle();
+  initSearch();
+  initJobTabs();
+  initSectionQuickPills();
+  initResultSubTabs();
+  initHomeAuth();
+
+  // Handle direct hash navigation to archived section
+  if (window.location.hash.includes('archived')) {
+    setTimeout(() => openArchivedJobsTab(), 150);
   }
 
   // ---- Process raw data into rendered UI ----
@@ -1359,25 +1436,6 @@ async function initApp() {
     jobsDataForSchema = processAndRender(rawJobs, rawResultAdmit);
   }
 
-
-  initTicker();
-  initHamburger();
-  initNewsletter();
-  initNavLinks();
-  initMobileNav();
-  initBackToTop();
-  initScrollHeader();
-  initThemeToggle();
-  initSearch();
-  initJobTabs();
-  initSectionQuickPills();
-  initResultSubTabs();
-  initHomeAuth();
-
-  // Handle direct hash navigation to archived section
-  if (window.location.hash.includes('archived')) {
-    setTimeout(() => openArchivedJobsTab(), 150);
-  }
 
   // Handle ?q= search query parameter (supports schema.org SearchAction)
   const urlSearchQuery = new URLSearchParams(window.location.search).get('q');
@@ -1710,144 +1768,23 @@ function openArchivedJobsTab(e) {
   }
 }
 
-// ---- SECTION QUICK FILTER PILLS (Admit / Result / Answer key) ----
-const sectionQuickState = { central: null, assam: null };
-
-function isAssamResultItem(item) {
-  const text = `${item.category || ''} ${item.organization || ''} ${item.exam_name || ''} ${item.title || ''}`.toLowerCase();
-  return /\bassam\b|\bapsc\b|\badre\b|\bslprb\b|\bseba\b/.test(text);
-}
-
-function filterQuickSectionItems(scope, filterType, resultSubFilter = 'latest-results') {
-  const source = (allResultAdmitData || []).filter(item => {
-    const assamMatch = isAssamResultItem(item);
-    return scope === 'assam' ? assamMatch : !assamMatch;
-  });
-
-  const filtered = source.filter(item => {
-    const tagType = `${item.type || ''} ${item.tag || ''}`.toLowerCase();
-    const fullText = `${tagType} ${item.title || ''}`.toLowerCase();
-    if (filterType === 'admit') return tagType.includes('admit');
-    if (filterType === 'result') {
-      if (!tagType.includes('result')) return false;
-      if (resultSubFilter === 'previous-results') return Boolean(item.is_previous_year);
-      if (resultSubFilter === 'all-results') return true;
-      return !item.is_previous_year;
-    }
-    if (filterType === 'answer-key') return /answer[\s-]*key/.test(fullText);
-    return false;
-  });
-
-  return [...filtered].sort((a, b) => {
-    if (a.featured && !b.featured) return -1;
-    if (!a.featured && b.featured) return 1;
-    const tA = new Date(a.raw_date || a.date || 0).getTime() || 0;
-    const tB = new Date(b.raw_date || b.date || 0).getTime() || 0;
-    return tB - tA;
-  });
-}
-
-function renderSectionQuickPanel(scope) {
-  const sectionId = scope === 'assam' ? 'assam-jobs-section' : 'central-jobs-section';
-  const jobsListId = scope === 'assam' ? 'assam-posts-list' : 'central-posts-list';
-  const quickPanelId = scope === 'assam' ? 'assam-quick-updates' : 'central-quick-updates';
-
-  const section = document.getElementById(sectionId);
-  const jobsList = document.getElementById(jobsListId);
-  const quickPanel = document.getElementById(quickPanelId);
-  if (!section || !jobsList || !quickPanel) return;
-
-  const state = sectionQuickState[scope];
-  section.querySelectorAll('.section-quick-pill').forEach(p => {
-    p.classList.toggle('active', Boolean(state && p.getAttribute('data-quick-filter') === state.filterType));
-  });
-
-  if (!state) {
-    quickPanel.classList.add('hidden');
-    quickPanel.innerHTML = '';
-    jobsList.classList.remove('hidden');
-    return;
+// ---- SECTION QUICK SHORTCUTS (Jump to Result, Admit and Answer Key) ----
+function jumpToResultAdmitSection(scope, filterType) {
+  applyResultSectionFilter(filterType || 'latest-results', scope || 'all');
+  const section = document.getElementById('result-admit-section');
+  if (section) {
+    section.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
-
-  const { filterType, resultSubFilter } = state;
-  const scopeLabel = scope === 'assam' ? 'Assam State' : 'Central Govt & Banking';
-  const labelMap = { admit: 'Admit Cards', result: 'Results', 'answer-key': 'Answer Keys' };
-  const label = labelMap[filterType] || 'Updates';
-
-  const subbarHtml = filterType === 'result'
-    ? `
-      <div class="section-quick-subbar">
-        <div class="result-subtabs section-quick-subtabs" role="tablist" aria-label="${scopeLabel} result filters">
-          <button type="button" class="result-subtab ${resultSubFilter === 'latest-results' ? 'active' : ''}" onclick="setSectionResultSubFilter('${scope}', 'latest-results')">📜 Latest Results</button>
-          <button type="button" class="result-subtab ${resultSubFilter === 'previous-results' ? 'active' : ''}" onclick="setSectionResultSubFilter('${scope}', 'previous-results')">🗂️ Previous Year Results</button>
-          <button type="button" class="result-subtab ${resultSubFilter === 'all-results' ? 'active' : ''}" onclick="setSectionResultSubFilter('${scope}', 'all-results')">All Results</button>
-        </div>
-        <button type="button" class="section-quick-back" onclick="toggleSectionQuickFilter('${scope}', '${filterType}')">← Back to Jobs</button>
-      </div>
-    `
-    : `
-      <div class="section-quick-subbar">
-        <span class="section-quick-heading">${filterType === 'admit' ? '🎫' : '🔑'} ${scopeLabel} — ${label}</span>
-        <button type="button" class="section-quick-back" onclick="toggleSectionQuickFilter('${scope}', '${filterType}')">← Back to Jobs</button>
-      </div>
-    `;
-
-  if (!resultAdmitLoaded) {
-    quickPanel.innerHTML = `
-      ${subbarHtml}
-      <div class="posts-list scholarship-grid result-admit-grid">
-        <div class="skeleton-card"><div class="skeleton-line w60"></div><div class="skeleton-line w80"></div><div class="skeleton-line w40"></div></div>
-        <div class="skeleton-card"><div class="skeleton-line w60"></div><div class="skeleton-line w80"></div><div class="skeleton-line w40"></div></div>
-      </div>
-    `;
-    jobsList.classList.add('hidden');
-    quickPanel.classList.remove('hidden');
-    return;
-  }
-
-  const items = filterQuickSectionItems(scope, filterType, resultSubFilter);
-  const bodyHtml = items.length === 0
-    ? `
-      <div class="empty-state" style="padding: 28px 16px; text-align: center;">
-        <div class="empty-state-icon" style="font-size: 2.2rem; margin-bottom: 8px;">📋</div>
-        <p style="font-size: 0.98rem; color: var(--text-color); margin-bottom: 6px;">No ${label.toLowerCase()} available for ${scopeLabel} right now.</p>
-        <p class="empty-state-hint">Click the active button or "Back to Jobs" to return.</p>
-      </div>
-    `
-    : `<div class="posts-list scholarship-grid result-admit-grid">${generateResultAdmitHTML(items)}</div>`;
-
-  quickPanel.innerHTML = `${subbarHtml}${bodyHtml}`;
-  jobsList.classList.add('hidden');
-  quickPanel.classList.remove('hidden');
-}
-
-function toggleSectionQuickFilter(scope, filterType) {
-  const current = sectionQuickState[scope];
-  if (current && current.filterType === filterType) {
-    sectionQuickState[scope] = null;
-  } else {
-    sectionQuickState[scope] = { filterType, resultSubFilter: 'latest-results' };
-  }
-  renderSectionQuickPanel(scope);
-}
-
-function setSectionResultSubFilter(scope, resultSubFilter) {
-  if (!sectionQuickState[scope]) {
-    sectionQuickState[scope] = { filterType: 'result', resultSubFilter };
-  } else {
-    sectionQuickState[scope].resultSubFilter = resultSubFilter;
-  }
-  renderSectionQuickPanel(scope);
 }
 
 function initSectionQuickPills() {
   document.querySelectorAll('.section-quick-pill').forEach(btn => {
+    if (btn.dataset.bound) return;
+    btn.dataset.bound = '1';
     btn.addEventListener('click', () => {
-      const scope = btn.getAttribute('data-scope');
-      const filterType = btn.getAttribute('data-quick-filter');
-      if (scope && filterType) {
-        toggleSectionQuickFilter(scope, filterType);
-      }
+      const scope = btn.getAttribute('data-scope') || 'all';
+      const filterType = btn.getAttribute('data-quick-filter') || 'latest-results';
+      jumpToResultAdmitSection(scope, filterType);
     });
   });
 }
@@ -2109,8 +2046,8 @@ function initHomeAuth() {
 
 // EXPORT TO GLOBAL SCOPE FOR INLINE SCRIPTS
 window.openArchivedJobsTab = openArchivedJobsTab;
-window.toggleSectionQuickFilter = toggleSectionQuickFilter;
-window.setSectionResultSubFilter = setSectionResultSubFilter;
+window.activateJobTab = activateJobTab;
+window.jumpToResultAdmitSection = jumpToResultAdmitSection;
 window.isExpired = isExpired;
 window.wrapTablesInResponsiveDiv = wrapTablesInResponsiveDiv;
 window.getBadgeClass = getBadgeClass;
