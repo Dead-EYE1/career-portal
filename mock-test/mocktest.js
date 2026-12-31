@@ -5063,7 +5063,7 @@ async function updateQuestionCount(category) {
 }
 
 const DEFAULT_PAGE_TITLE = 'MockOla by NJ Hub — Free ADRE, Assam Police, SSC & RRB Mock Tests';
-const DEFAULT_PAGE_DESC = 'Practice free timed CBT mock tests and 2023–2025 previous year shift papers for ADRE Grade 3 & 4, Assam Police, APSC, SSC GD, CGL, and RRB NTPC on MockOla.';
+const DEFAULT_PAGE_DESC = 'Practice free timed CBT mock tests and 2023–2026 previous year shift papers for 2027 ADRE Grade 3 & 4, Assam Police, APSC, SSC GD, CGL, and RRB NTPC on MockOla.';
 
 function updatePageSeo(title, desc) {
   if (title) document.title = title;
@@ -5561,26 +5561,49 @@ function getTestCreatedMs(data) {
         return bNum - aNum;
       });
 
-      // Extract unique subjects
-      let subjects = new Set();
-      sortedDocs.forEach(doc => {
-        let data = doc.data();
-        let subj = (data.section || data.subject || '').trim();
-        if (!subj) {
-          let nameLower = (data.testName || '').toLowerCase();
-          if (nameLower.includes('hindi')) subj = 'Hindi';
-          else if (nameLower.includes('reasoning')) subj = 'Reasoning';
-          else if (nameLower.includes('math') || nameLower.includes('quant')) subj = 'Maths';
-          else if (nameLower.includes('gk') || nameLower.includes('general knowledge')) subj = 'General Knowledge';
-          else if (nameLower.includes('english')) subj = 'English';
+      // Extract type tabs (Full Test / PYP / Speed) & unique subject tabs
+      const getDocSubjectTab = (data, badge) => {
+        if (badge && (badge.cls === 'is-type-full' || badge.cls === 'is-type-pyp' || badge.cls === 'is-type-speed')) {
+          return '';
         }
-        if (subj) {
-          subj = subj.charAt(0).toUpperCase() + subj.slice(1).toLowerCase();
-          subjects.add(subj);
+        if (badge && badge.cls === 'is-type-subject') {
+          return badge.label;
+        }
+        const rawSubj = String(data.section || data.subject || '').trim();
+        if (rawSubj) return extractSubjectBadgeLabel(data);
+        const nameLower = String(data.testName || '').toLowerCase();
+        if (nameLower.includes('hindi')) return 'Hindi';
+        if (nameLower.includes('reasoning')) return 'Reasoning';
+        if (nameLower.includes('math') || nameLower.includes('quant')) return 'Quant';
+        if (nameLower.includes('english')) return 'English';
+        if (nameLower.includes('science')) return 'Science';
+        if (nameLower.includes('computer')) return 'Computer';
+        if (nameLower.includes('gk') || nameLower.includes('general knowledge')) return 'GK';
+        return '';
+      };
+
+      let hasFullTests = false;
+      let hasPypTests = false;
+      let hasSpeedTests = false;
+      const subjects = new Set();
+      sortedDocs.forEach(doc => {
+        const data = doc.data();
+        const badge = getTestTypeBadge(data, subCategory);
+        if (badge && badge.cls === 'is-type-full') hasFullTests = true;
+        else if (badge && badge.cls === 'is-type-pyp') hasPypTests = true;
+        else if (badge && badge.cls === 'is-type-speed') hasSpeedTests = true;
+        else {
+          const subj = getDocSubjectTab(data, badge);
+          if (subj) subjects.add(subj);
         }
       });
 
       const subjectsArray = Array.from(subjects).sort();
+      const filterTabLabels = ['All Tests'];
+      if (hasFullTests) filterTabLabels.push('Full Test');
+      if (hasPypTests) filterTabLabels.push('PYP');
+      if (hasSpeedTests) filterTabLabels.push('Speed');
+      filterTabLabels.push(...subjectsArray);
 
       const stageMeta = getExamStageMetadata(category, subCategory);
       const hasAnyStage2 = sortedDocs.some(d => detectTestStage(d.data(), category, subCategory) === 'stage2');
@@ -5657,20 +5680,12 @@ function getTestCreatedMs(data) {
         }
         if (activeSubjectFilter && activeSubjectFilter !== 'All Tests') {
           filteredDocs = filteredDocs.filter(doc => {
-            let data = doc.data();
-            let subj = (data.section || data.subject || '').trim();
-            if (!subj) {
-              let nameLower = (data.testName || '').toLowerCase();
-              if (nameLower.includes('hindi')) subj = 'Hindi';
-              else if (nameLower.includes('reasoning')) subj = 'Reasoning';
-              else if (nameLower.includes('math') || nameLower.includes('quant')) subj = 'Maths';
-              else if (nameLower.includes('gk') || nameLower.includes('general knowledge')) subj = 'General Knowledge';
-              else if (nameLower.includes('english')) subj = 'English';
-            }
-            if (subj) {
-              subj = subj.charAt(0).toUpperCase() + subj.slice(1).toLowerCase();
-            }
-            return subj === activeSubjectFilter;
+            const data = doc.data();
+            const badge = getTestTypeBadge(data, subCategory);
+            if (activeSubjectFilter === 'Full Test') return badge && badge.cls === 'is-type-full';
+            if (activeSubjectFilter === 'PYP') return badge && badge.cls === 'is-type-pyp';
+            if (activeSubjectFilter === 'Speed') return badge && badge.cls === 'is-type-speed';
+            return getDocSubjectTab(data, badge) === activeSubjectFilter;
           });
         }
 
@@ -5823,20 +5838,19 @@ function getTestCreatedMs(data) {
         });
       }
 
-      // Render Subject Tabs
-      if (tabsContainer && subjectsArray.length > 0) {
+      // Render Type & Subject Filter Tabs
+      if (tabsContainer && filterTabLabels.length > 1) {
         tabsContainer.classList.remove('hidden');
 
-        const allTabs = ['All Tests', ...subjectsArray];
-        allTabs.forEach((subj, idx) => {
+        filterTabLabels.forEach((tabLabel, idx) => {
           const tabBtn = document.createElement('button');
           tabBtn.className = 'filter-tab';
           if (idx === 0) tabBtn.classList.add('active');
-          tabBtn.textContent = subj;
+          tabBtn.textContent = tabLabel;
           tabBtn.onclick = () => {
             tabsContainer.querySelectorAll('.filter-tab').forEach(b => b.classList.remove('active'));
             tabBtn.classList.add('active');
-            activeSubjectFilter = subj;
+            activeSubjectFilter = tabLabel;
             renderTestCards();
           };
           tabsContainer.appendChild(tabBtn);
