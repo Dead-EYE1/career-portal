@@ -380,6 +380,13 @@
   border-color: #38bdf8;
 }
 
+.light-theme .job-qa-primary.is-prev-year {
+  background: #fef3c7;
+  border-color: #fcd34d;
+  color: #b45309 !important;
+  box-shadow: 0 3px 10px rgba(217, 119, 6, 0.12);
+}
+
 .light-theme .prev-year-archive-banner {
   background: #fffbeb;
   border-color: #fde68a;

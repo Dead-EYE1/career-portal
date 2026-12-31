@@ -431,7 +431,7 @@ function filterResultAdmitItems(data, filterKey, scopeKey = 'all') {
     return tB - tA;
   };
 
-  let filtered = data;
+  let filtered = data.filter(item => !item.is_previous_year);
   if (scopeKey === 'assam') {
     filtered = filtered.filter(isAssamResultItem);
   } else if (scopeKey === 'central') {
@@ -441,10 +441,8 @@ function filterResultAdmitItems(data, filterKey, scopeKey = 'all') {
   if (filterKey === 'latest-results') {
     filtered = filtered.filter(item => {
       const tagType = `${item.type || ''} ${item.tag || ''}`.toLowerCase();
-      return !tagType.includes('admit') && !/answer[\s-]*key/.test(tagType) && !item.is_previous_year;
+      return !tagType.includes('admit') && !/answer[\s-]*key/.test(tagType);
     });
-  } else if (filterKey === 'previous-results') {
-    filtered = filtered.filter(item => Boolean(item.is_previous_year));
   } else if (filterKey === 'admit-cards') {
     filtered = filtered.filter(item => `${item.type || ''} ${item.tag || ''}`.toLowerCase().includes('admit'));
   } else if (filterKey === 'answer-keys') {

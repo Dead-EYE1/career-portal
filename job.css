@@ -1421,18 +1421,19 @@ html.light-theme .theme-icon-moon {
   font-size: 0.82rem;
   background: var(--primary);
   color: #ffffff;
-  font-weight: 600;
+  font-weight: 700;
   transition: var(--transition);
   border: none;
-  padding: 8px 16px;
-  min-height: 48px;
+  padding: 7px 15px;
+  min-height: 36px;
+  line-height: 1.2;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   border-radius: 50px;
   white-space: nowrap;
   flex-shrink: 0;
-  box-shadow: 0 4px 15px rgba(2, 132, 199, 0.3);
+  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.25);
 }
 
 .view-all-link:hover {
@@ -3537,7 +3538,8 @@ html.light-theme .theme-icon-moon {
 
   .view-all-link {
     padding: 6px 12px;
-    font-size: 0.75rem;
+    min-height: 32px;
+    font-size: 0.78rem;
   }
 
   /* Reduce top bar header elements size */
@@ -6067,13 +6069,16 @@ html.light-theme .theme-icon-moon {
 .section-quick-pill {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-  padding: 8px 16px;
+  padding: 7px 15px;
+  min-height: 36px;
+  line-height: 1.2;
   border-radius: 50px;
   border: 1px solid rgba(56, 189, 248, 0.35);
   background: rgba(56, 189, 248, 0.08);
   color: #38bdf8;
-  font-size: 0.84rem;
+  font-size: 0.82rem;
   font-weight: 700;
   letter-spacing: 0.01em;
   cursor: pointer;
@@ -6181,7 +6186,48 @@ html.light-theme .theme-icon-moon {
   }
 
   .section-quick-pill {
-    padding: 7px 13px;
-    font-size: 0.79rem;
+    padding: 6px 12px;
+    min-height: 32px;
+    font-size: 0.78rem;
+  }
+}
+
+.job-qa-split-group {
+  flex: 1 1 280px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.job-qa-split-group .job-qa-primary {
+  flex: none;
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  font-size: 0.88rem;
+  text-align: center;
+}
+
+.job-qa-primary.is-prev-year {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.2), rgba(217, 119, 6, 0.16));
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  color: #fbbf24 !important;
+  box-shadow: 0 4px 14px rgba(245, 158, 11, 0.14);
+}
+
+.job-qa-primary.is-prev-year:hover {
+  background: linear-gradient(135deg, rgba(245, 158, 11, 0.28), rgba(217, 119, 6, 0.24));
+  box-shadow: 0 6px 18px rgba(245, 158, 11, 0.24);
+}
+
+@media (max-width: 768px) {
+  .job-qa-split-group {
+    flex: none;
+    width: 100%;
+  }
+
+  .job-qa-split-group .job-qa-primary {
+    font-size: 0.82rem;
+    padding: 10px 8px;
   }
 }
