@@ -757,6 +757,7 @@
           <div class="section-block" id="archived-jobs-section">
             <div class="section-header">
               <h2 class="section-title">⚠️ Archived & Expired Jobs</h2>
+              <button type="button" class="view-all-link" onclick="goBackFromArchivedJobs()">← Back to Jobs</button>
             </div>
             <div class="posts-list" id="archived-posts-list">
               <div class="skeleton-card">
@@ -1006,7 +1007,7 @@
     </div>
   </div>
 
-  <script type="module" src="/job.js?v=106"></script>
+  <script type="module" src="/job.js?v=107"></script>
   <script type="module">
     import { fetchJobById, fetchResultAdmitById } from '/firebase.js?v=98';
 
@@ -1201,17 +1202,11 @@
           const resultReleaseDate = fmtDate(dates.result_declared || item.date) || 'Latest Update';
 
           const keyDetailRows = [
-            item.notice_no ? `<tr><th>Notice / Advt. No.</th><td>${item.notice_no}</td></tr>` : '',
-            stats.vacancies ? `<tr><th>Total Vacancies</th><td>${stats.vacancies}</td></tr>` : '',
             stats.shortlisted_for_stage ? `<tr><th>Shortlisted for Stage</th><td>${stats.shortlisted_for_stage}</td></tr>` : '',
             stats.appeared ? `<tr><th>Appeared</th><td>${stats.appeared}</td></tr>` : '',
             stats.qualified ? `<tr><th>Qualified</th><td>${stats.qualified}</td></tr>` : '',
             stats.shortlisted_next ? `<tr><th>Shortlisted (Next)</th><td><strong class="highlight-text">${stats.shortlisted_next}</strong></td></tr>` : '',
-            stats.selected ? `<tr><th>Selected</th><td><strong class="highlight-text">${stats.selected}</strong></td></tr>` : '',
-            stats.withheld ? `<tr><th>Withheld</th><td>${stats.withheld}</td></tr>` : '',
-            dates.exam_date ? `<tr><th>Exam / Stage Date</th><td>${dates.exam_date}</td></tr>` : '',
-            dates.scorecard_window ? `<tr><th>Scorecard Window</th><td>${dates.scorecard_window}</td></tr>` : '',
-            (dates.next_stage_date && dates.next_stage_date !== stats.next_stage) ? `<tr><th>Next Stage / DME / DV</th><td>${dates.next_stage_date}</td></tr>` : ''
+            stats.withheld ? `<tr><th>Withheld</th><td>${stats.withheld}</td></tr>` : ''
           ].filter(Boolean).join('');
 
           const sortedRelated = (related || [])
@@ -1344,7 +1339,7 @@
             <div class="structured-job-content">
               ${hasKeyDetails ? `
               <div class="job-section">
-                ${buildSectionTitle('A', isResult ? 'Key Details &amp; Dates' : 'Admit Card Details &amp; Dates')}
+                ${buildSectionTitle('A', isResult ? 'Key Details' : 'Admit Card Details')}
                 <table class="job-details-table">${keyDetailRows}</table>
               </div>
               ` : ''}

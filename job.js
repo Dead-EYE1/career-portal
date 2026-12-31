@@ -1746,11 +1746,17 @@ window.showToast = function(message, type = 'info') {
 };
 
 // ---- TAB UTILITY: OPEN ARCHIVED JOBS TAB ----
+let lastActiveJobTab = 'central-jobs-container';
+
 function openArchivedJobsTab(e) {
   if (e) e.preventDefault();
   const wrapper = document.querySelector('.tabs-wrapper');
   const archivedContent = document.getElementById('archived-jobs-container');
   if (wrapper && archivedContent) {
+    const currentActive = wrapper.querySelector('.job-tab-content.active');
+    if (currentActive && currentActive.id !== 'archived-jobs-container') {
+      lastActiveJobTab = currentActive.id;
+    }
     wrapper.querySelectorAll('.job-tab').forEach(t => t.classList.remove('active'));
     wrapper.querySelectorAll('.job-tab-content').forEach(c => c.classList.remove('active'));
     archivedContent.classList.add('active');
@@ -1764,6 +1770,15 @@ function openArchivedJobsTab(e) {
     const section = document.getElementById("archived-jobs-section");
     if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
+}
+
+function goBackFromArchivedJobs() {
+  const targetId = lastActiveJobTab && lastActiveJobTab !== 'archived-jobs-container'
+    ? lastActiveJobTab
+    : 'central-jobs-container';
+  activateJobTab(targetId);
+  const tabsEl = document.getElementById('job-tabs');
+  if (tabsEl) tabsEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 // ---- SECTION QUICK SHORTCUTS (Jump to Result, Admit and Answer Key) ----
@@ -2044,6 +2059,7 @@ function initHomeAuth() {
 
 // EXPORT TO GLOBAL SCOPE FOR INLINE SCRIPTS
 window.openArchivedJobsTab = openArchivedJobsTab;
+window.goBackFromArchivedJobs = goBackFromArchivedJobs;
 window.activateJobTab = activateJobTab;
 window.jumpToResultAdmitSection = jumpToResultAdmitSection;
 window.isExpired = isExpired;
