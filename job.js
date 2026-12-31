@@ -352,6 +352,62 @@ window.copyJobLink = function (uid, btnElement) {
 
 const isLocalStatic = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' || window.location.protocol === 'file:';
 const getMocktestHref = () => isLocalStatic ? '/mock-test/mocktest.html' : '/mockola';
+
+function resolveMockOlaExamTarget(itemOrText) {
+  const hay = (typeof itemOrText === 'string'
+    ? itemOrText
+    : [
+        itemOrText?.title,
+        itemOrText?.exam_name,
+        itemOrText?.tag,
+        itemOrText?.section,
+        itemOrText?.organization,
+        itemOrText?.category
+      ].filter(Boolean).join(' ')
+  ).toLowerCase();
+
+  const rules = [
+    { re: /\b(assam[\s_-]*police|slprb)\b/, query: 'exam=assam_police', label: 'Practice Assam Police on MockOla', examName: 'Assam Police' },
+    { re: /\b(adre|direct\s+recruitment|slrc)\b/, query: 'exam=adre', label: 'Practice ADRE Mock Tests on MockOla', examName: 'ADRE Grade 3 & 4' },
+    { re: /\bapsc\b/, query: 'exam=apsc_cce', label: 'Practice APSC CCE on MockOla', examName: 'APSC CCE' },
+    { re: /\b(assam[\s_-]*tet|ctet|gt[\s/]*pgt|\btet\b)\b/, query: 'exam=assam_tet', label: 'Practice TET Mock Tests on MockOla', examName: 'Assam TET & CTET' },
+    { re: /\b(ssc[\s_-]*cgl|\bcgl\b)\b/, query: 'exam=ssc_cgl', label: 'Practice SSC CGL on MockOla', examName: 'SSC CGL' },
+    { re: /\b(ssc[\s_-]*chsl|\bchsl\b)\b/, query: 'exam=ssc_chsl', label: 'Practice SSC CHSL on MockOla', examName: 'SSC CHSL' },
+    { re: /\b(ssc[\s_-]*mts|\bhavaldar\b)\b/, query: 'exam=ssc_mts', label: 'Practice SSC MTS on MockOla', examName: 'SSC MTS' },
+    { re: /\b(ssc[\s_-]*cpo)\b/, query: 'exam=ssc_cpo', label: 'Practice SSC CPO on MockOla', examName: 'SSC CPO' },
+    { re: /\b(ssc[\s_-]*gd|constable[\s_-]*gd|assam\s+rifles|\bssc\b)\b/, query: 'exam=ssc_gd', label: 'Practice SSC GD on MockOla', examName: 'SSC GD' },
+    { re: /\b(rrb[\s_-]*clerk|office\s+assistant)\b/, query: 'exam=banking&sub=rrb_clerk', label: 'Practice RRB Clerk on MockOla', examName: 'RRB Clerk' },
+    { re: /\b(rrb[\s_-]*po)\b/, query: 'exam=banking&sub=rrb_po', label: 'Practice RRB PO on MockOla', examName: 'RRB PO' },
+    { re: /\b(rrb[\s_-]*ntpc|\bntpc\b)\b/, query: 'exam=railways&sub=rrb_ntpc', label: 'Practice RRB NTPC on MockOla', examName: 'RRB NTPC' },
+    { re: /\b(rrb[\s_-]*group[\s_-]*d|group[\s_-]*d|level[\s_-]*1)\b/, query: 'exam=railways&sub=rrb_group_d', label: 'Practice RRB Group D on MockOla', examName: 'RRB Group D' },
+    { re: /\b(rrb[\s_-]*alp|loco\s+pilot)\b/, query: 'exam=railways&sub=rrb_alp', label: 'Practice RRB ALP on MockOla', examName: 'RRB ALP' },
+    { re: /\b(rrb[\s_-]*technician)\b/, query: 'exam=railways&sub=rrb_technician', label: 'Practice RRB Technician on MockOla', examName: 'RRB Technician' },
+    { re: /\b(rrb[\s_-]*je|junior\s+engineer.*railway)\b/, query: 'exam=railways&sub=rrb_je', label: 'Practice RRB JE on MockOla', examName: 'RRB JE' },
+    { re: /\b(rpf|railway\s+protection)\b/, query: 'exam=railways&sub=rpf', label: 'Practice RPF Mock Tests on MockOla', examName: 'RPF Constable & SI' },
+    { re: /\b(railway|railways|\brrb\b)\b/, query: 'exam=railways', label: 'Practice Railway RRB on MockOla', examName: 'Railways (RRB)' },
+    { re: /\b(ibps[\s_-]*po)\b/, query: 'exam=banking&sub=ibps_po', label: 'Practice IBPS PO on MockOla', examName: 'IBPS PO' },
+    { re: /\b(ibps[\s_-]*clerk)\b/, query: 'exam=banking&sub=ibps_clerk', label: 'Practice IBPS Clerk on MockOla', examName: 'IBPS Clerk' },
+    { re: /\b(sbi[\s_-]*po)\b/, query: 'exam=banking&sub=sbi_po', label: 'Practice SBI PO on MockOla', examName: 'SBI PO' },
+    { re: /\b(sbi[\s_-]*clerk|junior\s+associate)\b/, query: 'exam=banking&sub=sbi_clerk', label: 'Practice SBI Clerk on MockOla', examName: 'SBI Clerk' },
+    { re: /\b(ibps|sbi|rbi|nabard|bank|banking)\b/, query: 'exam=banking', label: 'Practice Banking Exams on MockOla', examName: 'Banking Exams' },
+    { re: /\b(upsc|ias|ips|cds|nda|capf|epfo)\b/, query: 'exam=upsc', label: 'Practice UPSC Mock Tests on MockOla', examName: 'UPSC & Defence' },
+    { re: /\b(agniveer|indian\s+army|indian\s+navy|air\s*force)\b/, query: 'exam=agniveer', label: 'Practice Agniveer on MockOla', examName: 'Agniveer Defence' }
+  ];
+
+  for (const r of rules) {
+    if (r.re.test(hay)) return r;
+  }
+  return { query: '', label: 'Practice on MockOla by NJ Hub', examName: '' };
+}
+
+function getMocktestHrefForItem(itemOrText) {
+  const base = getMocktestHref();
+  const target = resolveMockOlaExamTarget(itemOrText);
+  return target.query ? `${base}?${target.query}` : base;
+}
+
+window.resolveMockOlaExamTarget = resolveMockOlaExamTarget;
+window.getMocktestHrefForItem = getMocktestHrefForItem;
 const getJobHref = (uid) => {
   if (window.location.protocol === 'file:') return `index.html?id=${uid}`;
   return isLocalStatic ? `/?id=${uid}` : `/post/${uid}`;
@@ -398,7 +454,7 @@ function generatePostHTML(data) {
           <button type="button" class="icon-btn copy" onclick="event.stopPropagation(); copyJobLink('${item.uid}', this)" aria-label="Copy Link">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
           </button>
-          <a href="${getMocktestHref()}" class="icon-btn mocktest" aria-label="Practice on MockOla" title="Practice on MockOla" onclick="event.stopPropagation()">
+          <a href="${getMocktestHrefForItem(item)}" class="icon-btn mocktest" aria-label="${resolveMockOlaExamTarget(item).label}" title="${resolveMockOlaExamTarget(item).label}" onclick="event.stopPropagation()">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
           </a>
         </div>

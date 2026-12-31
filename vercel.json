@@ -1,5 +1,13 @@
 {
   "cleanUrls": true,
+  "functions": {
+    "api/post.js": {
+      "includeFiles": "{index.html,data/result-admit.json}"
+    },
+    "api/sitemap.js": {
+      "includeFiles": "{mock-test/exams/*.html,data/result-admit.json}"
+    }
+  },
   "headers": [
     {
       "source": "/(.*)\\.css",
@@ -110,6 +118,50 @@
       "destination": "/mock-test/mocktest"
     },
     {
+      "source": "/privacy-policy",
+      "destination": "/privacy-policy.html"
+    },
+    {
+      "source": "/privacy-policy/",
+      "destination": "/privacy-policy.html"
+    },
+    {
+      "source": "/sitemap.xml",
+      "destination": "/api/sitemap"
+    },
+    {
+      "source": "/current-affairs",
+      "destination": "/tools/current-affairs.html"
+    },
+    {
+      "source": "/current-affairs/",
+      "destination": "/tools/current-affairs.html"
+    },
+    {
+      "source": "/age-calculator",
+      "destination": "/tools/age-calculator.html"
+    },
+    {
+      "source": "/age-calculator/",
+      "destination": "/tools/age-calculator.html"
+    },
+    {
+      "source": "/cutoff-predictor",
+      "destination": "/tools/cutoff-predictor.html"
+    },
+    {
+      "source": "/cutoff-predictor/",
+      "destination": "/tools/cutoff-predictor.html"
+    },
+    {
+      "source": "/mockola/:slug",
+      "destination": "/mock-test/exams/:slug.html"
+    },
+    {
+      "source": "/mockola/:slug/",
+      "destination": "/mock-test/exams/:slug.html"
+    },
+    {
       "source": "/mockola",
       "destination": "/mock-test/mocktest"
     },
@@ -127,7 +179,7 @@
     },
     {
       "source": "/post/(.*)",
-      "destination": "/?id=$1"
+      "destination": "/api/post?id=$1"
     },
     {
       "source": "/job",

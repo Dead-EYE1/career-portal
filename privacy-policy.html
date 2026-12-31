@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Privacy Policy — NJ Hub &amp; MockOla Android App</title>
+  <meta name="description"
+    content="Official Privacy Policy &amp; Account Deletion policy for NJ Hub (newjobupdates.in) and the MockOla: Govt Exam Mock Tests Android App (in.newjobupdates.mockola)." />
+  <meta name="robots" content="index, follow" />
+  <meta name="theme-color" content="#0F172A" />
+  <link rel="canonical" href="https://www.newjobupdates.in/privacy-policy" />
+
+  <link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon-96x96.png">
+  <link rel="icon" type="image/png" sizes="48x48" href="/assets/favicon-48x48.png">
+  <link rel="icon" href="/favicon.ico" type="image/x-icon" sizes="any">
+  <link rel="manifest" href="/site.webmanifest">
+  <style>
+    :root {
+      --bg: #0f172a;
+      --surface: #1e293b;
+      --border: rgba(148, 163, 184, 0.22);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #10b981;
+    }
+    html.light-theme {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --border: #cbd5e1;
+      --text: #0f172a;
+      --muted: #475569;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg); color: var(--text); line-height: 1.65; padding: 24px 16px 48px;
+    }
+    .wrap { max-width: 820px; margin: 0 auto; }
+    .topbar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; gap: 10px; flex-wrap: wrap; }
+    .pill {
+      padding: 7px 14px; border-radius: 999px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text); text-decoration: none; font-size: 0.84rem; font-weight: 600;
+    }
+    .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 26px 24px; }
+    h1 { font-size: 1.65rem; margin-bottom: 6px; }
+    .updated { font-size: 0.84rem; color: var(--muted); margin-bottom: 18px; }
+    h2 { font-size: 1.08rem; margin: 18px 0 8px; color: var(--accent); }
+    p, li { font-size: 0.94rem; color: var(--muted); margin-bottom: 10px; }
+    ul { padding-left: 20px; }
+    strong { color: var(--text); }
+    a { color: var(--accent); }
+  </style>
+  <script>
+    if (localStorage.getItem('theme') === 'light' || localStorage.getItem('mocktest_theme') === 'light') {
+      document.documentElement.classList.add('light-theme');
+    }
+  </script>
+</head>
+
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <a href="/" class="pill">← NJ Hub Home</a>
+      <div style="display:flex;gap:8px;">
+        <a href="/mockola" class="pill">📝 MockOla Tests</a>
+        <a href="/app" class="pill">📱 MockOla App</a>
+      </div>
+    </div>
+
+    <main class="card">
+      <h1>Privacy Policy — NJ Hub &amp; MockOla</h1>
+      <p class="updated">Effective Date: December 31, 2026 · Website: www.newjobupdates.in · Android App ID: in.newjobupdates.mockola</p>
+
+      <p><strong>NJ Hub (New Job Updates)</strong> and the <strong>MockOla: Govt Exam Mock Tests</strong> platform &amp; Android application respect your privacy. This page explains what data we collect, how it is used, and how you can request account/data deletion.</p>
+
+      <h2>1. Information We Collect</h2>
+      <ul>
+        <li><strong>Account &amp; Profile Details:</strong> When you sign in using Google Sign-In or mobile-number authentication via Firebase Authentication, we receive your basic identifier (UID), display name, email address (if using Google), or phone identifier solely to save your test progress and scores.</li>
+        <li><strong>Mock Test Scores &amp; Progress:</strong> Test attempts, answers, section timing, and net scores are stored in Google Firebase Firestore and cached locally on your device (IndexedDB / localStorage) so you can review solutions offline and sync later.</li>
+        <li><strong>Error Reports &amp; Contact Messages:</strong> Question error reports or contact messages you voluntarily submit.</li>
+      </ul>
+
+      <h2>2. How We Use Information</h2>
+      <ul>
+        <li>To authenticate your account securely and display your saved test history under <strong>My Results</strong>.</li>
+        <li>To sync offline-completed mock tests when network connectivity resumes.</li>
+        <li>To improve question accuracy based on submitted error reports.</li>
+      </ul>
+      <p>We <strong>do not sell or rent</strong> your personal information to third-party advertisers.</p>
+
+      <h2>3. Third-Party Services</h2>
+      <p>MockOla uses <strong>Google Firebase (Authentication, Firestore &amp; Analytics)</strong> and Vercel hosting. These services process technical telemetry (such as device/browser diagnostics) in accordance with Google's and Vercel's privacy policies.</p>
+
+      <h2>4. Local Storage &amp; Cookies</h2>
+      <p>Browser/app storage is used for theme preferences (dark/light mode), recent exam shortcuts, active quiz recovery, and downloaded offline test packs. Clearing site data or uninstalling the app removes local device caches.</p>
+
+      <h2>5. Account &amp; Data Deletion Request</h2>
+      <p>You may request permanent deletion of your MockOla account and saved Firestore score records at any time by submitting a deletion request through our official <a href="/">Contact Us form on www.newjobupdates.in</a> with your registered email or mobile number. Verified deletion requests are processed within 7 days.</p>
+
+      <h2>6. Children's Privacy &amp; Government Disclaimer</h2>
+      <p>NJ Hub &amp; MockOla is an independent educational and job-alert portal for competitive exam aspirants and is not affiliated with any government agency. Always verify recruitment notices with official government circulars.</p>
+    </main>
+  </div>
+</body>
+
+</html>

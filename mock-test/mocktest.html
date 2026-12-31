@@ -91,8 +91,8 @@
   <noscript>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
   </noscript>
-  <link rel="stylesheet" href="/mock-test/mocktest.css?v=105" />
-  <link rel="stylesheet" href="/mock-test/theme-light.css?v=99" />
+  <link rel="stylesheet" href="/mock-test/mocktest.css?v=107" />
+  <link rel="stylesheet" href="/mock-test/theme-light.css?v=101" />
   <script>
     (function () {
       const savedTheme = localStorage.getItem('mocktest_theme');
@@ -632,6 +632,27 @@
         <a href="/mockola?exam=upsc&amp;sub=full_mock" class="seo-dept-link" data-exam="upsc" data-sub="full_mock">UPSC
           Free Mock Test</a>
       </div>
+      <h2 class="seo-directory-title" style="margin-top: 14px;">2027 Exam Syllabus, Marking &amp; Prep Guides</h2>
+      <div class="seo-dept-links">
+        <a href="/mockola/assam-police" class="seo-dept-link">Assam Police 2027 Guide &amp; Tests</a>
+        <a href="/mockola/adre" class="seo-dept-link">ADRE Grade 3 &amp; 4 Guide &amp; PYQ</a>
+        <a href="/mockola/ssc-gd" class="seo-dept-link">SSC GD 2027 Syllabus &amp; Mock</a>
+        <a href="/mockola/ssc-cgl" class="seo-dept-link">SSC CGL Tier-I &amp; II Pattern</a>
+        <a href="/mockola/rrb-ntpc" class="seo-dept-link">RRB NTPC &amp; Group D 2027 Guide</a>
+        <a href="/mockola/banking" class="seo-dept-link">Banking (RRB/IBPS/SBI) Guide</a>
+        <a href="/mockola/apsc-cce" class="seo-dept-link">APSC CCE Prelims GS &amp; CSAT Guide</a>
+        <a href="/mockola/rrb-clerk" class="seo-dept-link">IBPS RRB Clerk Prelims &amp; Mains Guide</a>
+        <a href="/mockola/ssc-chsl" class="seo-dept-link">SSC CHSL 2027 Free Mock &amp; Guide</a>
+        <a href="/mockola/ssc-mts" class="seo-dept-link">SSC MTS Session I &amp; II Guide</a>
+        <a href="/mockola/assam-police-pyq" class="seo-dept-link">Assam Police Previous Year Papers</a>
+        <a href="/mockola/assam-tet" class="seo-dept-link">Assam TET &amp; CTET Free Mock Guide</a>
+        <a href="/mockola/agniveer" class="seo-dept-link">Agniveer Army, Navy &amp; Air Force Guide</a>
+        <a href="/mockola/upsc" class="seo-dept-link">UPSC CSE, CDS &amp; NDA Guide</a>
+        <a href="/mockola/weekly-quiz" class="seo-dept-link">Sunday Weekly Quiz Series</a>
+        <a href="/current-affairs" class="seo-dept-link">🗞️ Current Affairs &amp; Assam GK Digest</a>
+        <a href="/age-calculator" class="seo-dept-link">🧮 Assam Govt Age Calculator 2027</a>
+        <a href="/cutoff-predictor" class="seo-dept-link">📊 MockOla Cutoff &amp; Score Predictor</a>
+      </div>
     </div>
 
   </div>
@@ -901,6 +922,21 @@
         <div class="fs-label">Final Net Score</div>
         <div class="fs-value" id="res-score">0.00</div>
         <div class="fs-total">out of <span id="res-total-marks">0.00</span></div>
+        <div class="fs-percentile-row" id="res-percentile-row">
+          <span class="fs-tier-badge" id="res-score-pct">0.0%</span>
+          <span class="fs-tier-badge is-accent" id="res-percentile-tier">Foundation</span>
+        </div>
+      </div>
+
+      <div class="result-share-bar" id="result-share-bar">
+        <button type="button" class="score-share-btn is-wa" id="share-score-wa-btn" onclick="shareScorecardOnWhatsApp()">
+          <span aria-hidden="true">📲</span>
+          <span>Share on WhatsApp</span>
+        </button>
+        <button type="button" class="score-share-btn is-save" id="download-scorecard-btn" onclick="downloadScorecardImage()">
+          <span aria-hidden="true">⬇</span>
+          <span>Save Card (PNG)</span>
+        </button>
       </div>
 
       <div class="res-analytics-row" id="res-analytics-row">
@@ -1020,8 +1056,15 @@
     <div class="my-results-header">
       <div class="result-icon">📊</div>
       <h2>My Results</h2>
-      <p>Your previous test performances</p>
+      <p>Your previous test performances &amp; saved revision questions</p>
     </div>
+
+    <div class="my-results-tabs" id="my-results-tabs">
+      <button type="button" class="filter-tab active" id="mr-tab-history" onclick="switchMyResultsTab('history')">📊 Performance &amp; Tests</button>
+      <button type="button" class="filter-tab" id="mr-tab-bookmarks" onclick="switchMyResultsTab('bookmarks')">★ Saved Questions (<span id="mr-bookmarks-count">0</span>)</button>
+    </div>
+
+    <div class="my-results-trends hidden" id="my-results-trends"></div>
 
     <!-- Loading state -->
     <div class="my-results-loading hidden" id="my-results-loading">
@@ -1038,6 +1081,9 @@
 
     <!-- Results list -->
     <div class="my-results-list" id="my-results-list"></div>
+
+    <!-- Bookmarked questions list -->
+    <div class="my-results-bookmarks hidden" id="my-results-bookmarks"></div>
   </div>
 
   <!-- ══════════════════════════════════════════════ -->
@@ -1081,7 +1127,7 @@
   </div>
 
   <footer class="footer">
-    © 2027 <a href="/">NJ Hub — MockOla</a> · <a href="/mockola">newjobupdates.in/mockola</a>
+    © 2027 <a href="/">NJ Hub — MockOla</a> · <a href="/mockola">newjobupdates.in/mockola</a> · <a href="/age-calculator">Age Calculator</a> · <a href="/cutoff-predictor">Cutoff Predictor</a>
   </footer>
 
   <!-- Auth-Gated CBT Modals (mounted dynamically after login) -->
@@ -1092,7 +1138,7 @@
   <!-- ══════════════════════════════════════════════ -->
   <!--  JAVASCRIPT (Firebase Firestore Integration)   -->
   <!-- ══════════════════════════════════════════════ -->
-  <script type="module" src="/mock-test/mocktest.js?v=117"></script>
+  <script type="module" src="/mock-test/mocktest.js?v=119"></script>
 </body>
 
 </html>

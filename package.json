@@ -5,6 +5,7 @@
   "description": "Offline-first Capacitor wrapper for MockOla by NJ Hub",
   "scripts": {
     "build:app": "node scripts/build-capacitor-app.mjs",
+    "build:seo-pages": "node scripts/generate-exam-pages.mjs",
     "cap:assets": "powershell -ExecutionPolicy Bypass -File scripts/generate-android-assets.ps1",
     "cap:sync": "npm run build:app && npx cap sync",
     "cap:android": "npm run build:app && npx cap sync android && npx cap open android",

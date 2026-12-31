@@ -2517,7 +2517,7 @@ async function fetchQuestions(category, subCategory, testId, testLang = 'en', op
           document.getElementById('res-wrong').textContent = wrong;
           document.getElementById('res-score').textContent = finalS.toFixed(2);
           document.getElementById('res-total-marks').textContent = totalM.toFixed(2);
-          updateResultAnalyticsUI(totalQ, att, right, savedData.timeSpentPerQuestion || timeSpentPerQuestion);
+          updateResultAnalyticsUI(totalQ, att, right, savedData.timeSpentPerQuestion || timeSpentPerQuestion, finalS, totalM);
 
           if (resultExamBadge) {
             const catName = categoryNames[category] || category.toUpperCase();
@@ -2695,7 +2695,36 @@ function formatDurationLabel(totalSeconds) {
   return `${m}m ${s}s`;
 }
 
-function updateResultAnalyticsUI(totalQ, attempted, correct, timeMap) {
+let lastScoreSnapshot = null;
+
+function computePerformanceTier(scoreVal, totalMarksVal) {
+  const numScore = Number(scoreVal) || 0;
+  const numMax = Number(totalMarksVal) || 0;
+  const pct = numMax > 0 ? Math.max(0, Math.min(100, (numScore / numMax) * 100)) : 0;
+  let tierLabel = 'Foundation';
+  let estPercentile = 'Top 70%';
+  if (pct >= 85) {
+    tierLabel = 'Top 5% (95+ %ile)';
+    estPercentile = 'Top 5%';
+  } else if (pct >= 72) {
+    tierLabel = 'Top 15% (85+ %ile)';
+    estPercentile = 'Top 15%';
+  } else if (pct >= 60) {
+    tierLabel = 'Top 30% (70+ %ile)';
+    estPercentile = 'Top 30%';
+  } else if (pct >= 45) {
+    tierLabel = 'Top 50% (50+ %ile)';
+    estPercentile = 'Top 50%';
+  }
+  return {
+    pct,
+    scorePctStr: `${pct.toFixed(1)}%`,
+    tierLabel,
+    estPercentile
+  };
+}
+
+function updateResultAnalyticsUI(totalQ, attempted, correct, timeMap, scoreVal = null, totalMarksVal = null) {
   let totalSecs = 0;
   if (timeMap && typeof timeMap === 'object') {
     Object.values(timeMap).forEach(arr => {
@@ -2706,13 +2735,269 @@ function updateResultAnalyticsUI(totalQ, attempted, correct, timeMap) {
   }
   const accuracy = attempted > 0 ? Math.round((correct / attempted) * 100) : 0;
   const avgSecs = totalQ > 0 ? Math.round(totalSecs / totalQ) : 0;
+  const timeText = formatDurationLabel(totalSecs);
 
   const accEl = document.getElementById('res-accuracy');
   const timeEl = document.getElementById('res-time-taken');
   const avgEl = document.getElementById('res-avg-time');
   if (accEl) accEl.textContent = `${accuracy}%`;
-  if (timeEl) timeEl.textContent = formatDurationLabel(totalSecs);
+  if (timeEl) timeEl.textContent = timeText;
   if (avgEl) avgEl.textContent = `${avgSecs}s`;
+
+  const resolvedScore = scoreVal != null ? Number(scoreVal) : parseFloat(document.getElementById('res-score')?.textContent || '0');
+  const resolvedTotalM = totalMarksVal != null ? Number(totalMarksVal) : parseFloat(document.getElementById('res-total-marks')?.textContent || '0');
+  const tierInfo = computePerformanceTier(resolvedScore, resolvedTotalM);
+
+  const pctBadge = document.getElementById('res-score-pct');
+  const tierBadge = document.getElementById('res-percentile-tier');
+  if (pctBadge) pctBadge.textContent = `Score: ${tierInfo.scorePctStr}`;
+  if (tierBadge) tierBadge.textContent = tierInfo.tierLabel;
+
+  lastScoreSnapshot = {
+    examTitle: categoryNames[selectedCategory] || selectedCategory.toUpperCase() || 'Mock Test',
+    testTitle: selectedTestTitle || (selectedSubCategory ? selectedSubCategory.replace(/_/g, ' ') : 'CBT Mock Test'),
+    candidateName: (currentUser && (currentUser.displayName || currentUser.email)) || 'MockOla Candidate',
+    totalQ: Number(totalQ) || 0,
+    attempted: Number(attempted) || 0,
+    skipped: Math.max(0, (Number(totalQ) || 0) - (Number(attempted) || 0)),
+    correct: Number(correct) || 0,
+    wrong: Math.max(0, (Number(attempted) || 0) - (Number(correct) || 0)),
+    scoreStr: Number.isFinite(resolvedScore) ? resolvedScore.toFixed(2) : '0.00',
+    totalMarksStr: Number.isFinite(resolvedTotalM) ? resolvedTotalM.toFixed(2) : '0.00',
+    scorePctStr: tierInfo.scorePctStr,
+    tierLabel: tierInfo.tierLabel,
+    accuracy: `${accuracy}%`,
+    timeText,
+    shareUrl: `https://www.newjobupdates.in/mockola${selectedCategory ? `?exam=${encodeURIComponent(selectedCategory)}` : ''}`
+  };
+}
+
+function buildScorecardShareText(snap) {
+  if (!snap) {
+    return 'Practice free timed CBT mock tests on MockOla by NJ Hub: https://www.newjobupdates.in/mockola';
+  }
+  return [
+    `🏆 *MockOla Scorecard — ${snap.examTitle}*`,
+    snap.testTitle ? `📝 ${snap.testTitle}` : '',
+    `📊 Score: *${snap.scoreStr} / ${snap.totalMarksStr}* (${snap.scorePctStr} · ${snap.tierLabel})`,
+    `✅ Right: ${snap.correct} | ❌ Wrong: ${snap.wrong} | 🎯 Accuracy: ${snap.accuracy} | ⏱ ${snap.timeText}`,
+    ``,
+    `Attempt this free mock test 👉 ${snap.shareUrl}`
+  ].filter(Boolean).join('\n');
+}
+
+function drawRoundedRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+function generateScorecardPngBlob(snap) {
+  return new Promise((resolve, reject) => {
+    try {
+      const W = 1080;
+      const H = 1080;
+      const canvas = document.createElement('canvas');
+      canvas.width = W;
+      canvas.height = H;
+      const ctx = canvas.getContext('2d');
+
+      const bgGrad = ctx.createLinearGradient(0, 0, W, H);
+      bgGrad.addColorStop(0, '#0F172A');
+      bgGrad.addColorStop(1, '#111C33');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, W, H);
+
+      // Decorative emerald glow
+      const glow = ctx.createRadialGradient(540, 260, 40, 540, 260, 500);
+      glow.addColorStop(0, 'rgba(16, 185, 129, 0.22)');
+      glow.addColorStop(1, 'rgba(16, 185, 129, 0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, W, H);
+
+      // Top Header & Watermark Pill
+      ctx.fillStyle = '#F8FAFC';
+      ctx.font = '800 42px Inter, Arial, sans-serif';
+      ctx.fillText('MockOla by NJ Hub', 64, 96);
+
+      ctx.fillStyle = '#94A3B8';
+      ctx.font = '600 24px Inter, Arial, sans-serif';
+      ctx.fillText('Verified CBT Result Card', 64, 134);
+
+      drawRoundedRect(ctx, 646, 56, 370, 56, 28);
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(245, 158, 11, 0.55)';
+      ctx.stroke();
+
+      ctx.fillStyle = '#10B981';
+      ctx.font = '800 24px Inter, Arial, sans-serif';
+      ctx.fillText('MockOla', 674, 93);
+      ctx.fillStyle = '#64748B';
+      ctx.fillText('|', 790, 93);
+      ctx.fillStyle = '#F59E0B';
+      ctx.fillText('newjobupdates.in', 810, 93);
+
+      // Main Summary Card Container
+      drawRoundedRect(ctx, 56, 178, 968, 720, 28);
+      ctx.fillStyle = 'rgba(30, 41, 59, 0.88)';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(16, 185, 129, 0.35)';
+      ctx.stroke();
+
+      ctx.textAlign = 'center';
+      ctx.fillStyle = '#34D399';
+      ctx.font = '700 28px Inter, Arial, sans-serif';
+      ctx.fillText(snap.examTitle.toUpperCase(), W / 2, 244);
+
+      ctx.fillStyle = '#F8FAFC';
+      ctx.font = '800 34px Inter, Arial, sans-serif';
+      const titleTrunc = snap.testTitle.length > 42 ? snap.testTitle.slice(0, 40) + '…' : snap.testTitle;
+      ctx.fillText(titleTrunc, W / 2, 294);
+
+      ctx.fillStyle = '#94A3B8';
+      ctx.font = '600 24px Inter, Arial, sans-serif';
+      ctx.fillText(`Candidate: ${snap.candidateName}`, W / 2, 338);
+
+      // Net Score Highlight Box
+      drawRoundedRect(ctx, 140, 376, 800, 210, 22);
+      ctx.fillStyle = 'rgba(16, 185, 129, 0.14)';
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(16, 185, 129, 0.35)';
+      ctx.stroke();
+
+      ctx.fillStyle = '#94A3B8';
+      ctx.font = '700 22px Inter, Arial, sans-serif';
+      ctx.fillText('FINAL NET SCORE', W / 2, 420);
+
+      ctx.fillStyle = '#34D399';
+      ctx.font = '800 84px Inter, Arial, sans-serif';
+      ctx.fillText(snap.scoreStr, W / 2, 504);
+
+      ctx.fillStyle = '#CBD5E1';
+      ctx.font = '600 26px Inter, Arial, sans-serif';
+      ctx.fillText(`out of ${snap.totalMarksStr}  •  ${snap.scorePctStr}  •  ${snap.tierLabel}`, W / 2, 554);
+
+      // 5 Stat Boxes
+      const stats = [
+        { lbl: 'TOTAL', val: String(snap.totalQ), col: '#F8FAFC' },
+        { lbl: 'ATTEMPT', val: String(snap.attempted), col: '#F8FAFC' },
+        { lbl: 'SKIP', val: String(snap.skipped), col: '#94A3B8' },
+        { lbl: 'RIGHT', val: String(snap.correct), col: '#34D399' },
+        { lbl: 'WRONG', val: String(snap.wrong), col: '#F87171' }
+      ];
+      const boxW = 166;
+      const gap = 14;
+      const startX = (W - (stats.length * boxW + (stats.length - 1) * gap)) / 2;
+      stats.forEach((st, i) => {
+        const bx = startX + i * (boxW + gap);
+        drawRoundedRect(ctx, bx, 622, boxW, 134, 16);
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.04)';
+        ctx.fill();
+        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.24)';
+        ctx.stroke();
+
+        ctx.fillStyle = st.col;
+        ctx.font = '800 44px Inter, Arial, sans-serif';
+        ctx.fillText(st.val, bx + boxW / 2, 688);
+
+        ctx.fillStyle = '#94A3B8';
+        ctx.font = '700 20px Inter, Arial, sans-serif';
+        ctx.fillText(st.lbl, bx + boxW / 2, 728);
+      });
+
+      // Accuracy & Time Strip
+      ctx.fillStyle = '#E2E8F0';
+      ctx.font = '700 28px Inter, Arial, sans-serif';
+      ctx.fillText(`Accuracy: ${snap.accuracy}    •    Time Taken: ${snap.timeText}`, W / 2, 836);
+
+      // Viral Footer CTA
+      drawRoundedRect(ctx, 56, 932, 968, 92, 20);
+      ctx.fillStyle = '#10B981';
+      ctx.fill();
+
+      ctx.fillStyle = '#0F172A';
+      ctx.font = '800 30px Inter, Arial, sans-serif';
+      ctx.fillText('Practice Free Govt Exam CBT Tests → newjobupdates.in/mockola', W / 2, 988);
+
+      canvas.toBlob(blob => {
+        if (blob) resolve(blob);
+        else reject(new Error('Canvas toBlob failed'));
+      }, 'image/png');
+    } catch (err) {
+      reject(err);
+    }
+  });
+}
+
+async function shareScorecardOnWhatsApp() {
+  const snap = lastScoreSnapshot;
+  const text = buildScorecardShareText(snap);
+
+  if (typeof navigator !== 'undefined' && typeof navigator.share === 'function' && snap) {
+    try {
+      const blob = await generateScorecardPngBlob(snap);
+      const fileName = `mockola-${(selectedCategory || 'scorecard').replace(/[^a-z0-9_-]/gi, '-')}.png`;
+      const file = new File([blob], fileName, { type: 'image/png' });
+      if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          title: `MockOla Scorecard — ${snap.examTitle}`,
+          text,
+          files: [file]
+        });
+        return;
+      }
+    } catch (err) {
+      if (err && err.name === 'AbortError') return;
+    }
+  }
+
+  const waUrl = `https://wa.me/?text=${encodeURIComponent(text)}`;
+  nativeBridge.openExternalUrl(waUrl);
+}
+
+async function downloadScorecardImage() {
+  const snap = lastScoreSnapshot;
+  if (!snap) {
+    showToast('Complete a test first to save your scorecard.', 'warning');
+    return;
+  }
+  const btn = document.getElementById('download-scorecard-btn');
+  if (btn) btn.disabled = true;
+  try {
+    const blob = await generateScorecardPngBlob(snap);
+    const fileName = `MockOla-${(selectedCategory || 'exam').replace(/[^a-z0-9_-]/gi, '-')}-scorecard.png`;
+    if (nativeBridge.isCapacitorApp() && navigator.share) {
+      const file = new File([blob], fileName, { type: 'image/png' });
+      if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+        await navigator.share({ title: fileName, files: [file] });
+        return;
+      }
+    }
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = fileName;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+    showToast('Scorecard PNG saved!', 'success');
+  } catch (err) {
+    console.error('Scorecard download error:', err);
+    showToast('Could not generate image. Opening text share instead.', 'warning');
+    shareScorecardOnWhatsApp();
+  } finally {
+    if (btn) btn.disabled = false;
+  }
 }
 
 function cbtEscapeHtml(str) {
@@ -4445,7 +4730,7 @@ function showResult() {
   document.getElementById('res-wrong').textContent = wrongCount;
   document.getElementById('res-score').textContent = score.toFixed(2);
   document.getElementById('res-total-marks').textContent = totalPossible.toFixed(2);
-  updateResultAnalyticsUI(totalQuestionsAcrossQuiz, attemptedCount, correctCount, timeSpentPerQuestion);
+  updateResultAnalyticsUI(totalQuestionsAcrossQuiz, attemptedCount, correctCount, timeSpentPerQuestion, score, totalPossible);
 
   if (resultExamBadge) {
     const catName = categoryNames[selectedCategory] || selectedCategory.toUpperCase();
@@ -4693,6 +4978,272 @@ function renderResultPalette(secKey) {
   });
 }
 
+const SAVED_BOOKMARKS_KEY = 'mockola_saved_questions';
+
+function getSavedBookmarks() {
+  try {
+    const raw = localStorage.getItem(SAVED_BOOKMARKS_KEY);
+    const parsed = raw ? JSON.parse(raw) : [];
+    return Array.isArray(parsed) ? parsed : [];
+  } catch (_) {
+    return [];
+  }
+}
+
+function saveSavedBookmarks(list) {
+  try {
+    localStorage.setItem(SAVED_BOOKMARKS_KEY, JSON.stringify((list || []).slice(0, 200)));
+  } catch (_) { }
+}
+
+function buildQuestionBookmarkKey(exam, testId, secKey, idx, qObj) {
+  return `${exam || 'exam'}_${testId || 'test'}_${secKey || 'sec'}_${(qObj && qObj.id) ? qObj.id : idx}`;
+}
+
+function isQuestionBookmarked(bmKey) {
+  return getSavedBookmarks().some(item => item.key === bmKey);
+}
+
+function syncBookmarksCountBadge() {
+  const countEl = document.getElementById('mr-bookmarks-count');
+  if (countEl) countEl.textContent = String(getSavedBookmarks().length);
+}
+
+function toggleQuestionBookmark(secKey, idx, btnEl) {
+  const qArr = allQuestionsBySection[secKey] || [];
+  const q = qArr[idx];
+  if (!q) return;
+
+  const bmKey = buildQuestionBookmarkKey(selectedCategory, selectedTestId, secKey, idx, q);
+  const existing = getSavedBookmarks();
+  const foundIdx = existing.findIndex(item => item.key === bmKey);
+
+  if (foundIdx >= 0) {
+    existing.splice(foundIdx, 1);
+    saveSavedBookmarks(existing);
+    if (btnEl) {
+      btnEl.classList.remove('is-saved');
+      btnEl.textContent = '☆ Save';
+    }
+    showToast('Removed from Saved Questions.', 'info');
+  } else {
+    let applyLang = selectedMockTestLanguage;
+    if (q.section === 'hindi') applyLang = 'hi';
+    if (q.section === 'english') applyLang = 'en';
+    const qText = typeof q.question === 'object'
+      ? (q.question[applyLang] || q.question.en || q.question.hi || q.question.as || q.question.bn || q.question.brx || '')
+      : String(q.question || '');
+    const strippedQ = qText.replace(/^\s*Q\.?\s*\d+\s*[:.)-]?\s*/i, '');
+    const optTexts = (q.options || []).map(opt => typeof opt === 'object'
+      ? (opt[applyLang] || opt.en || opt.hi || opt.as || opt.bn || opt.brx || '')
+      : String(opt || ''));
+    const correctIdx = OPTION_KEYS.indexOf(String(q.answer || '').toLowerCase());
+    const explInfo = getExplanationContent(q, applyLang);
+
+    existing.unshift({
+      key: bmKey,
+      exam: selectedCategory,
+      examName: categoryNames[selectedCategory] || selectedCategory.toUpperCase(),
+      subCategory: selectedSubCategory || '',
+      testId: selectedTestId || '',
+      testName: selectedTestTitle || selectedTestId || 'Practice Test',
+      section: secKey,
+      sectionName: SECTION_NAMES[secKey] || secKey,
+      questionText: strippedQ,
+      options: optTexts,
+      correctIdx,
+      explanationHtml: explInfo.hasContent ? explInfo.html : '',
+      savedAt: Date.now()
+    });
+    saveSavedBookmarks(existing);
+    if (btnEl) {
+      btnEl.classList.add('is-saved');
+      btnEl.textContent = '★ Saved';
+    }
+    showToast('Question saved for revision!', 'success');
+  }
+  syncBookmarksCountBadge();
+}
+
+function removeSavedBookmark(bmKey) {
+  const next = getSavedBookmarks().filter(item => item.key !== bmKey);
+  saveSavedBookmarks(next);
+  syncBookmarksCountBadge();
+  renderSavedBookmarksList();
+}
+
+function toggleBookmarkAnswer(bmKey, btnEl) {
+  const ansBox = document.getElementById(`bm-ans-${bmKey}`);
+  if (!ansBox) return;
+  const open = ansBox.classList.toggle('hidden') === false;
+  if (btnEl) btnEl.textContent = open ? 'Hide Answer' : 'Show Answer';
+}
+
+function computeMyResultsSummary(results) {
+  if (!Array.isArray(results) || results.length === 0) {
+    return null;
+  }
+  let pctSum = 0;
+  let bestPct = 0;
+  let totCorrect = 0;
+  let totAttempted = 0;
+  const secStats = {};
+
+  results.forEach(r => {
+    const tQ = Number(r.totalQuestions) || 0;
+    const sc = Number(r.score) || 0;
+    const scheme = getMarkingScheme(r.exam, r.subCategory);
+    const maxM = Number(r.totalMarks) || (tQ * scheme.positive);
+    const rawPct = r.percentage != null ? parseFloat(r.percentage) : (maxM > 0 ? (sc / maxM) * 100 : 0);
+    const pct = Math.max(0, Math.min(100, Number.isFinite(rawPct) ? rawPct : 0));
+    pctSum += pct;
+    if (pct > bestPct) bestPct = pct;
+    totCorrect += Number(r.correct) || 0;
+    totAttempted += Number(r.attempted) || 0;
+
+    if (r.sectionBreakdown && typeof r.sectionBreakdown === 'object') {
+      Object.entries(r.sectionBreakdown).forEach(([secKey, bd]) => {
+        if (!bd || !bd.total) return;
+        if (!secStats[secKey]) secStats[secKey] = { correct: 0, attempted: 0, total: 0 };
+        secStats[secKey].correct += Number(bd.correct) || 0;
+        secStats[secKey].attempted += Number(bd.attempted) || 0;
+        secStats[secKey].total += Number(bd.total) || 0;
+      });
+    }
+  });
+
+  const avgPct = pctSum / results.length;
+  const avgAcc = totAttempted > 0 ? (totCorrect / totAttempted) * 100 : 0;
+
+  let strongest = null;
+  let weakest = null;
+  Object.entries(secStats).forEach(([secKey, st]) => {
+    if (st.total < 1) return;
+    const acc = st.attempted > 0 ? (st.correct / st.attempted) * 100 : 0;
+    const label = SECTION_NAMES[secKey] || secKey;
+    if (!strongest || acc > strongest.acc) strongest = { label, acc };
+    if (!weakest || acc < weakest.acc) weakest = { label, acc };
+  });
+
+  return {
+    totalTests: results.length,
+    avgPct,
+    bestPct,
+    avgAcc,
+    strongest,
+    weakest
+  };
+}
+
+function renderMyResultsTrends(results) {
+  const box = document.getElementById('my-results-trends');
+  if (!box) return;
+  const summary = computeMyResultsSummary(results);
+  if (!summary) {
+    box.classList.add('hidden');
+    box.innerHTML = '';
+    return;
+  }
+
+  let focusHtml = '';
+  if (summary.strongest && summary.weakest && summary.strongest.label !== summary.weakest.label) {
+    focusHtml = `
+      <div class="mr-weak-banner">
+        <span>💪 Strongest: <strong>${cbtEscapeHtml(summary.strongest.label)} (${Math.round(summary.strongest.acc)}% acc)</strong></span>
+        <span>🎯 Focus Next: <strong>${cbtEscapeHtml(summary.weakest.label)} (${Math.round(summary.weakest.acc)}% acc)</strong></span>
+      </div>
+    `;
+  }
+
+  box.innerHTML = `
+    <div class="mr-trend-grid">
+      <div class="mr-trend-box"><span class="mr-trend-val">${summary.totalTests}</span><span class="mr-trend-lbl">Tests Taken</span></div>
+      <div class="mr-trend-box"><span class="mr-trend-val">${summary.avgPct.toFixed(1)}%</span><span class="mr-trend-lbl">Avg Score</span></div>
+      <div class="mr-trend-box"><span class="mr-trend-val">${summary.bestPct.toFixed(1)}%</span><span class="mr-trend-lbl">Best Score</span></div>
+      <div class="mr-trend-box"><span class="mr-trend-val">${Math.round(summary.avgAcc)}%</span><span class="mr-trend-lbl">Avg Accuracy</span></div>
+    </div>
+    ${focusHtml}
+  `;
+  box.classList.remove('hidden');
+}
+
+function renderSavedBookmarksList() {
+  const listEl = document.getElementById('my-results-bookmarks');
+  if (!listEl) return;
+  const saved = getSavedBookmarks();
+  syncBookmarksCountBadge();
+
+  if (saved.length === 0) {
+    listEl.innerHTML = `
+      <div class="my-results-empty">
+        <div class="empty-icon">☆</div>
+        <h3>No Saved Questions Yet</h3>
+        <p>Tap <strong>☆ Save</strong> on any question in Solutions Review after finishing a test to build your personal revision bank.</p>
+      </div>
+    `;
+    return;
+  }
+
+  listEl.innerHTML = '';
+  saved.forEach((item, i) => {
+    const card = document.createElement('div');
+    card.className = 'bookmark-card';
+    const safeDomId = `bm_${i}`;
+    const ansLabel = item.correctIdx >= 0 && OPTION_LABELS[item.correctIdx]
+      ? `${OPTION_LABELS[item.correctIdx]}) ${item.options[item.correctIdx] || ''}`
+      : 'See solution';
+
+    card.innerHTML = `
+      <div class="bookmark-card-head">
+        <span class="bookmark-card-tag">${cbtEscapeHtml(item.examName)} · ${cbtEscapeHtml(item.sectionName)}</span>
+        <button type="button" class="bookmark-q-btn is-saved" data-remove-key="${cbtEscapeHtml(item.key)}">★ Remove</button>
+      </div>
+      <div class="bookmark-card-q">${formatMathText(item.questionText)}</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="offline-pill-btn" data-toggle-bm="${safeDomId}">Show Answer</button>
+      </div>
+      <div class="bookmark-ans-box hidden" id="bm-ans-${safeDomId}">
+        <div><strong>Answer:</strong> ${formatMathText(ansLabel)}</div>
+        ${item.explanationHtml ? `<div style="margin-top:6px;">${item.explanationHtml}</div>` : ''}
+      </div>
+    `;
+
+    card.querySelector('[data-remove-key]')?.addEventListener('click', () => removeSavedBookmark(item.key));
+    card.querySelector('[data-toggle-bm]')?.addEventListener('click', function () {
+      toggleBookmarkAnswer(safeDomId, this);
+    });
+    listEl.appendChild(card);
+  });
+}
+
+function switchMyResultsTab(tab) {
+  const histTab = document.getElementById('mr-tab-history');
+  const bmTab = document.getElementById('mr-tab-bookmarks');
+  const trendsEl = document.getElementById('my-results-trends');
+  const listEl = document.getElementById('my-results-list');
+  const emptyEl = document.getElementById('my-results-empty');
+  const bmEl = document.getElementById('my-results-bookmarks');
+
+  const isBookmarks = tab === 'bookmarks';
+  if (histTab) histTab.classList.toggle('active', !isBookmarks);
+  if (bmTab) bmTab.classList.toggle('active', isBookmarks);
+
+  if (isBookmarks) {
+    if (trendsEl) trendsEl.classList.add('hidden');
+    if (listEl) listEl.classList.add('hidden');
+    if (emptyEl) emptyEl.classList.add('hidden');
+    if (bmEl) {
+      bmEl.classList.remove('hidden');
+      renderSavedBookmarksList();
+    }
+  } else {
+    if (bmEl) bmEl.classList.add('hidden');
+    if (listEl) listEl.classList.remove('hidden');
+    if (trendsEl && trendsEl.innerHTML.trim()) trendsEl.classList.remove('hidden');
+    if (emptyEl && listEl && listEl.children.length === 0) emptyEl.classList.remove('hidden');
+  }
+}
+
 // ── Render Solutions Review ───────────────────────────
 function renderSolutionsReview() {
   const container = document.getElementById('solutions-review-body') || document.getElementById('solutions-container');
@@ -4818,8 +5369,14 @@ ${explanationInfo.html}</div>
           : '';
 
         const strippedReviewQ = String(questionLangText || '').replace(/^\s*Q\.?\s*\d+\s*[:.)-]?\s*/i, '');
+        const bmKey = buildQuestionBookmarkKey(selectedCategory, selectedTestId, secKey, idx, q);
+        const isBm = isQuestionBookmarked(bmKey);
+        const bmBtnHtml = `<button type="button" class="bookmark-q-btn ${isBm ? 'is-saved' : ''}" onclick="toggleQuestionBookmark('${secKey}', ${idx}, this)" title="Save question for revision">${isBm ? '★ Saved' : '☆ Save'}</button>`;
         card.innerHTML = `
-              ${statusHtml}${timeHtml}
+              <div class="review-card-top">
+                <div class="review-card-meta-left">${statusHtml}${timeHtml}</div>
+                ${bmBtnHtml}
+              </div>
               <div class="review-question">Q.${idx + 1}:&nbsp; ${formatMathText(strippedReviewQ)}</div>
               <div class="review-options">
                 ${optionsHtml}
@@ -6635,6 +7192,11 @@ window.clearResponse = clearResponse;
 window.toggleLanguage = toggleLanguage;
 window.toggleResultPalette = toggleResultPalette;
 window.toggleResultDetailAnalyze = toggleResultDetailAnalyze;
+window.toggleQuestionBookmark = toggleQuestionBookmark;
+window.removeSavedBookmark = removeSavedBookmark;
+window.switchMyResultsTab = switchMyResultsTab;
+window.shareScorecardOnWhatsApp = shareScorecardOnWhatsApp;
+window.downloadScorecardImage = downloadScorecardImage;
 window.cancelInstructionsScreen = cancelInstructionsScreen;
 window.adjustQuestionFontSize = adjustQuestionFontSize;
 window.handleSidebarSubmitSection = handleSidebarSubmitSection;
@@ -7426,16 +7988,21 @@ async function showMyResults() {
   if (profileDropdown) profileDropdown.classList.remove('open');
 
   const localHistory = await offlineStore.listLocalResults(currentUser?.uid || null);
-  if (!currentUser && localHistory.length === 0) {
+  const savedBookmarks = getSavedBookmarks();
+  if (!currentUser && localHistory.length === 0 && savedBookmarks.length === 0) {
     showLoginModal(null);
     return;
   }
 
   hideAllScreens();
   myResultsScreen.classList.remove('hidden');
+  syncBookmarksCountBadge();
+  switchMyResultsTab(localHistory.length === 0 && !currentUser && savedBookmarks.length > 0 ? 'bookmarks' : 'history');
   myResultsLoading.classList.remove('hidden');
   myResultsEmpty.classList.add('hidden');
   myResultsList.innerHTML = '';
+  const trendsBox = document.getElementById('my-results-trends');
+  if (trendsBox) trendsBox.classList.add('hidden');
   window.scrollTo({ top: 0, behavior: 'smooth' });
 
   const toMillis = (r) => {
@@ -7468,15 +8035,20 @@ async function showMyResults() {
     myResultsLoading.classList.add('hidden');
 
     if (results.length === 0) {
-      myResultsEmpty.classList.remove('hidden');
+      if (!document.getElementById('mr-tab-bookmarks')?.classList.contains('active')) {
+        myResultsEmpty.classList.remove('hidden');
+      }
+      renderMyResultsTrends([]);
       return;
     }
 
+    renderMyResultsTrends(results);
     renderMyResults(results);
   } catch (error) {
     console.error('Error fetching results online, showing local history:', error);
     myResultsLoading.classList.add('hidden');
     if (localHistory.length > 0) {
+      renderMyResultsTrends(localHistory);
       renderMyResults(localHistory);
       showToast('Showing locally saved results (offline).', 'info');
       return;

@@ -872,11 +872,11 @@
 
       <div class="sidebar-widget ad-widget" id="ad-widget">
         <div class="ad-box">
-          <span class="ad-label">Advertisement</span>
+          <span class="ad-label">FREE CBT PRACTICE</span>
           <div class="ad-content">
-            <div class="ad-emoji">🎓</div>
-            <p class="ad-text">Prepare for Assam Govt Exams with Top Study Material</p>
-            <a href="#" class="ad-btn" id="ad-btn">Get Free PDF →</a>
+            <div class="ad-emoji">📝</div>
+            <p class="ad-text">Practice 2027 Current Affairs, Assam GK, SSC, RRB &amp; Banking Weekly Quizzes Free on MockOla</p>
+            <a href="/mockola?exam=weekly_quiz" class="ad-btn" id="ad-btn">Start Free Quiz →</a>
           </div>
         </div>
       </div>
@@ -920,6 +920,9 @@
             <li><a href="/#central-jobs-section" id="fl-govt">Govt Jobs</a></li>
             <li><a href="/#result-admit-section" id="fl-result-admit">Result, Admit &amp; Answer Key</a></li>
             <li><a href="/mockola" id="fl-mocktest">MockOla Free Mock Tests</a></li>
+            <li><a href="/current-affairs" id="fl-current-affairs">Current Affairs &amp; Assam GK</a></li>
+            <li><a href="/age-calculator" id="fl-age-calc">Assam Govt Age Calculator</a></li>
+            <li><a href="/cutoff-predictor" id="fl-cutoff">Cutoff &amp; Score Predictor</a></li>
             <li><a href="#" id="fl-contact" onclick="openContactModal(event)">Contact Us</a></li>
           </ul>
         </div>
@@ -1007,7 +1010,7 @@
     </div>
   </div>
 
-  <script type="module" src="/job.js?v=107"></script>
+  <script type="module" src="/job.js?v=108"></script>
   <script type="module">
     import { fetchJobById, fetchResultAdmitById } from '/firebase.js?v=98';
 
@@ -1038,7 +1041,14 @@
       }
 
       const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' || window.location.protocol === 'file:';
-      const mocktestHref = isLocal ? '/mock-test/mocktest.html' : '/mockola';
+      const baseMocktestHref = isLocal ? '/mock-test/mocktest.html' : '/mockola';
+      const resolveMockTarget = (itemObj) => typeof window.resolveMockOlaExamTarget === 'function'
+        ? window.resolveMockOlaExamTarget(itemObj)
+        : { query: '', label: 'Practice on MockOla by NJ Hub', examName: '' };
+      const getItemMockHref = (itemObj) => {
+        if (typeof window.getMocktestHrefForItem === 'function') return window.getMocktestHrefForItem(itemObj);
+        return baseMocktestHref;
+      };
       const fmtDate = (val) => (typeof window.isoToDisplay === 'function' ? window.isoToDisplay(val) : val) || val;
       const getDetailHref = (targetUid) => (typeof window.getJobHref === 'function' ? window.getJobHref(targetUid) : (isLocal ? `/?id=${targetUid}` : `/post/${targetUid}`));
 
@@ -1375,11 +1385,11 @@
 
               <div class="mocktest-cta-section">
                 <div class="mocktest-cta-glow"></div>
-                <a href="${mocktestHref}" class="mocktest-cta-btn" id="mocktest-cta-btn">
+                <a href="${getItemMockHref(item)}" class="mocktest-cta-btn" id="mocktest-cta-btn">
                   <span class="mocktest-cta-icon">📝</span>
                   <span class="mocktest-cta-text">
-                    <span class="mocktest-cta-main">Practice on MockOla by NJ Hub</span>
-                    <span class="mocktest-cta-sub">Prepare for ${item.category || 'your next exam'} — Free CBT Mock Tests</span>
+                    <span class="mocktest-cta-main">${resolveMockTarget(item).label}</span>
+                    <span class="mocktest-cta-sub">Prepare for ${resolveMockTarget(item).examName || item.category || 'your next exam'} — Free CBT Mock Tests</span>
                   </span>
                   <span class="mocktest-cta-arrow">→</span>
                 </a>
@@ -1687,11 +1697,11 @@
 
             <div class="mocktest-cta-section">
               <div class="mocktest-cta-glow"></div>
-              <a href="${mocktestHref}" class="mocktest-cta-btn" id="mocktest-cta-btn">
+              <a href="${getItemMockHref(job)}" class="mocktest-cta-btn" id="mocktest-cta-btn">
                 <span class="mocktest-cta-icon">📝</span>
                 <span class="mocktest-cta-text">
-                  <span class="mocktest-cta-main">Practice on MockOla by NJ Hub</span>
-                  <span class="mocktest-cta-sub">Prepare for ${job.tag || 'your exam'} — Free CBT Mock Tests</span>
+                  <span class="mocktest-cta-main">${resolveMockTarget(job).label}</span>
+                  <span class="mocktest-cta-sub">Prepare for ${resolveMockTarget(job).examName || job.tag || 'your exam'} — Free CBT Mock Tests</span>
                 </span>
                 <span class="mocktest-cta-arrow">→</span>
               </a>

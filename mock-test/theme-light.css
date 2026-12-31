@@ -507,3 +507,54 @@ html.light-theme .theme-icon-moon {
   background: #ecfdf5;
   border-color: #6ee7b7;
 }
+
+.light-theme .fs-tier-badge {
+  background: #ffffff;
+  border-color: #cbd5e1;
+  color: #0f172a;
+}
+
+.light-theme .fs-tier-badge.is-accent {
+  background: #d1fae5;
+  border-color: #6ee7b7;
+  color: #047857;
+}
+
+.light-theme .score-share-btn.is-wa {
+  background: #dcfce7;
+  border-color: #86efac;
+  color: #15803d;
+}
+
+.light-theme .score-share-btn.is-save {
+  background: #f8fafc;
+  border-color: #cbd5e1;
+  color: #0f172a;
+}
+
+.light-theme .bookmark-q-btn {
+  background: #ffffff;
+  color: #475569;
+  border-color: #cbd5e1;
+}
+
+.light-theme .bookmark-q-btn.is-saved {
+  background: #fef3c7;
+  color: #b45309;
+  border-color: #fcd34d;
+}
+
+.light-theme .my-results-trends {
+  background: #ecfdf5;
+  border-color: #6ee7b7;
+}
+
+.light-theme .mr-trend-box,
+.light-theme .bookmark-card {
+  background: #ffffff;
+  border-color: #e2e8f0;
+}
+
+.light-theme .mr-trend-val {
+  color: #059669;
+}
