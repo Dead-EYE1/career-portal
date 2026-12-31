@@ -127,8 +127,8 @@
   <noscript>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
   </noscript>
-  <link rel="stylesheet" href="/job.css?v=101">
-  <link rel="stylesheet" href="/theme-light.css?v=100">
+  <link rel="stylesheet" href="/job.css?v=102">
+  <link rel="stylesheet" href="/theme-light.css?v=101">
   <script>
     (function () {
       const savedTheme = localStorage.getItem('theme');
@@ -681,13 +681,13 @@
             <div class="section-header section-header-with-pills">
               <h2 class="section-title">🏛️ Central Govt & Banking</h2>
               <div class="section-quick-pills" role="group" aria-label="Central exam updates">
-                <button type="button" class="section-quick-pill" data-scope="central" data-quick-filter="admit" onclick="toggleSectionQuickFilter('central', 'admit', this)">Admit</button>
-                <button type="button" class="section-quick-pill" data-scope="central" data-quick-filter="result" onclick="toggleSectionQuickFilter('central', 'result', this)">Result</button>
-                <button type="button" class="section-quick-pill" data-scope="central" data-quick-filter="answer-key" onclick="toggleSectionQuickFilter('central', 'answer-key', this)">Answer key</button>
+                <button type="button" class="section-quick-pill" data-scope="central" data-quick-filter="admit">🎫 Admit</button>
+                <button type="button" class="section-quick-pill" data-scope="central" data-quick-filter="result">📜 Result</button>
+                <button type="button" class="section-quick-pill" data-scope="central" data-quick-filter="answer-key">🔑 Answer key</button>
               </div>
               <a href="#archived-jobs-container" class="view-all-link" onclick="openArchivedJobsTab(event)">Expired Jobs →</a>
             </div>
-            <div class="posts-list scholarship-grid result-admit-grid section-quick-panel hidden" id="central-quick-updates"></div>
+            <div class="section-quick-panel hidden" id="central-quick-updates"></div>
             <div class="posts-list" id="central-posts-list">
               <div class="skeleton-card">
                 <div class="skeleton-line w60"></div>
@@ -713,13 +713,13 @@
             <div class="section-header section-header-with-pills">
               <h2 class="section-title">🌿 Assam State Jobs</h2>
               <div class="section-quick-pills" role="group" aria-label="Assam exam updates">
-                <button type="button" class="section-quick-pill" data-scope="assam" data-quick-filter="admit" onclick="toggleSectionQuickFilter('assam', 'admit', this)">Admit</button>
-                <button type="button" class="section-quick-pill" data-scope="assam" data-quick-filter="result" onclick="toggleSectionQuickFilter('assam', 'result', this)">Result</button>
-                <button type="button" class="section-quick-pill" data-scope="assam" data-quick-filter="answer-key" onclick="toggleSectionQuickFilter('assam', 'answer-key', this)">Answer key</button>
+                <button type="button" class="section-quick-pill" data-scope="assam" data-quick-filter="admit">🎫 Admit</button>
+                <button type="button" class="section-quick-pill" data-scope="assam" data-quick-filter="result">📜 Result</button>
+                <button type="button" class="section-quick-pill" data-scope="assam" data-quick-filter="answer-key">🔑 Answer key</button>
               </div>
               <a href="#archived-jobs-container" class="view-all-link" onclick="openArchivedJobsTab(event)">Expired Jobs →</a>
             </div>
-            <div class="posts-list scholarship-grid result-admit-grid section-quick-panel hidden" id="assam-quick-updates"></div>
+            <div class="section-quick-panel hidden" id="assam-quick-updates"></div>
             <div class="posts-list" id="assam-posts-list">
               <div class="skeleton-card">
                 <div class="skeleton-line w60"></div>
@@ -783,10 +783,8 @@
           <h2 class="section-title">📋 Result & Admit Card</h2>
         </div>
         <div class="result-subtabs" id="result-subtabs" role="tablist" aria-label="Result and Admit Card Categories">
-          <button type="button" class="result-subtab active" data-filter="latest-results">📜 Latest Results</button>
           <button type="button" class="result-subtab" data-filter="previous-results">🗂️ Previous Year Results</button>
-          <button type="button" class="result-subtab" data-filter="admit-cards">🎫 Admit Cards</button>
-          <button type="button" class="result-subtab" data-filter="all">All Updates</button>
+          <button type="button" class="result-subtab active" data-filter="all">All Updates</button>
         </div>
         <div class="posts-list scholarship-grid result-admit-grid" id="result-admit-list">
           <div class="skeleton-card">
@@ -1003,7 +1001,7 @@
     </div>
   </div>
 
-  <script type="module" src="/job.js?v=103"></script>
+  <script type="module" src="/job.js?v=104"></script>
   <script type="module">
     import { fetchJobById, fetchResultAdmitById } from '/firebase.js?v=98';
 

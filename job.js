@@ -414,7 +414,8 @@ function renderPosts(listId, data) {
 }
 
 let allResultAdmitData = [];
-let activeResultFilter = 'latest-results';
+let activeResultFilter = 'all';
+let resultAdmitLoaded = false;
 
 function filterResultAdmitItems(data, filterKey) {
   if (!data || data.length === 0) return [];
@@ -505,10 +506,13 @@ function generateResultAdmitHTML(data) {
 
 function renderResultAdmit(listId, data) {
   allResultAdmitData = data || [];
+  resultAdmitLoaded = true;
   const container = document.getElementById(listId) || document.getElementById("result-admit-list") || document.getElementById("scholarship-list");
   if (!container) return;
   const filtered = filterResultAdmitItems(allResultAdmitData, activeResultFilter);
   container.innerHTML = generateResultAdmitHTML(filtered);
+  if (sectionQuickState.central) renderSectionQuickPanel('central');
+  if (sectionQuickState.assam) renderSectionQuickPanel('assam');
 }
 
 function initResultSubTabs() {
@@ -1366,6 +1370,7 @@ async function initApp() {
   initThemeToggle();
   initSearch();
   initJobTabs();
+  initSectionQuickPills();
   initResultSubTabs();
   initHomeAuth();
 
@@ -1706,12 +1711,14 @@ function openArchivedJobsTab(e) {
 }
 
 // ---- SECTION QUICK FILTER PILLS (Admit / Result / Answer key) ----
+const sectionQuickState = { central: null, assam: null };
+
 function isAssamResultItem(item) {
   const text = `${item.category || ''} ${item.organization || ''} ${item.exam_name || ''} ${item.title || ''}`.toLowerCase();
   return /\bassam\b|\bapsc\b|\badre\b|\bslprb\b|\bseba\b/.test(text);
 }
 
-function filterQuickSectionItems(scope, filterType) {
+function filterQuickSectionItems(scope, filterType, resultSubFilter = 'latest-results') {
   const source = (allResultAdmitData || []).filter(item => {
     const assamMatch = isAssamResultItem(item);
     return scope === 'assam' ? assamMatch : !assamMatch;
@@ -1721,7 +1728,12 @@ function filterQuickSectionItems(scope, filterType) {
     const tagType = `${item.type || ''} ${item.tag || ''}`.toLowerCase();
     const fullText = `${tagType} ${item.title || ''}`.toLowerCase();
     if (filterType === 'admit') return tagType.includes('admit');
-    if (filterType === 'result') return tagType.includes('result') && !item.is_previous_year;
+    if (filterType === 'result') {
+      if (!tagType.includes('result')) return false;
+      if (resultSubFilter === 'previous-results') return Boolean(item.is_previous_year);
+      if (resultSubFilter === 'all-results') return true;
+      return !item.is_previous_year;
+    }
     if (filterType === 'answer-key') return /answer[\s-]*key/.test(fullText);
     return false;
   });
@@ -1735,7 +1747,7 @@ function filterQuickSectionItems(scope, filterType) {
   });
 }
 
-function toggleSectionQuickFilter(scope, filterType, btn) {
+function renderSectionQuickPanel(scope) {
   const sectionId = scope === 'assam' ? 'assam-jobs-section' : 'central-jobs-section';
   const jobsListId = scope === 'assam' ? 'assam-posts-list' : 'central-posts-list';
   const quickPanelId = scope === 'assam' ? 'assam-quick-updates' : 'central-quick-updates';
@@ -1745,35 +1757,99 @@ function toggleSectionQuickFilter(scope, filterType, btn) {
   const quickPanel = document.getElementById(quickPanelId);
   if (!section || !jobsList || !quickPanel) return;
 
-  const isAlreadyActive = btn && btn.classList.contains('active');
-  section.querySelectorAll('.section-quick-pill').forEach(p => p.classList.remove('active'));
+  const state = sectionQuickState[scope];
+  section.querySelectorAll('.section-quick-pill').forEach(p => {
+    p.classList.toggle('active', Boolean(state && p.getAttribute('data-quick-filter') === state.filterType));
+  });
 
-  if (isAlreadyActive) {
+  if (!state) {
     quickPanel.classList.add('hidden');
     quickPanel.innerHTML = '';
     jobsList.classList.remove('hidden');
     return;
   }
 
-  if (btn) btn.classList.add('active');
-  const items = filterQuickSectionItems(scope, filterType);
+  const { filterType, resultSubFilter } = state;
+  const scopeLabel = scope === 'assam' ? 'Assam State' : 'Central Govt & Banking';
   const labelMap = { admit: 'Admit Cards', result: 'Results', 'answer-key': 'Answer Keys' };
   const label = labelMap[filterType] || 'Updates';
 
-  if (items.length === 0) {
-    quickPanel.innerHTML = `
-      <div class="empty-state" style="grid-column: 1 / -1; padding: 28px 16px; text-align: center;">
-        <div class="empty-state-icon" style="font-size: 2.2rem; margin-bottom: 8px;">📋</div>
-        <p style="font-size: 0.98rem; color: var(--text-color); margin-bottom: 6px;">No ${label.toLowerCase()} available for ${scope === 'assam' ? 'Assam State' : 'Central Govt & Banking'} yet.</p>
-        <p class="empty-state-hint">Click the active pill again to return to jobs.</p>
+  const subbarHtml = filterType === 'result'
+    ? `
+      <div class="section-quick-subbar">
+        <div class="result-subtabs section-quick-subtabs" role="tablist" aria-label="${scopeLabel} result filters">
+          <button type="button" class="result-subtab ${resultSubFilter === 'latest-results' ? 'active' : ''}" onclick="setSectionResultSubFilter('${scope}', 'latest-results')">📜 Latest Results</button>
+          <button type="button" class="result-subtab ${resultSubFilter === 'previous-results' ? 'active' : ''}" onclick="setSectionResultSubFilter('${scope}', 'previous-results')">🗂️ Previous Year Results</button>
+          <button type="button" class="result-subtab ${resultSubFilter === 'all-results' ? 'active' : ''}" onclick="setSectionResultSubFilter('${scope}', 'all-results')">All Results</button>
+        </div>
+        <button type="button" class="section-quick-back" onclick="toggleSectionQuickFilter('${scope}', '${filterType}')">← Back to Jobs</button>
+      </div>
+    `
+    : `
+      <div class="section-quick-subbar">
+        <span class="section-quick-heading">${filterType === 'admit' ? '🎫' : '🔑'} ${scopeLabel} — ${label}</span>
+        <button type="button" class="section-quick-back" onclick="toggleSectionQuickFilter('${scope}', '${filterType}')">← Back to Jobs</button>
       </div>
     `;
-  } else {
-    quickPanel.innerHTML = generateResultAdmitHTML(items);
+
+  if (!resultAdmitLoaded) {
+    quickPanel.innerHTML = `
+      ${subbarHtml}
+      <div class="posts-list scholarship-grid result-admit-grid">
+        <div class="skeleton-card"><div class="skeleton-line w60"></div><div class="skeleton-line w80"></div><div class="skeleton-line w40"></div></div>
+        <div class="skeleton-card"><div class="skeleton-line w60"></div><div class="skeleton-line w80"></div><div class="skeleton-line w40"></div></div>
+      </div>
+    `;
+    jobsList.classList.add('hidden');
+    quickPanel.classList.remove('hidden');
+    return;
   }
 
+  const items = filterQuickSectionItems(scope, filterType, resultSubFilter);
+  const bodyHtml = items.length === 0
+    ? `
+      <div class="empty-state" style="padding: 28px 16px; text-align: center;">
+        <div class="empty-state-icon" style="font-size: 2.2rem; margin-bottom: 8px;">📋</div>
+        <p style="font-size: 0.98rem; color: var(--text-color); margin-bottom: 6px;">No ${label.toLowerCase()} available for ${scopeLabel} right now.</p>
+        <p class="empty-state-hint">Click the active button or "Back to Jobs" to return.</p>
+      </div>
+    `
+    : `<div class="posts-list scholarship-grid result-admit-grid">${generateResultAdmitHTML(items)}</div>`;
+
+  quickPanel.innerHTML = `${subbarHtml}${bodyHtml}`;
   jobsList.classList.add('hidden');
   quickPanel.classList.remove('hidden');
+}
+
+function toggleSectionQuickFilter(scope, filterType) {
+  const current = sectionQuickState[scope];
+  if (current && current.filterType === filterType) {
+    sectionQuickState[scope] = null;
+  } else {
+    sectionQuickState[scope] = { filterType, resultSubFilter: 'latest-results' };
+  }
+  renderSectionQuickPanel(scope);
+}
+
+function setSectionResultSubFilter(scope, resultSubFilter) {
+  if (!sectionQuickState[scope]) {
+    sectionQuickState[scope] = { filterType: 'result', resultSubFilter };
+  } else {
+    sectionQuickState[scope].resultSubFilter = resultSubFilter;
+  }
+  renderSectionQuickPanel(scope);
+}
+
+function initSectionQuickPills() {
+  document.querySelectorAll('.section-quick-pill').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const scope = btn.getAttribute('data-scope');
+      const filterType = btn.getAttribute('data-quick-filter');
+      if (scope && filterType) {
+        toggleSectionQuickFilter(scope, filterType);
+      }
+    });
+  });
 }
 
 // ── Firebase Auth for Home Page (Merged from home-auth.js) ──────────────
@@ -2034,6 +2110,7 @@ function initHomeAuth() {
 // EXPORT TO GLOBAL SCOPE FOR INLINE SCRIPTS
 window.openArchivedJobsTab = openArchivedJobsTab;
 window.toggleSectionQuickFilter = toggleSectionQuickFilter;
+window.setSectionResultSubFilter = setSectionResultSubFilter;
 window.isExpired = isExpired;
 window.wrapTablesInResponsiveDiv = wrapTablesInResponsiveDiv;
 window.getBadgeClass = getBadgeClass;

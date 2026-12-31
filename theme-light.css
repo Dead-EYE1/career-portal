@@ -343,6 +343,31 @@
   box-shadow: 0 2px 8px rgba(109, 40, 217, 0.1);
 }
 
+.light-theme .section-quick-pill {
+  background: #f0f9ff;
+  color: #0369a1;
+  border-color: #bae6fd;
+}
+
+.light-theme .section-quick-pill:hover {
+  background: #e0f2fe;
+  color: #075985;
+  border-color: #38bdf8;
+}
+
+.light-theme .section-quick-pill.active {
+  background: #ede9fe;
+  color: #6d28d9;
+  border-color: #c4b5fd;
+  box-shadow: 0 2px 8px rgba(109, 40, 217, 0.12);
+}
+
+.light-theme .section-quick-back {
+  background: #ffffff;
+  color: var(--text-secondary);
+  border-color: var(--border);
+}
+
 .light-theme .prev-year-archive-banner {
   background: #fffbeb;
   border-color: #fde68a;

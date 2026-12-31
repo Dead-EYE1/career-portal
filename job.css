@@ -6065,27 +6065,77 @@ html.light-theme .theme-icon-moon {
 }
 
 .section-quick-pill {
-  padding: 7px 16px;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--bg-card);
-  color: var(--primary);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: 50px;
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  background: rgba(56, 189, 248, 0.08);
+  color: #38bdf8;
   font-size: 0.84rem;
   font-weight: 700;
+  letter-spacing: 0.01em;
   cursor: pointer;
-  transition: var(--transition);
+  transition: all 0.2s ease;
   white-space: nowrap;
 }
 
 .section-quick-pill:hover {
-  border-color: var(--primary);
-  background: rgba(56, 189, 248, 0.12);
+  border-color: #38bdf8;
+  background: rgba(56, 189, 248, 0.16);
+  color: #e0f2fe;
+  transform: translateY(-1px);
+  box-shadow: 0 3px 12px rgba(56, 189, 248, 0.18);
 }
 
 .section-quick-pill.active {
-  background: var(--primary);
+  background: linear-gradient(135deg, rgba(139, 92, 246, 0.26), rgba(56, 189, 248, 0.22));
   border-color: var(--primary);
   color: #ffffff;
+  box-shadow: 0 3px 14px rgba(139, 92, 246, 0.26);
+}
+
+.section-quick-panel {
+  margin-top: 4px;
+}
+
+.section-quick-subbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+.section-quick-subtabs {
+  margin: 0;
+}
+
+.section-quick-heading {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.section-quick-back {
+  padding: 6px 14px;
+  border-radius: 50px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.section-quick-back:hover {
+  border-color: var(--primary);
+  color: var(--text-primary);
 }
 
 .section-quick-panel.hidden,
@@ -6101,7 +6151,7 @@ html.light-theme .theme-icon-moon {
   }
 
   .section-quick-pill {
-    padding: 6px 13px;
-    font-size: 0.78rem;
+    padding: 7px 13px;
+    font-size: 0.79rem;
   }
 }
