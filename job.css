@@ -6047,3 +6047,61 @@ html.light-theme .theme-icon-moon {
     transition: none !important;
   }
 }
+
+/* Section header quick update pills (Admit / Result / Answer key) */
+.section-header-with-pills {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.section-quick-pills {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.section-quick-pill {
+  padding: 7px 16px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--primary);
+  font-size: 0.84rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: var(--transition);
+  white-space: nowrap;
+}
+
+.section-quick-pill:hover {
+  border-color: var(--primary);
+  background: rgba(56, 189, 248, 0.12);
+}
+
+.section-quick-pill.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #ffffff;
+}
+
+.section-quick-panel.hidden,
+.posts-list.hidden {
+  display: none !important;
+}
+
+@media (max-width: 768px) {
+  .section-header-with-pills .section-quick-pills {
+    order: 3;
+    width: 100%;
+    justify-content: flex-start;
+  }
+
+  .section-quick-pill {
+    padding: 6px 13px;
+    font-size: 0.78rem;
+  }
+}

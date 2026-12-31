@@ -31,18 +31,6 @@
       },
       "tables": [
         {
-          "heading": "PET/PST Qualifying & DME/DV Shortlist Summary (All India)",
-          "scope": "summary",
-          "headers": ["Stage / Category", "Male", "Female", "Total"],
-          "rows": [
-            ["Shortlisted for PET / PST", "—", "—", "1,97,412"],
-            ["Appeared in PET / PST", "—", "—", "1,22,465"],
-            ["Qualified in PET / PST", "61,357", "5,542", "66,899"],
-            ["Shortlisted for DME / DV", "43,657", "3,638", "47,295"],
-            ["Withheld Cases (List-III & IV)", "1,254", "52", "1,306"]
-          ]
-        },
-        {
           "heading": "All-India SSF Cut-Off Marks (Male PET/PST & DME Shortlist — Out of 160)",
           "scope": "ssf",
           "headers": ["Category", "PET/PST Shortlist (Male)", "DME/DV Stage (Male Approx.)"],

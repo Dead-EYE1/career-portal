@@ -1687,12 +1687,93 @@ window.showToast = function(message, type = 'info') {
 // ---- TAB UTILITY: OPEN ARCHIVED JOBS TAB ----
 function openArchivedJobsTab(e) {
   if (e) e.preventDefault();
+  const wrapper = document.querySelector('.tabs-wrapper');
+  const archivedContent = document.getElementById('archived-jobs-container');
+  if (wrapper && archivedContent) {
+    wrapper.querySelectorAll('.job-tab').forEach(t => t.classList.remove('active'));
+    wrapper.querySelectorAll('.job-tab-content').forEach(c => c.classList.remove('active'));
+    archivedContent.classList.add('active');
+    const section = document.getElementById("archived-jobs-section");
+    if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return;
+  }
   const tabBtn = document.querySelector('.job-tab[data-target="archived-jobs-container"]');
   if (tabBtn) {
     tabBtn.click();
     const section = document.getElementById("archived-jobs-section");
     if (section) section.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
+}
+
+// ---- SECTION QUICK FILTER PILLS (Admit / Result / Answer key) ----
+function isAssamResultItem(item) {
+  const text = `${item.category || ''} ${item.organization || ''} ${item.exam_name || ''} ${item.title || ''}`.toLowerCase();
+  return /\bassam\b|\bapsc\b|\badre\b|\bslprb\b|\bseba\b/.test(text);
+}
+
+function filterQuickSectionItems(scope, filterType) {
+  const source = (allResultAdmitData || []).filter(item => {
+    const assamMatch = isAssamResultItem(item);
+    return scope === 'assam' ? assamMatch : !assamMatch;
+  });
+
+  const filtered = source.filter(item => {
+    const tagType = `${item.type || ''} ${item.tag || ''}`.toLowerCase();
+    const fullText = `${tagType} ${item.title || ''}`.toLowerCase();
+    if (filterType === 'admit') return tagType.includes('admit');
+    if (filterType === 'result') return tagType.includes('result') && !item.is_previous_year;
+    if (filterType === 'answer-key') return /answer[\s-]*key/.test(fullText);
+    return false;
+  });
+
+  return [...filtered].sort((a, b) => {
+    if (a.featured && !b.featured) return -1;
+    if (!a.featured && b.featured) return 1;
+    const tA = new Date(a.raw_date || a.date || 0).getTime() || 0;
+    const tB = new Date(b.raw_date || b.date || 0).getTime() || 0;
+    return tB - tA;
+  });
+}
+
+function toggleSectionQuickFilter(scope, filterType, btn) {
+  const sectionId = scope === 'assam' ? 'assam-jobs-section' : 'central-jobs-section';
+  const jobsListId = scope === 'assam' ? 'assam-posts-list' : 'central-posts-list';
+  const quickPanelId = scope === 'assam' ? 'assam-quick-updates' : 'central-quick-updates';
+
+  const section = document.getElementById(sectionId);
+  const jobsList = document.getElementById(jobsListId);
+  const quickPanel = document.getElementById(quickPanelId);
+  if (!section || !jobsList || !quickPanel) return;
+
+  const isAlreadyActive = btn && btn.classList.contains('active');
+  section.querySelectorAll('.section-quick-pill').forEach(p => p.classList.remove('active'));
+
+  if (isAlreadyActive) {
+    quickPanel.classList.add('hidden');
+    quickPanel.innerHTML = '';
+    jobsList.classList.remove('hidden');
+    return;
+  }
+
+  if (btn) btn.classList.add('active');
+  const items = filterQuickSectionItems(scope, filterType);
+  const labelMap = { admit: 'Admit Cards', result: 'Results', 'answer-key': 'Answer Keys' };
+  const label = labelMap[filterType] || 'Updates';
+
+  if (items.length === 0) {
+    quickPanel.innerHTML = `
+      <div class="empty-state" style="grid-column: 1 / -1; padding: 28px 16px; text-align: center;">
+        <div class="empty-state-icon" style="font-size: 2.2rem; margin-bottom: 8px;">📋</div>
+        <p style="font-size: 0.98rem; color: var(--text-color); margin-bottom: 6px;">No ${label.toLowerCase()} available for ${scope === 'assam' ? 'Assam State' : 'Central Govt & Banking'} yet.</p>
+        <p class="empty-state-hint">Click the active pill again to return to jobs.</p>
+      </div>
+    `;
+  } else {
+    quickPanel.innerHTML = generateResultAdmitHTML(items);
+  }
+
+  jobsList.classList.add('hidden');
+  quickPanel.classList.remove('hidden');
 }
 
 // ── Firebase Auth for Home Page (Merged from home-auth.js) ──────────────
@@ -1952,6 +2033,7 @@ function initHomeAuth() {
 
 // EXPORT TO GLOBAL SCOPE FOR INLINE SCRIPTS
 window.openArchivedJobsTab = openArchivedJobsTab;
+window.toggleSectionQuickFilter = toggleSectionQuickFilter;
 window.isExpired = isExpired;
 window.wrapTablesInResponsiveDiv = wrapTablesInResponsiveDiv;
 window.getBadgeClass = getBadgeClass;
