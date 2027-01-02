@@ -105,12 +105,8 @@
   ],
   "rewrites": [
     {
-      "source": "/app",
-      "destination": "/app.html"
-    },
-    {
       "source": "/app/",
-      "destination": "/app.html"
+      "destination": "/app"
     },
     {
       "source": "/((?!.*\\.(?:css|js|svg|png|jpg|jpeg|gif|json|ico|txt|xml|webmanifest)$).*)",
@@ -118,48 +114,132 @@
       "destination": "/mock-test/mocktest"
     },
     {
-      "source": "/privacy-policy",
-      "destination": "/privacy-policy.html"
-    },
-    {
       "source": "/privacy-policy/",
-      "destination": "/privacy-policy.html"
+      "destination": "/privacy-policy"
     },
     {
       "source": "/sitemap.xml",
       "destination": "/api/sitemap"
     },
     {
+      "source": "/student-tools",
+      "destination": "/tools/student-tools"
+    },
+    {
+      "source": "/student-tools/",
+      "destination": "/tools/student-tools"
+    },
+    {
+      "source": "/tools",
+      "destination": "/tools/student-tools"
+    },
+    {
+      "source": "/tools/",
+      "destination": "/tools/student-tools"
+    },
+    {
+      "source": "/bg-remover",
+      "destination": "/tools/bg-remover"
+    },
+    {
+      "source": "/bg-remover/",
+      "destination": "/tools/bg-remover"
+    },
+    {
+      "source": "/background-remover",
+      "destination": "/tools/bg-remover"
+    },
+    {
+      "source": "/background-remover/",
+      "destination": "/tools/bg-remover"
+    },
+    {
+      "source": "/image-to-pdf",
+      "destination": "/tools/image-to-pdf"
+    },
+    {
+      "source": "/image-to-pdf/",
+      "destination": "/tools/image-to-pdf"
+    },
+    {
+      "source": "/pdf-to-image",
+      "destination": "/tools/pdf-to-image"
+    },
+    {
+      "source": "/pdf-to-image/",
+      "destination": "/tools/pdf-to-image"
+    },
+    {
+      "source": "/compressor",
+      "destination": "/tools/compressor"
+    },
+    {
+      "source": "/compressor/",
+      "destination": "/tools/compressor"
+    },
+    {
+      "source": "/image-compressor",
+      "destination": "/tools/compressor"
+    },
+    {
+      "source": "/image-compressor/",
+      "destination": "/tools/compressor"
+    },
+    {
+      "source": "/pdf-compressor",
+      "destination": "/tools/compressor"
+    },
+    {
+      "source": "/pdf-compressor/",
+      "destination": "/tools/compressor"
+    },
+    {
+      "source": "/ssc-bmi-calculator",
+      "destination": "/tools/bmi-calculator"
+    },
+    {
+      "source": "/ssc-bmi-calculator/",
+      "destination": "/tools/bmi-calculator"
+    },
+    {
+      "source": "/bmi-calculator",
+      "destination": "/tools/bmi-calculator"
+    },
+    {
+      "source": "/bmi-calculator/",
+      "destination": "/tools/bmi-calculator"
+    },
+    {
       "source": "/current-affairs",
-      "destination": "/tools/current-affairs.html"
+      "destination": "/tools/current-affairs"
     },
     {
       "source": "/current-affairs/",
-      "destination": "/tools/current-affairs.html"
+      "destination": "/tools/current-affairs"
     },
     {
       "source": "/age-calculator",
-      "destination": "/tools/age-calculator.html"
+      "destination": "/tools/age-calculator"
     },
     {
       "source": "/age-calculator/",
-      "destination": "/tools/age-calculator.html"
+      "destination": "/tools/age-calculator"
     },
     {
       "source": "/cutoff-predictor",
-      "destination": "/tools/cutoff-predictor.html"
+      "destination": "/tools/cutoff-predictor"
     },
     {
       "source": "/cutoff-predictor/",
-      "destination": "/tools/cutoff-predictor.html"
+      "destination": "/tools/cutoff-predictor"
     },
     {
       "source": "/mockola/:slug",
-      "destination": "/mock-test/exams/:slug.html"
+      "destination": "/mock-test/exams/:slug"
     },
     {
       "source": "/mockola/:slug/",
-      "destination": "/mock-test/exams/:slug.html"
+      "destination": "/mock-test/exams/:slug"
     },
     {
       "source": "/mockola",

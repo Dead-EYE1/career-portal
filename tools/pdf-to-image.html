@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>PDF to Image Converter Free (PDF to PNG / JPG + ZIP) | NJ Hub</title>
+  <meta name="description"
+    content="Free browser-based PDF to Image converter. Extract every PDF page into crisp PNG or JPG images and download individually or all together in a ZIP file." />
+  <meta name="keywords"
+    content="pdf to image converter free, pdf to jpg online, pdf to png high resolution, extract pdf pages zip nj hub" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+  <meta name="theme-color" content="#0F172A" />
+  <link rel="canonical" href="https://www.newjobupdates.in/pdf-to-image" />
+
+  <meta property="og:locale" content="en_IN" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://www.newjobupdates.in/pdf-to-image" />
+  <meta property="og:site_name" content="NJ Hub &amp; MockOla" />
+  <meta property="og:title" content="PDF to Image Converter Free (PNG / JPG + ZIP) | NJ Hub" />
+  <meta property="og:description"
+    content="Convert PDF pages into crisp PNG or JPG images directly in your browser — download per page or all in one ZIP." />
+  <meta property="og:image" content="https://www.newjobupdates.in/assets/og-image.png" />
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        "name": "NJ Hub PDF to Image Converter",
+        "url": "https://www.newjobupdates.in/pdf-to-image",
+        "applicationCategory": "UtilityApplication",
+        "operatingSystem": "All",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "INR" },
+        "description": "Extract pages from PDF files into high-resolution PNG or JPG images and export individually or as a ZIP archive."
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "NJ Hub", "item": "https://www.newjobupdates.in/" },
+          { "@type": "ListItem", "position": 2, "name": "Student Tools", "item": "https://www.newjobupdates.in/student-tools" },
+          { "@type": "ListItem", "position": 3, "name": "PDF to Image", "item": "https://www.newjobupdates.in/pdf-to-image" }
+        ]
+      }
+    ]
+  }
+  </script>
+
+  <link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon-96x96.png">
+  <link rel="icon" type="image/png" sizes="48x48" href="/assets/favicon-48x48.png">
+  <link rel="icon" href="/favicon.ico" type="image/x-icon" sizes="any">
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <link rel="stylesheet" href="/tools/tools-common.css?v=1">
+  <script>
+    if (localStorage.getItem('theme') === 'light' || localStorage.getItem('mocktest_theme') === 'light') {
+      document.documentElement.classList.add('light-theme');
+    }
+  </script>
+  <style>
+    .pages-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+      gap: 14px; margin-top: 16px;
+    }
+    .page-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .page-card img { width: 100%; height: 220px; object-fit: contain; background: #fff; border-radius: 8px; }
+    .page-card-head { display: flex; justify-content: space-between; align-items: center; font-size: 0.78rem; font-weight: 700; }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <a href="/student-tools" class="brand">
+        <img src="/logo.svg?v=95" alt="NJ Hub Logo" width="34" height="34" />
+        <span>NJ Hub • PDF to Image</span>
+      </a>
+      <nav class="nav-links" aria-label="Tool navigation">
+        <a href="/student-tools" class="pill-link">🧰 All Tools</a>
+        <a href="/image-to-pdf" class="pill-link">📄 Image to PDF</a>
+        <a href="/compressor" class="pill-link">🗜️ Compressor</a>
+        <a href="/mockola" class="pill-link" data-mockola-link>📝 MockOla Tests</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="card">
+        <span class="kicker">CRISP PNG / JPG EXPORT • DOWNLOAD ALL IN ZIP</span>
+        <h1>PDF to Image Converter</h1>
+        <p class="lead">Convert admit cards, result notices, syllabus sheets, or marksheet PDFs into clear PNG or JPG images. Works completely inside your browser.</p>
+
+        <div class="form-grid" style="margin-bottom: 14px;">
+          <div class="field">
+            <label for="p2i-format">Output Format</label>
+            <select id="p2i-format">
+              <option value="image/jpeg">JPG (Smaller Size for Upload)</option>
+              <option value="image/png">PNG (Lossless Sharp Text)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="p2i-scale">Resolution Quality</label>
+            <select id="p2i-scale">
+              <option value="1.5">Standard (1.5x Fast)</option>
+              <option value="2.0" selected>High Clarity (2x Recommended)</option>
+              <option value="2.75">Ultra Crisp (2.75x Print)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="dropzone" id="p2i-dropzone" tabindex="0" role="button" aria-label="Upload PDF file">
+          <input type="file" id="p2i-file-input" accept="application/pdf,.pdf" class="hidden" />
+          <div class="dropzone-icon">🖼️</div>
+          <div class="dropzone-title">Tap or Drop a PDF File Here</div>
+          <div class="dropzone-sub">Up to 40 pages rendered cleanly right on your device</div>
+        </div>
+
+        <div id="p2i-results" class="hidden" style="margin-top: 16px;">
+          <div class="btn-row" style="margin-top: 0;">
+            <button type="button" class="btn-primary" id="dl-zip-btn">📦 Download All Pages (.zip)</button>
+            <button type="button" class="btn-secondary" id="rerender-btn">🔄 Re-Render With Current Settings</button>
+          </div>
+          <p class="status-line" id="p2i-status"></p>
+          <div class="pages-grid" id="pages-grid"></div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      © 2027 <a href="/">NJ Hub (newjobupdates.in)</a> · <a href="/student-tools">All Student Tools</a> · <a href="/image-to-pdf">Image to PDF</a> · <a href="/compressor">Compressor</a>
+    </footer>
+  </div>
+
+  <script src="/tools/tools-common.js?v=1"></script>
+  <script>
+    const dropzone = document.getElementById('p2i-dropzone');
+    const fileInput = document.getElementById('p2i-file-input');
+    const resultsWrap = document.getElementById('p2i-results');
+    const pagesGrid = document.getElementById('pages-grid');
+    const statusEl = document.getElementById('p2i-status');
+
+    let currentPdfFile = null;
+    let renderedPages = []; // Array<{ pageNum, name, blob, previewUrl, size }>
+
+    dropzone.addEventListener('click', () => fileInput.click());
+    dropzone.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); }
+    });
+    dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('is-dragover'); });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('is-dragover'));
+    dropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropzone.classList.remove('is-dragover');
+      if (e.dataTransfer.files && e.dataTransfer.files[0]) startPdf(e.dataTransfer.files[0]);
+    });
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files && e.target.files[0]) startPdf(e.target.files[0]);
+    });
+
+    document.getElementById('rerender-btn').addEventListener('click', () => {
+      if (currentPdfFile) startPdf(currentPdfFile);
+    });
+
+    async function startPdf(file) {
+      if (!file || (!file.type.includes('pdf') && !file.name.toLowerCase().endsWith('.pdf'))) {
+        alert('Please choose a valid .pdf file.');
+        return;
+      }
+      currentPdfFile = file;
+      const baseName = file.name.replace(/\.pdf$/i, '') || 'page';
+      const mime = document.getElementById('p2i-format').value;
+      const ext = mime === 'image/png' ? 'png' : 'jpg';
+      const scale = Number(document.getElementById('p2i-scale').value) || 2;
+
+      renderedPages.forEach((p) => URL.revokeObjectURL(p.previewUrl));
+      renderedPages = [];
+      pagesGrid.innerHTML = '';
+      resultsWrap.classList.remove('hidden');
+      statusEl.textContent = 'Loading PDF reader engine...';
+
+      try {
+        const pdfjs = await NJTools.loadPdfJs();
+        const data = new Uint8Array(await file.arrayBuffer());
+        const pdfDoc = await pdfjs.getDocument({ data }).promise;
+        const maxPages = Math.min(pdfDoc.numPages, 40);
+
+        for (let i = 1; i <= maxPages; i++) {
+          statusEl.textContent = `Rendering page ${i} of ${maxPages}...`;
+          const page = await pdfDoc.getPage(i);
+          const viewport = page.getViewport({ scale });
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.ceil(viewport.width);
+          canvas.height = Math.ceil(viewport.height);
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          await page.render({ canvasContext: ctx, viewport }).promise;
+
+          const blob = await NJTools.canvasToBlob(canvas, mime, 0.9);
+          const previewUrl = URL.createObjectURL(blob);
+          const pageFileName = `${baseName}-page-${String(i).padStart(2, '0')}.${ext}`;
+          const item = { pageNum: i, name: pageFileName, blob, previewUrl, size: blob.size };
+          renderedPages.push(item);
+
+          const card = document.createElement('div');
+          card.className = 'page-card';
+          const head = document.createElement('div');
+          head.className = 'page-card-head';
+          head.innerHTML = `<span>Page ${i}</span><span style="color:var(--muted)">${NJTools.formatBytes(blob.size)}</span>`;
+          const img = document.createElement('img');
+          img.src = previewUrl;
+          img.alt = `PDF Page ${i}`;
+          const dlBtn = document.createElement('button');
+          dlBtn.type = 'button';
+          dlBtn.className = 'btn-secondary';
+          dlBtn.textContent = `⬇ Download .${ext.toUpperCase()}`;
+          dlBtn.onclick = () => NJTools.downloadBlob(item.blob, item.name);
+
+          card.append(head, img, dlBtn);
+          pagesGrid.appendChild(card);
+        }
+
+        const extra = pdfDoc.numPages > 40 ? ` (first 40 of ${pdfDoc.numPages} pages rendered)` : '';
+        statusEl.textContent = `Done! Extracted ${renderedPages.length} image${renderedPages.length > 1 ? 's' : ''}${extra}.`;
+      } catch (err) {
+        statusEl.textContent = 'Could not read PDF: ' + err.message;
+      }
+    }
+
+    document.getElementById('dl-zip-btn').addEventListener('click', async () => {
+      if (!renderedPages.length) return;
+      const zipFiles = [];
+      for (const p of renderedPages) {
+        zipFiles.push({ name: p.name, bytes: new Uint8Array(await p.blob.arrayBuffer()) });
+      }
+      const zipBlob = NJTools.buildZipFromFiles(zipFiles);
+      const base = (currentPdfFile?.name || 'pages').replace(/\.pdf$/i, '');
+      NJTools.downloadBlob(zipBlob, `${base}-images.zip`);
+    });
+  </script>
+</body>
+
+</html>

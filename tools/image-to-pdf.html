@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Image to PDF Converter Free (JPG/PNG to PDF Online) | NJ Hub</title>
+  <meta name="description"
+    content="Free offline-ready Image to PDF Converter for Indian Govt Exam documents, marksheets, and certificates. Convert multiple JPG, PNG, WebP photos to A4 or Letter PDF without watermark or uploads." />
+  <meta name="keywords"
+    content="image to pdf converter free, jpg to pdf online without watermark, png to pdf maker, combine photos into pdf for ssc form, nj hub student tools" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+  <meta name="theme-color" content="#0F172A" />
+  <link rel="canonical" href="https://www.newjobupdates.in/image-to-pdf" />
+
+  <meta property="og:locale" content="en_IN" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://www.newjobupdates.in/image-to-pdf" />
+  <meta property="og:site_name" content="NJ Hub &amp; MockOla" />
+  <meta property="og:title" content="Image to PDF Converter Free (JPG/PNG to A4 PDF) | NJ Hub" />
+  <meta property="og:description"
+    content="Combine multiple photos or marksheets into one crisp A4 PDF instantly in your browser — 100% private and offline capable." />
+  <meta property="og:image" content="https://www.newjobupdates.in/assets/og-image.png" />
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        "name": "NJ Hub Image to PDF Converter",
+        "url": "https://www.newjobupdates.in/image-to-pdf",
+        "applicationCategory": "UtilityApplication",
+        "operatingSystem": "All",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "INR" },
+        "description": "Combine multiple JPG, PNG, or WebP images into a multi-page A4/Letter PDF directly in the browser with custom page ordering and compression."
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "NJ Hub", "item": "https://www.newjobupdates.in/" },
+          { "@type": "ListItem", "position": 2, "name": "Student Tools", "item": "https://www.newjobupdates.in/student-tools" },
+          { "@type": "ListItem", "position": 3, "name": "Image to PDF", "item": "https://www.newjobupdates.in/image-to-pdf" }
+        ]
+      }
+    ]
+  }
+  </script>
+
+  <link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon-96x96.png">
+  <link rel="icon" type="image/png" sizes="48x48" href="/assets/favicon-48x48.png">
+  <link rel="icon" href="/favicon.ico" type="image/x-icon" sizes="any">
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <link rel="stylesheet" href="/tools/tools-common.css?v=1">
+  <script>
+    if (localStorage.getItem('theme') === 'light' || localStorage.getItem('mocktest_theme') === 'light') {
+      document.documentElement.classList.add('light-theme');
+    }
+  </script>
+  <style>
+    .img-queue {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+      gap: 12px; margin-top: 16px;
+    }
+    .img-item {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 10px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .img-item img { width: 100%; height: 140px; object-fit: cover; border-radius: 8px; background: #0b1222; }
+    .img-item-name { font-size: 0.78rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .img-item-meta { font-size: 0.72rem; color: var(--muted); }
+    .img-item-actions { display: flex; gap: 6px; }
+    .img-mini-btn {
+      flex: 1; padding: 5px 6px; border-radius: 7px; border: 1px solid var(--border);
+      background: var(--surface-soft); color: var(--text); font-size: 0.76rem; font-weight: 700; cursor: pointer;
+    }
+    .img-mini-btn.del { color: var(--danger); }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <a href="/student-tools" class="brand">
+        <img src="/logo.svg?v=95" alt="NJ Hub Logo" width="34" height="34" />
+        <span>NJ Hub • Image to PDF</span>
+      </a>
+      <nav class="nav-links" aria-label="Tool navigation">
+        <a href="/student-tools" class="pill-link">🧰 All Tools</a>
+        <a href="/pdf-to-image" class="pill-link">🖼️ PDF to Image</a>
+        <a href="/compressor" class="pill-link">🗜️ Compressor</a>
+        <a href="/mockola" class="pill-link" data-mockola-link>📝 MockOla Tests</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="card">
+        <span class="kicker">OFFLINE READY • ZERO WATERMARK • MULTI-PAGE PDF</span>
+        <h1>Image to PDF Converter (JPG, PNG, WebP → PDF)</h1>
+        <p class="lead">Select photos, marksheets, or admit documents, arrange page order, set A4/Letter layout, and create a portal-ready PDF right on your phone or PC.</p>
+
+        <div class="dropzone" id="i2p-dropzone" tabindex="0" role="button" aria-label="Add images">
+          <input type="file" id="i2p-file-input" accept="image/*" multiple class="hidden" />
+          <div class="dropzone-icon">📄</div>
+          <div class="dropzone-title">Tap or Drop Images Here (Multiple Allowed)</div>
+          <div class="dropzone-sub">Select marksheets, certificates, ID cards — ordered cleanly into pages</div>
+        </div>
+
+        <div id="i2p-controls" class="hidden" style="margin-top: 16px;">
+          <div class="form-grid-3">
+            <div class="field">
+              <label for="pdf-page-size">Page Size</label>
+              <select id="pdf-page-size">
+                <option value="a4">A4 (Standard Govt Form)</option>
+                <option value="letter">US Letter</option>
+                <option value="fit">Original Image Size (Exact Fit)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="pdf-orientation">Orientation</label>
+              <select id="pdf-orientation">
+                <option value="auto">Auto (Match Each Image)</option>
+                <option value="portrait">Portrait (Vertical)</option>
+                <option value="landscape">Landscape (Horizontal)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="pdf-margin">Page Margin</label>
+              <select id="pdf-margin">
+                <option value="28.35">Small (10 mm)</option>
+                <option value="0">None (0 mm Edge-to-Edge)</option>
+                <option value="56.7">Standard (20 mm)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-grid" style="margin-top: 12px;">
+            <div class="field">
+              <label for="pdf-quality">Image Compression Quality</label>
+              <select id="pdf-quality">
+                <option value="0.90">High Clarity (90%)</option>
+                <option value="0.75" selected>Balanced Portal Size (75%)</option>
+                <option value="0.55">Compact Light Size (55%)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="pdf-filename">Output File Name</label>
+              <input type="text" id="pdf-filename" value="NJHub-Documents" />
+            </div>
+          </div>
+
+          <div class="img-queue" id="img-queue"></div>
+
+          <div class="btn-row">
+            <button type="button" class="btn-primary" id="build-pdf-btn">📄 Create &amp; Download PDF</button>
+            <button type="button" class="btn-secondary" id="add-more-btn">➕ Add More Images</button>
+            <button type="button" class="btn-secondary" id="clear-queue-btn">🗑 Clear All</button>
+          </div>
+          <p class="status-line" id="i2p-status"></p>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      © 2027 <a href="/">NJ Hub (newjobupdates.in)</a> · <a href="/student-tools">All Student Tools</a> · <a href="/pdf-to-image">PDF to Image</a> · <a href="/compressor">PDF Compressor</a>
+    </footer>
+  </div>
+
+  <script src="/tools/tools-common.js?v=1"></script>
+  <script>
+    const dropzone = document.getElementById('i2p-dropzone');
+    const fileInput = document.getElementById('i2p-file-input');
+    const controls = document.getElementById('i2p-controls');
+    const queueEl = document.getElementById('img-queue');
+    const statusEl = document.getElementById('i2p-status');
+
+    let imageItems = [];
+
+    dropzone.addEventListener('click', () => fileInput.click());
+    dropzone.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); }
+    });
+    dropzone.addEventListener('dragover', (e) => { e.preventDefault(); dropzone.classList.add('is-dragover'); });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('is-dragover'));
+    dropzone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      dropzone.classList.remove('is-dragover');
+      if (e.dataTransfer.files) addFiles(e.dataTransfer.files);
+    });
+    fileInput.addEventListener('change', (e) => {
+      if (e.target.files) addFiles(e.target.files);
+      fileInput.value = '';
+    });
+
+    document.getElementById('add-more-btn').addEventListener('click', () => fileInput.click());
+    document.getElementById('clear-queue-btn').addEventListener('click', () => {
+      imageItems.forEach((it) => URL.revokeObjectURL(it.previewUrl));
+      imageItems = [];
+      renderQueue();
+    });
+
+    function addFiles(fileList) {
+      const files = Array.from(fileList).filter((f) => f.type.startsWith('image/'));
+      if (!files.length) {
+        statusEl.textContent = 'Please select valid image files (JPG, PNG, or WebP).';
+        return;
+      }
+      files.forEach((file) => {
+        imageItems.push({
+          file,
+          name: file.name,
+          size: file.size,
+          previewUrl: URL.createObjectURL(file)
+        });
+      });
+      renderQueue();
+    }
+
+    function moveItem(idx, delta) {
+      const target = idx + delta;
+      if (target < 0 || target >= imageItems.length) return;
+      const tmp = imageItems[idx];
+      imageItems[idx] = imageItems[target];
+      imageItems[target] = tmp;
+      renderQueue();
+    }
+
+    function removeItem(idx) {
+      const [removed] = imageItems.splice(idx, 1);
+      if (removed) URL.revokeObjectURL(removed.previewUrl);
+      renderQueue();
+    }
+
+    function renderQueue() {
+      controls.classList.toggle('hidden', imageItems.length === 0);
+      if (!imageItems.length) {
+        queueEl.innerHTML = '';
+        statusEl.textContent = '';
+        return;
+      }
+      queueEl.innerHTML = '';
+      imageItems.forEach((item, idx) => {
+        const card = document.createElement('div');
+        card.className = 'img-item';
+        const img = document.createElement('img');
+        img.src = item.previewUrl;
+        img.alt = `Page ${idx + 1}: ${item.name}`;
+
+        const title = document.createElement('div');
+        title.className = 'img-item-name';
+        title.textContent = `Page ${idx + 1} · ${item.name}`;
+
+        const meta = document.createElement('div');
+        meta.className = 'img-item-meta';
+        meta.textContent = NJTools.formatBytes(item.size);
+
+        const actions = document.createElement('div');
+        actions.className = 'img-item-actions';
+
+        const leftBtn = document.createElement('button');
+        leftBtn.type = 'button';
+        leftBtn.className = 'img-mini-btn';
+        leftBtn.textContent = '←';
+        leftBtn.disabled = idx === 0;
+        leftBtn.onclick = () => moveItem(idx, -1);
+
+        const rightBtn = document.createElement('button');
+        rightBtn.type = 'button';
+        rightBtn.className = 'img-mini-btn';
+        rightBtn.textContent = '→';
+        rightBtn.disabled = idx === imageItems.length - 1;
+        rightBtn.onclick = () => moveItem(idx, 1);
+
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.className = 'img-mini-btn del';
+        delBtn.textContent = '✕';
+        delBtn.onclick = () => removeItem(idx);
+
+        actions.append(leftBtn, rightBtn, delBtn);
+        card.append(img, title, meta, actions);
+        queueEl.appendChild(card);
+      });
+      statusEl.textContent = `${imageItems.length} page${imageItems.length > 1 ? 's' : ''} ready to convert into PDF.`;
+    }
+
+    document.getElementById('build-pdf-btn').addEventListener('click', async () => {
+      if (!imageItems.length) return;
+      const btn = document.getElementById('build-pdf-btn');
+      btn.disabled = true;
+      statusEl.textContent = 'Generating PDF pages...';
+
+      try {
+        const pageSize = document.getElementById('pdf-page-size').value;
+        const orientation = document.getElementById('pdf-orientation').value;
+        const marginPt = Number(document.getElementById('pdf-margin').value);
+        const quality = Number(document.getElementById('pdf-quality').value);
+        const rawName = (document.getElementById('pdf-filename').value || 'NJHub-Documents').trim().replace(/\.pdf$/i, '');
+
+        const pages = [];
+        for (let i = 0; i < imageItems.length; i++) {
+          statusEl.textContent = `Processing page ${i + 1} of ${imageItems.length}...`;
+          const img = await NJTools.loadImageFromFile(imageItems[i].file);
+          let w = img.naturalWidth || img.width;
+          let h = img.naturalHeight || img.height;
+          if (w > 2200 || h > 2200) {
+            const s = Math.min(2200 / w, 2200 / h);
+            w = Math.round(w * s);
+            h = Math.round(h * s);
+          }
+          const canvas = NJTools.renderToJpegCanvas(img, w, h, '#ffffff');
+          const jpgBlob = await NJTools.canvasToBlob(canvas, 'image/jpeg', quality);
+          const jpgBytes = new Uint8Array(await jpgBlob.arrayBuffer());
+          pages.push({ bytes: jpgBytes, pxW: w, pxH: h, pageSize, orientation, marginPt });
+        }
+
+        const pdfBlob = NJTools.buildPdfFromJpegs(pages);
+        NJTools.downloadBlob(pdfBlob, `${rawName || 'NJHub-Documents'}.pdf`);
+        statusEl.textContent = `Done! Created ${pages.length}-page PDF (${NJTools.formatBytes(pdfBlob.size)}).`;
+      } catch (err) {
+        statusEl.textContent = 'Error building PDF: ' + err.message;
+      } finally {
+        btn.disabled = false;
+      }
+    });
+  </script>
+</body>
+
+</html>

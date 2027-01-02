@@ -7928,7 +7928,68 @@ async function checkForAppUpdate() {
   }
 }
 
+function rewriteLocalPortalAndToolLinks() {
+  const isNative = nativeBridge.isCapacitorApp() || Boolean(window.__MOCKOLA_LOCAL_MATHJAX__);
+  const isLocalHost = window.location.hostname === 'localhost'
+    || window.location.hostname === '127.0.0.1'
+    || window.location.protocol === 'file:';
+  if (!isNative && !isLocalHost) return;
+
+  const toolBase = isNative ? './tools' : '/tools';
+  const toolMap = {
+    '/student-tools': `${toolBase}/student-tools.html`,
+    '/tools': `${toolBase}/student-tools.html`,
+    '/bg-remover': `${toolBase}/bg-remover.html`,
+    '/background-remover': `${toolBase}/bg-remover.html`,
+    '/image-to-pdf': `${toolBase}/image-to-pdf.html`,
+    '/pdf-to-image': `${toolBase}/pdf-to-image.html`,
+    '/compressor': `${toolBase}/compressor.html`,
+    '/image-compressor': `${toolBase}/compressor.html`,
+    '/pdf-compressor': `${toolBase}/compressor.html`,
+    '/ssc-bmi-calculator': `${toolBase}/bmi-calculator.html`,
+    '/bmi-calculator': `${toolBase}/bmi-calculator.html`,
+    '/current-affairs': `${toolBase}/current-affairs.html`,
+    '/age-calculator': `${toolBase}/age-calculator.html`,
+    '/cutoff-predictor': `${toolBase}/cutoff-predictor.html`
+  };
+
+  document.querySelectorAll('a[href]').forEach((a) => {
+    const rawHref = a.getAttribute('href') || '';
+    if (!rawHref.startsWith('/')) return;
+
+    const cleanPath = rawHref.split(/[?#]/)[0].replace(/\/+$/, '') || '/';
+    const suffix = rawHref.slice(rawHref.split(/[?#]/)[0].length);
+
+    if (toolMap[cleanPath]) {
+      a.href = toolMap[cleanPath] + suffix;
+      return;
+    }
+
+    if (cleanPath.startsWith('/mockola/')) {
+      const slug = cleanPath.slice('/mockola/'.length);
+      if (slug) {
+        a.href = isNative
+          ? `https://www.newjobupdates.in/mockola/${slug}${suffix}`
+          : `/mock-test/exams/${slug}.html${suffix}`;
+      }
+      return;
+    }
+
+    if (cleanPath === '/mockola') {
+      a.href = (isNative ? './index.html' : '/mock-test/mocktest.html') + suffix;
+      return;
+    }
+
+    if (isNative && cleanPath === '/') {
+      a.href = 'https://www.newjobupdates.in/';
+      a.target = '_blank';
+      a.rel = 'noopener noreferrer';
+    }
+  });
+}
+
 function bootMockOlaApp() {
+  rewriteLocalPortalAndToolLinks();
   nativeBridge.initCapacitorNativeFeatures({
     onBackPressed: handleAppBackNavigation,
     onAppResume: () => {

@@ -767,14 +767,47 @@ function initNewsletter() {
 // ---- LOCAL MOCKTEST LINK REWRITE & NAV ACTIVE STATE ----
 function rewriteLocalMocktestLinks() {
   if (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' || window.location.protocol === 'file:') {
-    document.querySelectorAll('a[href^="/mockola"], a[href="/mocktest"], a[href="/mocktest.html"]').forEach(a => {
+    const localPageMap = {
+      '/student-tools': '/tools/student-tools.html',
+      '/tools': '/tools/student-tools.html',
+      '/bg-remover': '/tools/bg-remover.html',
+      '/background-remover': '/tools/bg-remover.html',
+      '/image-to-pdf': '/tools/image-to-pdf.html',
+      '/pdf-to-image': '/tools/pdf-to-image.html',
+      '/compressor': '/tools/compressor.html',
+      '/image-compressor': '/tools/compressor.html',
+      '/pdf-compressor': '/tools/compressor.html',
+      '/ssc-bmi-calculator': '/tools/bmi-calculator.html',
+      '/bmi-calculator': '/tools/bmi-calculator.html',
+      '/current-affairs': '/tools/current-affairs.html',
+      '/age-calculator': '/tools/age-calculator.html',
+      '/cutoff-predictor': '/tools/cutoff-predictor.html',
+      '/about': '/about.html',
+      '/privacy-policy': '/privacy-policy.html',
+      '/app': '/app.html'
+    };
+
+    document.querySelectorAll('a[href]').forEach(a => {
       const rawHref = a.getAttribute('href') || '';
-      const qIndex = rawHref.indexOf('?');
-      const hIndex = rawHref.indexOf('#');
-      let suffix = '';
-      if (qIndex !== -1) suffix = rawHref.slice(qIndex);
-      else if (hIndex !== -1) suffix = rawHref.slice(hIndex);
-      a.href = '/mock-test/mocktest.html' + suffix;
+      if (!rawHref.startsWith('/')) return;
+
+      const cleanPath = rawHref.split(/[?#]/)[0].replace(/\/+$/, '') || '/';
+      const suffix = rawHref.slice(rawHref.split(/[?#]/)[0].length);
+
+      if (localPageMap[cleanPath]) {
+        a.href = localPageMap[cleanPath] + suffix;
+        return;
+      }
+
+      if (cleanPath.startsWith('/mockola/')) {
+        const slug = cleanPath.slice('/mockola/'.length);
+        if (slug) a.href = `/mock-test/exams/${slug}.html${suffix}`;
+        return;
+      }
+
+      if (cleanPath === '/mockola' || cleanPath === '/mocktest' || cleanPath === '/mocktest.html') {
+        a.href = '/mock-test/mocktest.html' + suffix;
+      }
     });
   }
 }

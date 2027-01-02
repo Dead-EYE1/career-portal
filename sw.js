@@ -1,5 +1,5 @@
 // MockOla Offline Service Worker (Zero-Warning Web App Install + Offline Shell)
-const CACHE_NAME = 'mockola-shell-v4';
+const CACHE_NAME = 'mockola-shell-v6';
 const RUNTIME_CACHE = 'mockola-runtime-v1';
 
 const APP_SHELL_URLS = [
@@ -7,7 +7,7 @@ const APP_SHELL_URLS = [
   '/app',
   '/mock-test/mocktest.css?v=107',
   '/mock-test/theme-light.css?v=101',
-  '/mock-test/mocktest.js?v=119',
+  '/mock-test/mocktest.js?v=121',
   '/mock-test/offline-store.js',
   '/mock-test/native-bridge.js',
   '/logo.svg?v=95',

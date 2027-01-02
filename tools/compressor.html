@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Image &amp; PDF Compressor Free (20KB, 50KB, 100KB Target Size) | NJ Hub</title>
+  <meta name="description"
+    content="Free Image & PDF Compressor tuned for SSC, UPSC, ADRE, Assam Police & RRB forms. Resize passport photos to 20-50 KB, signatures to 10-20 KB, and compress PDF files under 200 KB or 500 KB." />
+  <meta name="keywords"
+    content="image compressor 20kb to 50kb ssc, signature compressor 10kb to 20kb, pdf compressor under 200kb, reduce pdf size free, nj hub compressor" />
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+  <meta name="theme-color" content="#0F172A" />
+  <link rel="canonical" href="https://www.newjobupdates.in/compressor" />
+
+  <meta property="og:locale" content="en_IN" />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://www.newjobupdates.in/compressor" />
+  <meta property="og:site_name" content="NJ Hub &amp; MockOla" />
+  <meta property="og:title" content="SSC Photo (20–50KB), Signature (10–20KB) &amp; PDF Compressor | NJ Hub" />
+  <meta property="og:description"
+    content="Hit exact KB limits for Indian govt exam portal uploads cleanly inside your browser." />
+  <meta property="og:image" content="https://www.newjobupdates.in/assets/og-image.png" />
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebApplication",
+        "name": "NJ Hub Image & PDF Exact-KB Compressor",
+        "url": "https://www.newjobupdates.in/compressor",
+        "applicationCategory": "UtilityApplication",
+        "operatingSystem": "All",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "INR" },
+        "description": "Compress photos to exact KB presets (SSC 20-50KB, Signature 10-20KB) and reduce PDF size under portal limits."
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          { "@type": "ListItem", "position": 1, "name": "NJ Hub", "item": "https://www.newjobupdates.in/" },
+          { "@type": "ListItem", "position": 2, "name": "Student Tools", "item": "https://www.newjobupdates.in/student-tools" },
+          { "@type": "ListItem", "position": 3, "name": "Image & PDF Compressor", "item": "https://www.newjobupdates.in/compressor" }
+        ]
+      }
+    ]
+  }
+  </script>
+
+  <link rel="icon" type="image/png" sizes="96x96" href="/assets/favicon-96x96.png">
+  <link rel="icon" type="image/png" sizes="48x48" href="/assets/favicon-48x48.png">
+  <link rel="icon" href="/favicon.ico" type="image/x-icon" sizes="any">
+  <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <link rel="stylesheet" href="/tools/tools-common.css?v=1">
+  <script>
+    if (localStorage.getItem('theme') === 'light' || localStorage.getItem('mocktest_theme') === 'light') {
+      document.documentElement.classList.add('light-theme');
+    }
+  </script>
+</head>
+
+<body>
+  <div class="wrap">
+    <header class="topbar">
+      <a href="/student-tools" class="brand">
+        <img src="/logo.svg?v=95" alt="NJ Hub Logo" width="34" height="34" />
+        <span>NJ Hub • Compressor</span>
+      </a>
+      <nav class="nav-links" aria-label="Tool navigation">
+        <a href="/student-tools" class="pill-link">🧰 All Tools</a>
+        <a href="/bg-remover" class="pill-link">✂️ BG Remover</a>
+        <a href="/image-to-pdf" class="pill-link">📄 Img to PDF</a>
+        <a href="/mockola" class="pill-link" data-mockola-link>📝 MockOla Tests</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="card">
+        <span class="kicker">EXACT TARGET KB • GOVT PORTAL READY</span>
+        <h1>Image &amp; PDF Compressor (Target KB Size)</h1>
+        <p class="lead">Automatically match exact Indian exam upload limits — SSC Photo (20–50 KB), Signature (10–20 KB), or shrink bulky PDF marksheets &amp; certificates.</p>
+
+        <div class="tab-bar" role="tablist">
+          <button type="button" class="tab-btn active" id="tab-img-btn" onclick="switchCompressorTab('image')">🖼️ Image Compressor (KB)</button>
+          <button type="button" class="tab-btn" id="tab-pdf-btn" onclick="switchCompressorTab('pdf')">📄 PDF Compressor (Reduce MB/KB)</button>
+        </div>
+
+        <!-- IMAGE COMPRESSOR PANEL -->
+        <div id="panel-image">
+          <div class="form-grid-3" style="margin-bottom: 14px;">
+            <div class="field">
+              <label for="img-preset">Exam Form Preset</label>
+              <select id="img-preset">
+                <option value="ssc_photo">SSC / UPSC Photo (Max 45 KB · 3.5×4.5 cm)</option>
+                <option value="ssc_sign">SSC / RRB Signature (Max 18 KB · 4×2 cm)</option>
+                <option value="adre_photo">ADRE / Assam Police Photo (Max 50 KB)</option>
+                <option value="doc_150">Document / Certificate (Max 150 KB)</option>
+                <option value="custom">Custom Target KB</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="img-target-kb">Max Target Size (KB)</label>
+              <input type="number" id="img-target-kb" min="5" max="5000" value="45" />
+            </div>
+            <div class="field">
+              <label for="img-resize-mode">Dimension Mode</label>
+              <select id="img-resize-mode">
+                <option value="3.5x4.5">Passport Box (413×531 px)</option>
+                <option value="4x2">Signature Box (472×236 px)</option>
+                <option value="auto" selected>Keep Aspect (Smart Downscale If Needed)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="dropzone" id="img-dropzone" tabindex="0" role="button" aria-label="Upload image to compress">
+            <input type="file" id="img-file-input" accept="image/*" class="hidden" />
+            <div class="dropzone-icon">🗜️</div>
+            <div class="dropzone-title">Tap or Drop Photo / Document Image Here</div>
+            <div class="dropzone-sub">Automatic quality binary-search guarantees size under your KB limit</div>
+          </div>
+
+          <div class="result-box hidden" id="img-result-box">
+            <div class="metrics-grid">
+              <div class="metric-card"><span class="metric-val" id="img-orig-size">—</span><span class="metric-lbl">Original Size</span></div>
+              <div class="metric-card"><span class="metric-val" id="img-new-size">—</span><span class="metric-lbl">Compressed Size</span></div>
+              <div class="metric-card"><span class="metric-val" id="img-saved-pct">—</span><span class="metric-lbl">Saved</span></div>
+              <div class="metric-card"><span class="metric-val" id="img-new-dims">—</span><span class="metric-lbl">Dimensions</span></div>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn-primary" id="img-dl-btn">⬇ Download Compressed JPG</button>
+              <button type="button" class="btn-secondary" id="img-recompress-btn">🔄 Apply Updated Target KB</button>
+            </div>
+            <p class="status-line" id="img-status"></p>
+            <div class="preview-split">
+              <div class="preview-box"><h3>Before</h3><img id="img-before" alt="Original image" /></div>
+              <div class="preview-box"><h3>After Compression</h3><img id="img-after" alt="Compressed image" /></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- PDF COMPRESSOR PANEL -->
+        <div id="panel-pdf" class="hidden">
+          <div class="form-grid" style="margin-bottom: 14px;">
+            <div class="field">
+              <label for="pdf-target-kb">Target PDF Max Size (KB)</label>
+              <select id="pdf-target-preset">
+                <option value="150">Under 150 KB (Strict Upload)</option>
+                <option value="300" selected>Under 300 KB (Standard Certificate)</option>
+                <option value="500">Under 500 KB (Multi-Page Doc)</option>
+                <option value="1000">Under 1 MB (High Clarity Multi-Page)</option>
+                <option value="custom">Custom KB</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="pdf-custom-kb">Exact Max KB Limit</label>
+              <input type="number" id="pdf-custom-kb" min="30" max="20000" value="300" />
+            </div>
+          </div>
+
+          <div class="dropzone" id="pdf-dropzone" tabindex="0" role="button" aria-label="Upload PDF to compress">
+            <input type="file" id="pdf-file-input" accept="application/pdf,.pdf" class="hidden" />
+            <div class="dropzone-icon">📉</div>
+            <div class="dropzone-title">Tap or Drop PDF File to Compress</div>
+            <div class="dropzone-sub">Adaptive DPI &amp; JPEG optimization preserves document legibility</div>
+          </div>
+
+          <div class="result-box hidden" id="pdf-result-box">
+            <div class="metrics-grid">
+              <div class="metric-card"><span class="metric-val" id="pdf-orig-size">—</span><span class="metric-lbl">Original PDF</span></div>
+              <div class="metric-card"><span class="metric-val" id="pdf-new-size">—</span><span class="metric-lbl">Compressed PDF</span></div>
+              <div class="metric-card"><span class="metric-val" id="pdf-saved-pct">—</span><span class="metric-lbl">Reduction</span></div>
+              <div class="metric-card"><span class="metric-val" id="pdf-page-count">—</span><span class="metric-lbl">Pages</span></div>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn-primary" id="pdf-dl-btn" disabled>⬇ Download Compressed PDF</button>
+              <button type="button" class="btn-secondary" id="pdf-rerun-btn">🔄 Compress Again With Target</button>
+            </div>
+            <p class="status-line" id="pdf-status"></p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      © 2027 <a href="/">NJ Hub (newjobupdates.in)</a> · <a href="/student-tools">All Student Tools</a> · <a href="/bg-remover">BG Remover</a> · <a href="/image-to-pdf">Image to PDF</a>
+    </footer>
+  </div>
+
+  <script src="/tools/tools-common.js?v=1"></script>
+  <script>
+    function switchCompressorTab(tab) {
+      const isImg = tab === 'image';
+      document.getElementById('tab-img-btn').classList.toggle('active', isImg);
+      document.getElementById('tab-pdf-btn').classList.toggle('active', !isImg);
+      document.getElementById('panel-image').classList.toggle('hidden', !isImg);
+      document.getElementById('panel-pdf').classList.toggle('hidden', isImg);
+    }
+
+    if (location.pathname.includes('pdf-compressor')) {
+      switchCompressorTab('pdf');
+    }
+
+    // ── IMAGE COMPRESSOR ──
+    const imgPreset = document.getElementById('img-preset');
+    const imgTargetKb = document.getElementById('img-target-kb');
+    const imgResizeMode = document.getElementById('img-resize-mode');
+    const imgDropzone = document.getElementById('img-dropzone');
+    const imgInput = document.getElementById('img-file-input');
+
+    const PRESET_MAP = {
+      ssc_photo: { kb: 45, resize: '3.5x4.5' },
+      ssc_sign: { kb: 18, resize: '4x2' },
+      adre_photo: { kb: 50, resize: '3.5x4.5' },
+      doc_150: { kb: 150, resize: 'auto' }
+    };
+
+    imgPreset.addEventListener('change', () => {
+      const p = PRESET_MAP[imgPreset.value];
+      if (p) {
+        imgTargetKb.value = p.kb;
+        imgResizeMode.value = p.resize;
+      }
+      if (curImgFile) compressCurrentImage();
+    });
+
+    let curImgFile = null;
+    let curImgBlob = null;
+    let curBeforeUrl = '';
+    let curAfterUrl = '';
+
+    imgDropzone.addEventListener('click', () => imgInput.click());
+    imgDropzone.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); imgInput.click(); }
+    });
+    imgDropzone.addEventListener('dragover', (e) => { e.preventDefault(); imgDropzone.classList.add('is-dragover'); });
+    imgDropzone.addEventListener('dragleave', () => imgDropzone.classList.remove('is-dragover'));
+    imgDropzone.addEventListener('drop', (e) => {
+      e.preventDefault(); imgDropzone.classList.remove('is-dragover');
+      if (e.dataTransfer.files[0]) { curImgFile = e.dataTransfer.files[0]; compressCurrentImage(); }
+    });
+    imgInput.addEventListener('change', (e) => {
+      if (e.target.files[0]) { curImgFile = e.target.files[0]; compressCurrentImage(); }
+    });
+    document.getElementById('img-recompress-btn').addEventListener('click', () => {
+      if (curImgFile) compressCurrentImage();
+    });
+    document.getElementById('img-dl-btn').addEventListener('click', () => {
+      if (!curImgBlob || !curImgFile) return;
+      const base = curImgFile.name.replace(/\.[^.]+$/, '') || 'compressed';
+      NJTools.downloadBlob(curImgBlob, `${base}-${Math.round(curImgBlob.size / 1024)}kb.jpg`);
+    });
+
+    async function compressCurrentImage() {
+      if (!curImgFile || !curImgFile.type.startsWith('image/')) return;
+      const targetBytes = Math.max(5, Number(imgTargetKb.value) || 45) * 1024;
+      const mode = imgResizeMode.value;
+      const statusEl = document.getElementById('img-status');
+      document.getElementById('img-result-box').classList.remove('hidden');
+      statusEl.textContent = 'Compressing to target KB...';
+
+      const img = await NJTools.loadImageFromFile(curImgFile);
+      let w = img.naturalWidth || img.width;
+      let h = img.naturalHeight || img.height;
+
+      if (mode === '3.5x4.5') { w = 413; h = 531; }
+      else if (mode === '4x2') { w = 472; h = 236; }
+      else if (w > 1800 || h > 1800) {
+        const s = Math.min(1800 / w, 1800 / h);
+        w = Math.round(w * s);
+        h = Math.round(h * s);
+      }
+
+      let bestBlob = null;
+      let finalW = w, finalH = h;
+
+      // Up to 4 scale passes + binary search over JPEG quality per pass
+      for (let pass = 0; pass < 4; pass++) {
+        const canvas = NJTools.renderToJpegCanvas(img, finalW, finalH, '#ffffff');
+        let lo = 0.14, hi = 0.94, candidate = null;
+        for (let step = 0; step < 7; step++) {
+          const mid = (lo + hi) / 2;
+          const b = await NJTools.canvasToBlob(canvas, 'image/jpeg', mid);
+          if (b.size <= targetBytes) {
+            candidate = b;
+            lo = mid;
+          } else {
+            hi = mid;
+          }
+        }
+        if (candidate) {
+          bestBlob = candidate;
+          break;
+        }
+        bestBlob = await NJTools.canvasToBlob(canvas, 'image/jpeg', 0.14);
+        finalW = Math.max(120, Math.round(finalW * 0.78));
+        finalH = Math.max(80, Math.round(finalH * 0.78));
+      }
+
+      curImgBlob = bestBlob;
+      if (curBeforeUrl) URL.revokeObjectURL(curBeforeUrl);
+      if (curAfterUrl) URL.revokeObjectURL(curAfterUrl);
+      curBeforeUrl = URL.createObjectURL(curImgFile);
+      curAfterUrl = URL.createObjectURL(bestBlob);
+
+      document.getElementById('img-before').src = curBeforeUrl;
+      document.getElementById('img-after').src = curAfterUrl;
+      document.getElementById('img-orig-size').textContent = NJTools.formatBytes(curImgFile.size);
+      document.getElementById('img-new-size').textContent = NJTools.formatBytes(bestBlob.size);
+      const saved = Math.max(0, ((curImgFile.size - bestBlob.size) / curImgFile.size) * 100);
+      document.getElementById('img-saved-pct').textContent = `${saved.toFixed(0)}%`;
+      document.getElementById('img-new-dims').textContent = `${finalW}×${finalH}`;
+      statusEl.textContent = bestBlob.size <= targetBytes
+        ? `Ready! Compressed safely within ${Math.round(targetBytes / 1024)} KB limit.`
+        : `Compressed as far as possible (${NJTools.formatBytes(bestBlob.size)}). Lower target slightly if needed.`;
+    }
+
+    // ── PDF COMPRESSOR ──
+    const pdfPreset = document.getElementById('pdf-target-preset');
+    const pdfCustomKb = document.getElementById('pdf-custom-kb');
+    const pdfDropzone = document.getElementById('pdf-dropzone');
+    const pdfInput = document.getElementById('pdf-file-input');
+
+    pdfPreset.addEventListener('change', () => {
+      if (pdfPreset.value !== 'custom') pdfCustomKb.value = pdfPreset.value;
+    });
+
+    let curPdfFile = null;
+    let curPdfBlob = null;
+
+    pdfDropzone.addEventListener('click', () => pdfInput.click());
+    pdfDropzone.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pdfInput.click(); }
+    });
+    pdfDropzone.addEventListener('dragover', (e) => { e.preventDefault(); pdfDropzone.classList.add('is-dragover'); });
+    pdfDropzone.addEventListener('dragleave', () => pdfDropzone.classList.remove('is-dragover'));
+    pdfDropzone.addEventListener('drop', (e) => {
+      e.preventDefault(); pdfDropzone.classList.remove('is-dragover');
+      if (e.dataTransfer.files[0]) { curPdfFile = e.dataTransfer.files[0]; compressCurrentPdf(); }
+    });
+    pdfInput.addEventListener('change', (e) => {
+      if (e.target.files[0]) { curPdfFile = e.target.files[0]; compressCurrentPdf(); }
+    });
+    document.getElementById('pdf-rerun-btn').addEventListener('click', () => {
+      if (curPdfFile) compressCurrentPdf();
+    });
+    document.getElementById('pdf-dl-btn').addEventListener('click', () => {
+      if (!curPdfBlob || !curPdfFile) return;
+      const base = curPdfFile.name.replace(/\.pdf$/i, '') || 'document';
+      NJTools.downloadBlob(curPdfBlob, `${base}-compressed.pdf`);
+    });
+
+    async function compressCurrentPdf() {
+      if (!curPdfFile) return;
+      const statusEl = document.getElementById('pdf-status');
+      const dlBtn = document.getElementById('pdf-dl-btn');
+      dlBtn.disabled = true;
+      document.getElementById('pdf-result-box').classList.remove('hidden');
+      document.getElementById('pdf-orig-size').textContent = NJTools.formatBytes(curPdfFile.size);
+      statusEl.textContent = 'Loading PDF engine...';
+
+      try {
+        const pdfjs = await NJTools.loadPdfJs();
+        const data = new Uint8Array(await curPdfFile.arrayBuffer());
+        const pdfDoc = await pdfjs.getDocument({ data }).promise;
+        const pageCount = Math.min(pdfDoc.numPages, 40);
+        document.getElementById('pdf-page-count').textContent = String(pageCount);
+
+        const targetBytes = Math.max(30, Number(pdfCustomKb.value) || 300) * 1024;
+        const perPageBudget = Math.max(8 * 1024, (targetBytes - 4096) / pageCount);
+
+        // First render each page onto an offscreen canvas at legible scale
+        const pageCanvases = [];
+        const baseScale = perPageBudget < 35 * 1024 ? 1.15 : 1.5;
+        for (let i = 1; i <= pageCount; i++) {
+          statusEl.textContent = `Rendering & shrinking page ${i} of ${pageCount}...`;
+          const page = await pdfDoc.getPage(i);
+          const vp = page.getViewport({ scale: baseScale });
+          const canvas = document.createElement('canvas');
+          canvas.width = Math.ceil(vp.width);
+          canvas.height = Math.ceil(vp.height);
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
+          await page.render({ canvasContext: ctx, viewport: vp }).promise;
+          pageCanvases.push(canvas);
+        }
+
+        // Fit each page inside perPageBudget via quality search + downscale if needed
+        const pdfPages = [];
+        for (let i = 0; i < pageCanvases.length; i++) {
+          let work = pageCanvases[i];
+          let chosenBytes = null;
+          for (let attempt = 0; attempt < 3; attempt++) {
+            let lo = 0.2, hi = 0.85, fitBlob = null;
+            for (let step = 0; step < 5; step++) {
+              const mid = (lo + hi) / 2;
+              const b = await NJTools.canvasToBlob(work, 'image/jpeg', mid);
+              if (b.size <= perPageBudget) { fitBlob = b; lo = mid; }
+              else { hi = mid; }
+            }
+            if (fitBlob) {
+              chosenBytes = new Uint8Array(await fitBlob.arrayBuffer());
+              break;
+            }
+            if (attempt < 2) {
+              work = NJTools.renderToJpegCanvas(work, work.width * 0.78, work.height * 0.78, '#ffffff');
+            } else {
+              const minBlob = await NJTools.canvasToBlob(work, 'image/jpeg', 0.2);
+              chosenBytes = new Uint8Array(await minBlob.arrayBuffer());
+            }
+          }
+          pdfPages.push({ bytes: chosenBytes, pxW: work.width, pxH: work.height, pageSize: 'fit', marginPt: 0 });
+        }
+
+        curPdfBlob = NJTools.buildPdfFromJpegs(pdfPages);
+        document.getElementById('pdf-new-size').textContent = NJTools.formatBytes(curPdfBlob.size);
+        const pct = Math.max(0, ((curPdfFile.size - curPdfBlob.size) / curPdfFile.size) * 100);
+        document.getElementById('pdf-saved-pct').textContent = `${pct.toFixed(0)}%`;
+        dlBtn.disabled = false;
+        statusEl.textContent = `Compressed PDF ready (${NJTools.formatBytes(curPdfBlob.size)}) — tap Download!`;
+      } catch (err) {
+        statusEl.textContent = 'PDF compression error: ' + err.message;
+      }
+    }
+  </script>
+</body>
+
+</html>

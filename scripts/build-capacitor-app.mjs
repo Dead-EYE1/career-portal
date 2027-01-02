@@ -122,6 +122,34 @@ async function buildApp() {
     );
 
   fs.writeFileSync(path.join(DIST, 'index.html'), html, 'utf8');
+
+  // 6. Copy Student Tools pages & shared assets into dist-app/tools/ with relative links
+  const toolsSrc = path.join(ROOT, 'tools');
+  const toolsDest = path.join(DIST, 'tools');
+  if (fs.existsSync(toolsSrc)) {
+    fs.mkdirSync(toolsDest, { recursive: true });
+    for (const file of fs.readdirSync(toolsSrc)) {
+      const srcPath = path.join(toolsSrc, file);
+      const destPath = path.join(toolsDest, file);
+      if (!file.endsWith('.html')) {
+        if (fs.statSync(srcPath).isFile()) {
+          fs.copyFileSync(srcPath, destPath);
+        }
+        continue;
+      }
+      let toolHtml = fs.readFileSync(srcPath, 'utf8');
+      toolHtml = toolHtml
+        .replace(/href="\/assets\//g, 'href="../assets/')
+        .replace(/href="\/favicon\.ico"/g, 'href="../favicon.ico"')
+        .replace(/src="\/logo\.svg[^"]*"/g, 'src="../logo.svg"')
+        .replace(/href="\/tools\//g, 'href="./')
+        .replace(/src="\/tools\//g, 'src="./')
+        .replace(/<link rel="manifest"[^>]*>\s*/g, '')
+        .replace('</head>', '  <script>window.__MOCKOLA_APP_BASE__ = \'../index.html\';</script>\n</head>');
+      fs.writeFileSync(destPath, toolHtml, 'utf8');
+    }
+  }
+
   console.log('Built Capacitor web bundle in dist-app/');
 }
 

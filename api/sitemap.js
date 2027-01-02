@@ -95,6 +95,12 @@ module.exports = async function handler(req, res) {
   // Core portal & tool URLs
   addUrl(`${BASE_URL}/`, today, 'daily', '1.0');
   addUrl(`${BASE_URL}/mockola`, today, 'daily', '0.95');
+  addUrl(`${BASE_URL}/student-tools`, today, 'weekly', '0.9');
+  addUrl(`${BASE_URL}/bg-remover`, today, 'monthly', '0.85');
+  addUrl(`${BASE_URL}/image-to-pdf`, today, 'monthly', '0.85');
+  addUrl(`${BASE_URL}/pdf-to-image`, today, 'monthly', '0.85');
+  addUrl(`${BASE_URL}/compressor`, today, 'monthly', '0.85');
+  addUrl(`${BASE_URL}/ssc-bmi-calculator`, today, 'monthly', '0.85');
   addUrl(`${BASE_URL}/current-affairs`, today, 'weekly', '0.9');
   addUrl(`${BASE_URL}/age-calculator`, '2026-12-31', 'monthly', '0.85');
   addUrl(`${BASE_URL}/cutoff-predictor`, '2026-12-31', 'monthly', '0.85');
