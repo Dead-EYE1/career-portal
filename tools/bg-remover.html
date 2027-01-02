@@ -33,7 +33,7 @@
         "applicationCategory": "MultimediaApplication",
         "operatingSystem": "All",
         "offers": { "@type": "Offer", "price": "0", "priceCurrency": "INR" },
-        "description": "Browser-side passport photo & signature background remover with AI portrait segmentation, offline paper removal, brush touch-up, and govt form size presets."
+        "description": "Browser-side passport photo & signature background remover with AI portrait segmentation, offline paper removal, interactive crop & custom resize, and govt form size presets."
       },
       {
         "@type": "BreadcrumbList",
@@ -67,11 +67,30 @@
     }
     .swatch-btn.active { border-color: var(--accent); box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.25); }
     .swatch-dot { width: 14px; height: 14px; border-radius: 50%; border: 1px solid rgba(148,163,184,0.6); display: inline-block; }
-    .touch-toolbar {
+    .crop-toolbar {
       display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px;
       padding: 10px 12px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border);
     }
-    #edit-canvas { cursor: crosshair; touch-action: none; }
+    .crop-stage {
+      position: relative; display: inline-block; max-width: 100%; line-height: 0; overflow: hidden; border-radius: 8px;
+    }
+    .crop-stage canvas { display: block; max-width: 100%; max-height: 360px; margin: 0 auto; }
+    .crop-overlay {
+      position: absolute; inset: 0; touch-action: none; user-select: none;
+    }
+    .crop-box {
+      position: absolute; border: 2px solid #10b981;
+      box-shadow: 0 0 0 9999px rgba(2, 6, 23, 0.58);
+      cursor: move; touch-action: none;
+    }
+    .crop-handle {
+      position: absolute; width: 16px; height: 16px; border-radius: 3px;
+      background: #10b981; border: 2px solid #ffffff; touch-action: none;
+    }
+    .crop-handle.nw { top: -8px; left: -8px; cursor: nwse-resize; }
+    .crop-handle.ne { top: -8px; right: -8px; cursor: nesw-resize; }
+    .crop-handle.sw { bottom: -8px; left: -8px; cursor: nesw-resize; }
+    .crop-handle.se { bottom: -8px; right: -8px; cursor: nwse-resize; }
   </style>
 </head>
 
@@ -118,13 +137,31 @@
               <input type="range" id="bg-tolerance" min="5" max="95" value="50" />
             </div>
             <div class="field">
-              <label for="bg-size-preset">Export Dimension Preset</label>
+              <label for="bg-size-preset">Export Dimension / Resize</label>
               <select id="bg-size-preset">
-                <option value="orig">Original Image Size</option>
+                <option value="orig">Original / Cropped Size</option>
                 <option value="passport">Passport Photo (3.5×4.5 cm · 276×354 px)</option>
                 <option value="signature">Govt Signature (4×2 cm · 315×157 px)</option>
                 <option value="square">Square Profile (500×500 px)</option>
+                <option value="custom">Custom Width × Height (px)</option>
               </select>
+            </div>
+          </div>
+
+          <div id="custom-resize-row" class="form-grid-3 hidden" style="margin-top: 12px;">
+            <div class="field">
+              <label for="resize-w">Custom Width (px)</label>
+              <input type="number" id="resize-w" min="20" max="4000" value="400" />
+            </div>
+            <div class="field">
+              <label for="resize-h">Custom Height (px)</label>
+              <input type="number" id="resize-h" min="20" max="4000" value="500" />
+            </div>
+            <div class="field" style="display:flex; align-items:flex-end;">
+              <label class="swatch-btn" style="width:100%; height:42px; margin:0; justify-content:center; cursor:pointer;">
+                <input type="checkbox" id="resize-lock" checked />
+                🔒 Lock Aspect Ratio
+              </label>
             </div>
           </div>
 
@@ -158,15 +195,17 @@
             </div>
           </div>
 
-          <div class="touch-toolbar">
-            <span style="font-size:0.78rem; font-weight:700; color:var(--muted);">Touch-Up Brush:</span>
-            <button type="button" class="btn-secondary active" id="brush-none" data-brush="none">✋ View</button>
-            <button type="button" class="btn-secondary" id="brush-erase" data-brush="erase">🧽 Erase BG</button>
-            <button type="button" class="btn-secondary" id="brush-restore" data-brush="restore">🖌️ Restore</button>
-            <label style="font-size:0.78rem; color:var(--muted); display:inline-flex; align-items:center; gap:6px;">
-              Size <input type="range" id="brush-size" min="4" max="48" value="18" style="width:90px;" />
-            </label>
-            <button type="button" class="btn-secondary" id="brush-undo">↩ Undo Brush</button>
+          <div class="crop-toolbar">
+            <span style="font-size:0.78rem; font-weight:700; color:var(--muted);">Crop Tool:</span>
+            <button type="button" class="btn-secondary" id="crop-toggle-btn">✂️ Crop Image</button>
+            <select id="crop-aspect" aria-label="Crop aspect ratio" style="height:36px; padding:4px 10px; border-radius:8px; border:1px solid var(--border); background:var(--surface-soft); color:var(--text); font-size:0.82rem; font-weight:600;">
+              <option value="free">Free Crop</option>
+              <option value="passport">Passport (3.5 : 4.5)</option>
+              <option value="signature">Signature (2 : 1)</option>
+              <option value="square">Square (1 : 1)</option>
+            </select>
+            <button type="button" class="btn-primary hidden" id="crop-apply-btn" style="padding:8px 14px; font-size:0.84rem;">✓ Apply Crop</button>
+            <button type="button" class="btn-secondary" id="crop-reset-btn">↺ Reset Crop</button>
           </div>
 
           <div class="btn-row">
@@ -185,7 +224,17 @@
             <div class="preview-box">
               <h3>Processed Result (<span id="out-dims">—</span>)</h3>
               <div class="checker-bg">
-                <canvas id="edit-canvas"></canvas>
+                <div class="crop-stage" id="crop-stage">
+                  <canvas id="edit-canvas"></canvas>
+                  <div class="crop-overlay hidden" id="crop-overlay">
+                    <div class="crop-box" id="crop-box">
+                      <span class="crop-handle nw" data-handle="nw"></span>
+                      <span class="crop-handle ne" data-handle="ne"></span>
+                      <span class="crop-handle sw" data-handle="sw"></span>
+                      <span class="crop-handle se" data-handle="se"></span>
+                    </div>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -228,12 +277,24 @@
     let srcImage = null;
     let srcPixels = null; // ImageData from source scaled to canvas
     let alphaMask = null; // Float32Array (0..1 foreground confidence)
-    let undoMaskStack = [];
+    let appliedCrop = null; // { x, y, w, h } in srcPixels coords
+    let isCropping = false;
+    let draftCropPct = { x: 0.1, y: 0.1, w: 0.8, h: 0.8 };
+    let cropDragState = null;
     let selectedBg = 'transparent';
-    let brushMode = 'none';
-    let isDrawing = false;
     let segmenterPromise = null;
     let sourceFileName = 'photo';
+
+    const resizeRow = document.getElementById('custom-resize-row');
+    const resizeWEl = document.getElementById('resize-w');
+    const resizeHEl = document.getElementById('resize-h');
+    const resizeLockEl = document.getElementById('resize-lock');
+    const cropToggleBtn = document.getElementById('crop-toggle-btn');
+    const cropAspectEl = document.getElementById('crop-aspect');
+    const cropApplyBtn = document.getElementById('crop-apply-btn');
+    const cropResetBtn = document.getElementById('crop-reset-btn');
+    const cropOverlay = document.getElementById('crop-overlay');
+    const cropBox = document.getElementById('crop-box');
 
     tolInput.addEventListener('input', () => {
       tolValEl.textContent = tolInput.value;
@@ -247,7 +308,39 @@
     });
 
     sigEnhanceEl.addEventListener('change', renderComposite);
-    sizePresetEl.addEventListener('change', renderComposite);
+    sizePresetEl.addEventListener('change', () => {
+      const isCustom = sizePresetEl.value === 'custom';
+      resizeRow.classList.toggle('hidden', !isCustom);
+      if (isCustom && srcPixels) {
+        const c = getActiveCrop();
+        resizeWEl.value = Math.round(c.w);
+        resizeHEl.value = Math.round(c.h);
+      }
+      renderComposite();
+    });
+
+    function getActiveCrop() {
+      if (!srcPixels) return { x: 0, y: 0, w: 1, h: 1 };
+      return appliedCrop || { x: 0, y: 0, w: srcPixels.width, h: srcPixels.height };
+    }
+
+    resizeWEl.addEventListener('input', () => {
+      if (resizeLockEl.checked && srcPixels) {
+        const c = getActiveCrop();
+        const wVal = Math.max(20, Number(resizeWEl.value) || 20);
+        resizeHEl.value = Math.max(20, Math.round((wVal * c.h) / c.w));
+      }
+      renderComposite();
+    });
+
+    resizeHEl.addEventListener('input', () => {
+      if (resizeLockEl.checked && srcPixels) {
+        const c = getActiveCrop();
+        const hVal = Math.max(20, Number(resizeHEl.value) || 20);
+        resizeWEl.value = Math.max(20, Math.round((hVal * c.w) / c.h));
+      }
+      renderComposite();
+    });
 
     document.querySelectorAll('.swatch-btn[data-bg]').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -264,22 +357,171 @@
       renderComposite();
     });
 
-    document.querySelectorAll('[data-brush]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('[data-brush]').forEach((b) => b.classList.remove('active'));
-        btn.classList.add('active');
-        brushMode = btn.dataset.brush;
-        editCanvas.style.cursor = brushMode === 'none' ? 'default' : 'crosshair';
-      });
+    function getAspectRatioNumeric() {
+      const a = cropAspectEl.value;
+      if (a === 'passport') return 3.5 / 4.5;
+      if (a === 'signature') return 2 / 1;
+      if (a === 'square') return 1;
+      return 0;
+    }
+
+    function applyAspectToDraftCrop() {
+      const ratio = getAspectRatioNumeric();
+      if (!ratio || !srcPixels) return;
+      const imgW = srcPixels.width;
+      const imgH = srcPixels.height;
+      // Convert normalized rect to pixels, fit target aspect inside image, convert back
+      let pw = draftCropPct.w * imgW;
+      let ph = pw / ratio;
+      if (ph > imgH * 0.92) {
+        ph = imgH * 0.92;
+        pw = ph * ratio;
+      }
+      if (pw > imgW * 0.92) {
+        pw = imgW * 0.92;
+        ph = pw / ratio;
+      }
+      const cx = (draftCropPct.x + draftCropPct.w / 2) * imgW;
+      const cy = (draftCropPct.y + draftCropPct.h / 2) * imgH;
+      const nx = Math.max(0, Math.min(imgW - pw, cx - pw / 2));
+      const ny = Math.max(0, Math.min(imgH - ph, cy - ph / 2));
+      draftCropPct = { x: nx / imgW, y: ny / imgH, w: pw / imgW, h: ph / imgH };
+    }
+
+    function renderCropOverlayBox() {
+      cropBox.style.left = `${(draftCropPct.x * 100).toFixed(2)}%`;
+      cropBox.style.top = `${(draftCropPct.y * 100).toFixed(2)}%`;
+      cropBox.style.width = `${(draftCropPct.w * 100).toFixed(2)}%`;
+      cropBox.style.height = `${(draftCropPct.h * 100).toFixed(2)}%`;
+    }
+
+    function setCroppingMode(active) {
+      isCropping = active;
+      cropToggleBtn.classList.toggle('active', active);
+      cropToggleBtn.textContent = active ? '✖ Cancel Crop' : '✂️ Crop Image';
+      cropApplyBtn.classList.toggle('hidden', !active);
+      cropOverlay.classList.toggle('hidden', !active);
+      if (active && srcPixels) {
+        const c = getActiveCrop();
+        draftCropPct = {
+          x: c.x / srcPixels.width,
+          y: c.y / srcPixels.height,
+          w: c.w / srcPixels.width,
+          h: c.h / srcPixels.height
+        };
+        if (draftCropPct.w > 0.98 && draftCropPct.h > 0.98) {
+          draftCropPct = { x: 0.08, y: 0.08, w: 0.84, h: 0.84 };
+        }
+        applyAspectToDraftCrop();
+        renderComposite();
+        renderCropOverlayBox();
+        statusEl.textContent = 'Drag box or corners to frame your crop, then tap "Apply Crop".';
+      } else {
+        renderComposite();
+      }
+    }
+
+    cropToggleBtn.addEventListener('click', () => {
+      if (!srcPixels) return;
+      setCroppingMode(!isCropping);
     });
 
-    document.getElementById('brush-undo').addEventListener('click', () => {
-      if (undoMaskStack.length > 0 && alphaMask) {
-        alphaMask = undoMaskStack.pop();
-        renderComposite();
-        statusEl.textContent = 'Undid last brush stroke.';
+    cropAspectEl.addEventListener('change', () => {
+      if (!isCropping) setCroppingMode(true);
+      else {
+        applyAspectToDraftCrop();
+        renderCropOverlayBox();
       }
     });
+
+    cropApplyBtn.addEventListener('click', () => {
+      if (!srcPixels) return;
+      appliedCrop = {
+        x: Math.round(draftCropPct.x * srcPixels.width),
+        y: Math.round(draftCropPct.y * srcPixels.height),
+        w: Math.max(20, Math.round(draftCropPct.w * srcPixels.width)),
+        h: Math.max(20, Math.round(draftCropPct.h * srcPixels.height))
+      };
+      if (sizePresetEl.value === 'custom') {
+        resizeWEl.value = appliedCrop.w;
+        resizeHEl.value = appliedCrop.h;
+      }
+      setCroppingMode(false);
+      statusEl.textContent = `Crop applied (${appliedCrop.w}×${appliedCrop.h}px)!`;
+    });
+
+    cropResetBtn.addEventListener('click', () => {
+      if (!srcPixels) return;
+      appliedCrop = { x: 0, y: 0, w: srcPixels.width, h: srcPixels.height };
+      if (sizePresetEl.value === 'custom') {
+        resizeWEl.value = appliedCrop.w;
+        resizeHEl.value = appliedCrop.h;
+      }
+      setCroppingMode(false);
+      statusEl.textContent = 'Crop reset to full image.';
+    });
+
+    cropOverlay.addEventListener('pointerdown', (e) => {
+      if (!isCropping) return;
+      const handleEl = e.target.closest('.crop-handle');
+      const inBox = e.target.closest('#crop-box');
+      if (!handleEl && !inBox) return;
+      e.preventDefault();
+      cropDragState = {
+        mode: handleEl ? handleEl.dataset.handle : 'move',
+        startX: e.clientX,
+        startY: e.clientY,
+        startRect: { ...draftCropPct },
+        stageRect: cropOverlay.getBoundingClientRect()
+      };
+      cropOverlay.setPointerCapture(e.pointerId);
+    });
+
+    cropOverlay.addEventListener('pointermove', (e) => {
+      if (!cropDragState || !srcPixels) return;
+      const { mode, startX, startY, startRect, stageRect } = cropDragState;
+      const dx = (e.clientX - startX) / Math.max(40, stageRect.width);
+      const dy = (e.clientY - startY) / Math.max(40, stageRect.height);
+      const minW = 0.08;
+      const minH = 0.08;
+      const ratio = getAspectRatioNumeric();
+
+      if (mode === 'move') {
+        const nx = Math.max(0, Math.min(1 - startRect.w, startRect.x + dx));
+        const ny = Math.max(0, Math.min(1 - startRect.h, startRect.y + dy));
+        draftCropPct = { x: nx, y: ny, w: startRect.w, h: startRect.h };
+      } else {
+        let left = startRect.x;
+        let top = startRect.y;
+        let right = startRect.x + startRect.w;
+        let bottom = startRect.y + startRect.h;
+
+        if (mode.includes('w')) left = Math.max(0, Math.min(right - minW, startRect.x + dx));
+        if (mode.includes('e')) right = Math.min(1, Math.max(left + minW, startRect.x + startRect.w + dx));
+        if (mode.includes('n')) top = Math.max(0, Math.min(bottom - minH, startRect.y + dy));
+        if (mode.includes('s')) bottom = Math.min(1, Math.max(top + minH, startRect.y + startRect.h + dy));
+
+        if (ratio) {
+          const pxW = (right - left) * srcPixels.width;
+          const targetPxH = pxW / ratio;
+          const targetNormH = targetPxH / srcPixels.height;
+          if (mode.includes('n')) top = Math.max(0, bottom - targetNormH);
+          else bottom = Math.min(1, top + targetNormH);
+          // Re-clamp width if height hit stage bounds
+          const clampedPxH = (bottom - top) * srcPixels.height;
+          const clampedNormW = (clampedPxH * ratio) / srcPixels.width;
+          if (mode.includes('w')) left = Math.max(0, right - clampedNormW);
+          else right = Math.min(1, left + clampedNormW);
+        }
+
+        draftCropPct = { x: left, y: top, w: Math.max(minW, right - left), h: Math.max(minH, bottom - top) };
+      }
+      renderCropOverlayBox();
+    });
+
+    const endCropDrag = () => { cropDragState = null; };
+    cropOverlay.addEventListener('pointerup', endCropDrag);
+    cropOverlay.addEventListener('pointercancel', endCropDrag);
 
     dropzone.addEventListener('click', () => fileInput.click());
     dropzone.addEventListener('keydown', (e) => {
@@ -322,7 +564,16 @@
 
         alphaMask = new Float32Array(w * h);
         alphaMask.fill(1);
-        undoMaskStack = [];
+        appliedCrop = { x: 0, y: 0, w, h };
+        isCropping = false;
+        cropOverlay.classList.add('hidden');
+        cropToggleBtn.classList.remove('active');
+        cropToggleBtn.textContent = '✂️ Crop Image';
+        cropApplyBtn.classList.add('hidden');
+        if (sizePresetEl.value === 'custom') {
+          resizeWEl.value = w;
+          resizeHEl.value = h;
+        }
 
         origPreview.src = off.toDataURL('image/png');
         document.getElementById('orig-dims').textContent = `${w}×${h}px (${NJTools.formatBytes(file.size)})`;
@@ -410,9 +661,8 @@
             else alphaMask[i] = (fg - low) / (high - low);
           }
 
-          undoMaskStack = [];
           renderComposite();
-          statusEl.textContent = 'AI Portrait cutout complete! Switch background color above or refine with Brush.';
+          statusEl.textContent = 'AI Portrait cutout complete! Use Crop, Resize, or background colors above.';
         } else {
           runColorBasedRemoval();
         }
@@ -506,20 +756,25 @@
         }
       }
 
-      undoMaskStack = [];
       renderComposite();
       statusEl.textContent = `Applied ${modeSelect.value === 'chroma' ? 'Global Solid Backdrop' : 'Edge Flood-Fill'} removal (offline).`;
     }
 
-    function getPresetDimensions(origW, origH) {
+    function getPresetDimensions(cropW, cropH) {
       const p = sizePresetEl.value;
       if (p === 'passport') return { w: 276, h: 354 };
       if (p === 'signature') return { w: 315, h: 157 };
       if (p === 'square') return { w: 500, h: 500 };
-      return { w: origW, h: origH };
+      if (p === 'custom') {
+        return {
+          w: Math.max(20, Math.min(4000, Number(resizeWEl.value) || cropW)),
+          h: Math.max(20, Math.min(4000, Number(resizeHEl.value) || cropH))
+        };
+      }
+      return { w: cropW, h: cropH };
     }
 
-    function buildOutputCanvas(forceOpaqueColor) {
+    function buildOutputCanvas(forceOpaqueColor, ignoreCropAndResize = false) {
       const w = srcPixels.width;
       const h = srcPixels.height;
       const cutout = document.createElement('canvas');
@@ -547,7 +802,8 @@
       }
       cCtx.putImageData(outImg, 0, 0);
 
-      const dims = getPresetDimensions(w, h);
+      const crop = ignoreCropAndResize ? { x: 0, y: 0, w, h } : getActiveCrop();
+      const dims = ignoreCropAndResize ? { w, h } : getPresetDimensions(crop.w, crop.h);
       const out = document.createElement('canvas');
       out.width = dims.w;
       out.height = dims.h;
@@ -559,71 +815,36 @@
         oCtx.fillRect(0, 0, dims.w, dims.h);
       }
 
-      // Cover/contain fit cleanly
-      const scale = dims.w === w && dims.h === h
-        ? 1
-        : (sizePresetEl.value === 'signature' ? Math.min(dims.w / w, dims.h / h) : Math.max(dims.w / w, dims.h / h));
-      const dw = w * scale;
-      const dh = h * scale;
-      oCtx.drawImage(cutout, (dims.w - dw) / 2, (dims.h - dh) / 2, dw, dh);
+      if (sizePresetEl.value === 'custom' && !ignoreCropAndResize) {
+        oCtx.drawImage(cutout, crop.x, crop.y, crop.w, crop.h, 0, 0, dims.w, dims.h);
+      } else {
+        const scale = dims.w === crop.w && dims.h === crop.h
+          ? 1
+          : (sizePresetEl.value === 'signature' ? Math.min(dims.w / crop.w, dims.h / crop.h) : Math.max(dims.w / crop.w, dims.h / crop.h));
+        const dw = crop.w * scale;
+        const dh = crop.h * scale;
+        oCtx.drawImage(cutout, crop.x, crop.y, crop.w, crop.h, (dims.w - dw) / 2, (dims.h - dh) / 2, dw, dh);
+      }
       return out;
     }
 
     function renderComposite() {
       if (!srcPixels || !alphaMask) return;
-      const out = buildOutputCanvas('');
+      const out = buildOutputCanvas('', isCropping);
       editCanvas.width = out.width;
       editCanvas.height = out.height;
       editCtx.clearRect(0, 0, out.width, out.height);
       editCtx.drawImage(out, 0, 0);
-      document.getElementById('out-dims').textContent = `${out.width}×${out.height}px`;
+      const crop = getActiveCrop();
+      const target = getPresetDimensions(crop.w, crop.h);
+      document.getElementById('out-dims').textContent = isCropping
+        ? `Cropping (${out.width}×${out.height}px)`
+        : `${target.w}×${target.h}px`;
     }
-
-    // Touch-Up Brush on mask space
-    function paintBrush(clientX, clientY) {
-      if (brushMode === 'none' || !alphaMask || !srcPixels) return;
-      const rect = editCanvas.getBoundingClientRect();
-      const nx = (clientX - rect.left) / rect.width;
-      const ny = (clientY - rect.top) / rect.height;
-      const mx = nx * srcPixels.width;
-      const my = ny * srcPixels.height;
-      const radius = Number(document.getElementById('brush-size').value) * (srcPixels.width / Math.max(200, rect.width));
-      const r2 = radius * radius;
-      const targetVal = brushMode === 'erase' ? 0 : 1;
-
-      const x0 = Math.max(0, Math.floor(mx - radius));
-      const x1 = Math.min(srcPixels.width - 1, Math.ceil(mx + radius));
-      const y0 = Math.max(0, Math.floor(my - radius));
-      const y1 = Math.min(srcPixels.height - 1, Math.ceil(my + radius));
-
-      for (let y = y0; y <= y1; y++) {
-        for (let x = x0; x <= x1; x++) {
-          const dx = x - mx, dy = y - my;
-          if (dx * dx + dy * dy <= r2) {
-            alphaMask[y * srcPixels.width + x] = targetVal;
-          }
-        }
-      }
-      renderComposite();
-    }
-
-    editCanvas.addEventListener('pointerdown', (e) => {
-      if (brushMode === 'none' || !alphaMask) return;
-      undoMaskStack.push(new Float32Array(alphaMask));
-      if (undoMaskStack.length > 15) undoMaskStack.shift();
-      isDrawing = true;
-      editCanvas.setPointerCapture(e.pointerId);
-      paintBrush(e.clientX, e.clientY);
-    });
-    editCanvas.addEventListener('pointermove', (e) => {
-      if (isDrawing) paintBrush(e.clientX, e.clientY);
-    });
-    editCanvas.addEventListener('pointerup', () => { isDrawing = false; });
-    editCanvas.addEventListener('pointercancel', () => { isDrawing = false; });
 
     document.getElementById('dl-png-btn').addEventListener('click', async () => {
       if (!srcPixels) return;
-      const out = buildOutputCanvas('');
+      const out = buildOutputCanvas('', false);
       const blob = await NJTools.canvasToBlob(out, 'image/png');
       NJTools.downloadBlob(blob, `${sourceFileName}-bg-removed.png`);
     });
@@ -631,7 +852,7 @@
     document.getElementById('dl-jpg-btn').addEventListener('click', async () => {
       if (!srcPixels) return;
       const fill = selectedBg === 'transparent' ? '#ffffff' : selectedBg;
-      const out = buildOutputCanvas(fill);
+      const out = buildOutputCanvas(fill, false);
       const blob = await NJTools.canvasToBlob(out, 'image/jpeg', 0.92);
       NJTools.downloadBlob(blob, `${sourceFileName}-govt-photo.jpg`);
     });
