@@ -1406,7 +1406,7 @@ function moveToNextSessionGroup() {
 let SECTION_ORDER = ['reasoning', 'gk', 'quant', 'english'];
 const SECTION_NAMES = {
   'reasoning': 'Reasoning Ability',
-  'gk': 'Weekly GS & General Awareness',
+  'gk': 'General Awareness',
   'quant': 'Quantitative Aptitude',
   'english': 'General English',
   'hindi': 'Hindi',
