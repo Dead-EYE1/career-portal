@@ -589,3 +589,19 @@
     background: #f8fafc;
   }
 }
+
+.light-theme .home-tool-card {
+  background: #ffffff;
+  border-color: #e2e8f0;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
+}
+
+.light-theme .home-tool-card:hover {
+  border-color: #10b981;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
+}
+
+.light-theme .home-tool-icon {
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+}
