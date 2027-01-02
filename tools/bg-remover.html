@@ -123,7 +123,7 @@
         </div>
 
         <div id="bg-workspace" class="hidden" style="margin-top: 18px;">
-          <div class="form-grid-3">
+          <div class="form-grid">
             <div class="field">
               <label for="bg-mode">Removal Engine</label>
               <select id="bg-mode">
@@ -131,10 +131,6 @@
                 <option value="flood">Edge Flood-Fill (Signature / White Paper)</option>
                 <option value="chroma">Global Solid Backdrop Removal</option>
               </select>
-            </div>
-            <div class="field">
-              <label for="bg-tolerance"><span id="tol-label">AI Softness / Threshold</span>: <strong id="tol-val">50</strong></label>
-              <input type="range" id="bg-tolerance" min="5" max="95" value="50" />
             </div>
             <div class="field">
               <label for="bg-size-preset">Export Dimension / Resize</label>
@@ -145,6 +141,17 @@
                 <option value="square">Square Profile (500×500 px)</option>
                 <option value="custom">Custom Width × Height (px)</option>
               </select>
+            </div>
+          </div>
+
+          <div class="form-grid" style="margin-top: 12px;">
+            <div class="field">
+              <label for="bg-tolerance"><span id="tol-label">Cutout Threshold</span>: <strong id="tol-val">50</strong></label>
+              <input type="range" id="bg-tolerance" min="5" max="95" value="50" />
+            </div>
+            <div class="field">
+              <label for="bg-feather">Edge Blend / Feather: <strong id="feather-val">2 px</strong></label>
+              <input type="range" id="bg-feather" min="0" max="6" step="1" value="2" />
             </div>
           </div>
 
@@ -267,6 +274,8 @@
     const modeSelect = document.getElementById('bg-mode');
     const tolInput = document.getElementById('bg-tolerance');
     const tolValEl = document.getElementById('tol-val');
+    const featherInput = document.getElementById('bg-feather');
+    const featherValEl = document.getElementById('feather-val');
     const sizePresetEl = document.getElementById('bg-size-preset');
     const sigEnhanceEl = document.getElementById('sig-enhance');
     const statusEl = document.getElementById('bg-status');
@@ -276,7 +285,9 @@
 
     let srcImage = null;
     let srcPixels = null; // ImageData from source scaled to canvas
-    let alphaMask = null; // Float32Array (0..1 foreground confidence)
+    let rawFgMask = null; // Float32Array raw unfeathered foreground mask
+    let alphaMask = null; // Float32Array feathered mask (0..1)
+    let blendedRgb = null; // Uint8ClampedArray decontaminated RGB matching srcPixels
     let appliedCrop = null; // { x, y, w, h } in srcPixels coords
     let isCropping = false;
     let draftCropPct = { x: 0.1, y: 0.1, w: 0.8, h: 0.8 };
@@ -296,10 +307,25 @@
     const cropOverlay = document.getElementById('crop-overlay');
     const cropBox = document.getElementById('crop-box');
 
+    function refreshCurrentBlend() {
+      if (!srcPixels) return;
+      if (modeSelect.value === 'ai' && rawFgMask) {
+        applyAiMaskAndBlend();
+      } else if (modeSelect.value !== 'ai') {
+        runColorBasedRemoval();
+      }
+    }
+
     tolInput.addEventListener('input', () => {
       tolValEl.textContent = tolInput.value;
-      if (srcPixels && modeSelect.value !== 'ai') {
-        runColorBasedRemoval();
+      refreshCurrentBlend();
+    });
+
+    featherInput.addEventListener('input', () => {
+      featherValEl.textContent = `${featherInput.value} px`;
+      if (rawFgMask && srcPixels) {
+        applyEdgeBlendAndDecontaminate(rawFgMask);
+        renderComposite();
       }
     });
 
@@ -562,8 +588,11 @@
         offCtx.drawImage(srcImage, 0, 0, w, h);
         srcPixels = offCtx.getImageData(0, 0, w, h);
 
+        rawFgMask = new Float32Array(w * h);
+        rawFgMask.fill(1);
         alphaMask = new Float32Array(w * h);
         alphaMask.fill(1);
+        blendedRgb = new Uint8ClampedArray(srcPixels.data);
         appliedCrop = { x: 0, y: 0, w, h };
         isCropping = false;
         cropOverlay.classList.add('hidden');
@@ -650,30 +679,157 @@
             if (c1 / 4 > mid) invert = true;
           }
 
-          const tol = Number(tolInput.value) / 100; // 0.05..0.95
-          const low = Math.max(0.05, tol - 0.14);
-          const high = Math.min(0.98, tol + 0.14);
-          alphaMask = new Float32Array(w * h);
+          window.__lastAiRawMask = new Float32Array(w * h);
           for (let i = 0; i < w * h; i++) {
-            const fg = invert ? 1 - rawMask[i] : rawMask[i];
-            if (fg <= low) alphaMask[i] = 0;
-            else if (fg >= high) alphaMask[i] = 1;
-            else alphaMask[i] = (fg - low) / (high - low);
+            window.__lastAiRawMask[i] = invert ? 1 - rawMask[i] : rawMask[i];
           }
 
-          renderComposite();
-          statusEl.textContent = 'AI Portrait cutout complete! Use Crop, Resize, or background colors above.';
+          applyAiMaskAndBlend();
+          statusEl.textContent = 'AI Portrait cutout complete! Adjust Edge Blend slider or use Crop / Resize.';
         } else {
+          window.__lastAiRawMask = null;
           runColorBasedRemoval();
         }
       } catch (err) {
         console.warn('AI BG fallback to Edge Flood-Fill:', err);
+        window.__lastAiRawMask = null;
         modeSelect.value = 'flood';
         runColorBasedRemoval();
         statusEl.textContent = 'AI model could not load offline — automatically applied Edge Flood-Fill mode instead.';
       } finally {
         btn.disabled = false;
       }
+    }
+
+    function separableBoxBlur(src, w, h, radius) {
+      if (radius <= 0) return new Float32Array(src);
+      const horiz = new Float32Array(w * h);
+      const out = new Float32Array(w * h);
+      const win = radius * 2 + 1;
+
+      // Horizontal pass
+      for (let y = 0; y < h; y++) {
+        const rowOff = y * w;
+        let sum = 0;
+        for (let k = -radius; k <= radius; k++) {
+          sum += src[rowOff + Math.max(0, Math.min(w - 1, k))];
+        }
+        horiz[rowOff] = sum / win;
+        for (let x = 1; x < w; x++) {
+          const addIdx = Math.min(w - 1, x + radius);
+          const remIdx = Math.max(0, x - radius - 1);
+          sum += src[rowOff + addIdx] - src[rowOff + remIdx];
+          horiz[rowOff + x] = sum / win;
+        }
+      }
+
+      // Vertical pass
+      for (let x = 0; x < w; x++) {
+        let sum = 0;
+        for (let k = -radius; k <= radius; k++) {
+          sum += horiz[Math.max(0, Math.min(h - 1, k)) * w + x];
+        }
+        out[x] = sum / win;
+        for (let y = 1; y < h; y++) {
+          const addY = Math.min(h - 1, y + radius);
+          const remY = Math.max(0, y - radius - 1);
+          sum += horiz[addY * w + x] - horiz[remY * w + x];
+          out[y * w + x] = sum / win;
+        }
+      }
+      return out;
+    }
+
+    function applyEdgeBlendAndDecontaminate(baseMask) {
+      const w = srcPixels.width;
+      const h = srcPixels.height;
+      const srcData = srcPixels.data;
+      const radius = Math.max(0, Math.min(6, Number(featherInput.value) || 0));
+
+      rawFgMask = baseMask;
+      // Two-pass box blur approximates a smooth Gaussian feather on alpha edges
+      let soft = radius > 0 ? separableBoxBlur(separableBoxBlur(baseMask, w, h, radius), w, h, Math.max(1, Math.floor(radius * 0.7))) : new Float32Array(baseMask);
+
+      // Slightly tighten outer fringe while preserving solid interior
+      alphaMask = new Float32Array(w * h);
+      for (let i = 0; i < w * h; i++) {
+        let v = soft[i];
+        if (radius > 0) {
+          // Smooth S-curve trim reduces outer halo without harsh stair-steps
+          v = Math.max(0, Math.min(1, (v - 0.14) / 0.80));
+          v = v * v * (3 - 2 * v);
+        }
+        alphaMask[i] = v;
+      }
+
+      // Color decontamination: replace old-background spill in semi-transparent edge pixels
+      // with clean color sampled from nearest solid interior foreground pixels.
+      blendedRgb = new Uint8ClampedArray(srcData);
+      const dirs = [
+        [-1, 0], [1, 0], [0, -1], [0, 1],
+        [-1, -1], [1, -1], [-1, 1], [1, 1]
+      ];
+      const maxSearch = Math.max(4, radius * 2 + 3);
+
+      for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+          const p = y * w + x;
+          const a = alphaMask[p];
+          if (a <= 0.015 || a >= 0.94) continue;
+
+          let fr = 0, fg = 0, fb = 0, count = 0;
+          for (let d = 0; d < dirs.length; d++) {
+            const dx = dirs[d][0];
+            const dy = dirs[d][1];
+            for (let step = 1; step <= maxSearch; step++) {
+              const nx = x + dx * step;
+              const ny = y + dy * step;
+              if (nx < 0 || nx >= w || ny < 0 || ny >= h) break;
+              const np = ny * w + nx;
+              if (alphaMask[np] >= 0.90) {
+                const nIdx = np * 4;
+                fr += srcData[nIdx];
+                fg += srcData[nIdx + 1];
+                fb += srcData[nIdx + 2];
+                count++;
+                break;
+              }
+            }
+          }
+
+          if (count > 0) {
+            const idx = p * 4;
+            const cleanR = fr / count;
+            const cleanG = fg / count;
+            const cleanB = fb / count;
+            const mix = Math.min(1, (1 - a) * 1.15);
+            blendedRgb[idx] = Math.round(srcData[idx] * (1 - mix) + cleanR * mix);
+            blendedRgb[idx + 1] = Math.round(srcData[idx + 1] * (1 - mix) + cleanG * mix);
+            blendedRgb[idx + 2] = Math.round(srcData[idx + 2] * (1 - mix) + cleanB * mix);
+          }
+        }
+      }
+    }
+
+    function applyAiMaskAndBlend() {
+      if (!srcPixels || !window.__lastAiRawMask) return;
+      const w = srcPixels.width;
+      const h = srcPixels.height;
+      const raw = window.__lastAiRawMask;
+      const tol = Number(tolInput.value) / 100;
+      const low = Math.max(0.05, tol - 0.16);
+      const high = Math.min(0.98, tol + 0.16);
+      const baseMask = new Float32Array(w * h);
+
+      for (let i = 0; i < w * h; i++) {
+        const fg = raw[i];
+        if (fg <= low) baseMask[i] = 0;
+        else if (fg >= high) baseMask[i] = 1;
+        else baseMask[i] = (fg - low) / (high - low);
+      }
+
+      applyEdgeBlendAndDecontaminate(baseMask);
+      renderComposite();
     }
 
     function runColorBasedRemoval() {
@@ -698,8 +854,8 @@
       const br = sr / sc, bg = sg / sc, bb = sb / sc;
 
       const visited = new Uint8Array(w * h);
-      alphaMask = new Float32Array(w * h);
-      alphaMask.fill(1);
+      const baseMask = new Float32Array(w * h);
+      baseMask.fill(1);
 
       const distSqAt = (p) => {
         const i = p * 4;
@@ -710,8 +866,8 @@
       if (modeSelect.value === 'chroma') {
         for (let p = 0; p < w * h; p++) {
           const d = distSqAt(p);
-          if (d <= tolSq * 0.65) alphaMask[p] = 0;
-          else if (d < tolSq * 1.25) alphaMask[p] = (d - tolSq * 0.65) / (tolSq * 0.6);
+          if (d <= tolSq * 0.65) baseMask[p] = 0;
+          else if (d < tolSq * 1.25) baseMask[p] = (d - tolSq * 0.65) / (tolSq * 0.6);
         }
       } else {
         // BFS border flood-fill (ideal for white/ruled paper behind signatures & uniform backdrops)
@@ -721,7 +877,7 @@
           if (visited[p]) return;
           if (distSqAt(p) <= tolSq) {
             visited[p] = 1;
-            alphaMask[p] = 0;
+            baseMask[p] = 0;
             queue[tail++] = p;
           }
         };
@@ -738,26 +894,27 @@
           if (cy + 1 < h) tryPush(cur + w);
         }
 
-        // Feather 1px boundary pixels
+        // Feather 1px boundary pixels before multi-pixel blend
         for (let p = 0; p < w * h; p++) {
-          if (alphaMask[p] > 0) {
+          if (baseMask[p] > 0) {
             const x = p % w;
             const y = (p - x) / w;
             const hasBgNeighbor =
-              (x > 0 && alphaMask[p - 1] === 0) ||
-              (x + 1 < w && alphaMask[p + 1] === 0) ||
-              (y > 0 && alphaMask[p - w] === 0) ||
-              (y + 1 < h && alphaMask[p + w] === 0);
+              (x > 0 && baseMask[p - 1] === 0) ||
+              (x + 1 < w && baseMask[p + 1] === 0) ||
+              (y > 0 && baseMask[p - w] === 0) ||
+              (y + 1 < h && baseMask[p + w] === 0);
             if (hasBgNeighbor) {
               const d = Math.sqrt(distSqAt(p));
-              alphaMask[p] = Math.max(0.25, Math.min(1, d / (tol * 1.25)));
+              baseMask[p] = Math.max(0.25, Math.min(1, d / (tol * 1.25)));
             }
           }
         }
       }
 
+      applyEdgeBlendAndDecontaminate(baseMask);
       renderComposite();
-      statusEl.textContent = `Applied ${modeSelect.value === 'chroma' ? 'Global Solid Backdrop' : 'Edge Flood-Fill'} removal (offline).`;
+      statusEl.textContent = `Applied ${modeSelect.value === 'chroma' ? 'Global Solid Backdrop' : 'Edge Flood-Fill'} removal with smooth edge blend.`;
     }
 
     function getPresetDimensions(cropW, cropH) {
@@ -784,11 +941,12 @@
       const outImg = cCtx.createImageData(w, h);
       const enhance = sigEnhanceEl.checked;
 
+      const rgbSource = blendedRgb || srcPixels.data;
       for (let i = 0; i < w * h; i++) {
         const idx = i * 4;
-        let r = srcPixels.data[idx];
-        let g = srcPixels.data[idx + 1];
-        let b = srcPixels.data[idx + 2];
+        let r = rgbSource[idx];
+        let g = rgbSource[idx + 1];
+        let b = rgbSource[idx + 2];
         const a = Math.round(alphaMask[i] * 255);
         if (enhance && a > 0) {
           r = Math.max(0, Math.round(r * 0.55 - 20));
@@ -808,6 +966,8 @@
       out.width = dims.w;
       out.height = dims.h;
       const oCtx = out.getContext('2d');
+      oCtx.imageSmoothingEnabled = true;
+      oCtx.imageSmoothingQuality = 'high';
 
       const fill = forceOpaqueColor || (selectedBg !== 'transparent' ? selectedBg : '');
       if (fill) {
