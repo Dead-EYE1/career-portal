@@ -127,7 +127,7 @@
   <noscript>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap">
   </noscript>
-  <link rel="stylesheet" href="/job.css?v=105">
+  <link rel="stylesheet" href="/job.css?v=106">
   <link rel="stylesheet" href="/theme-light.css?v=104">
   <script>
     (function () {
@@ -970,17 +970,21 @@
           <ul class="footer-link-list">
             <li><a href="/" id="fl-home">Home</a></li>
             <li><a href="/#central-jobs-section" id="fl-govt">Govt Jobs</a></li>
-            <li><a href="/#result-admit-section" id="fl-result-admit">Result, Admit &amp; Answer Key</a></li>
-            <li><a href="/mockola" id="fl-mocktest">MockOla Free Mock Tests</a></li>
-            <li><a href="/student-tools" id="fl-student-tools">All Student Tools</a></li>
-            <li><a href="/bg-remover" id="fl-bg-remover">BG Remover (Photo &amp; Sign)</a></li>
-            <li><a href="/compressor" id="fl-compressor">Image &amp; PDF Compressor</a></li>
-            <li><a href="/image-to-pdf" id="fl-img2pdf">Image to PDF &amp; PDF to Img</a></li>
-            <li><a href="/ssc-bmi-calculator" id="fl-bmi">SSC BMI &amp; PST Calculator</a></li>
-            <li><a href="/current-affairs" id="fl-current-affairs">Current Affairs &amp; Assam GK</a></li>
-            <li><a href="/age-calculator" id="fl-age-calc">Assam Govt Age Calculator</a></li>
-            <li><a href="/cutoff-predictor" id="fl-cutoff">Cutoff &amp; Score Predictor</a></li>
+            <li><a href="/#result-admit-section" id="fl-result-admit">Result, Admit &amp; Key</a></li>
+            <li><a href="/mockola" id="fl-mocktest">MockOla Mock Tests</a></li>
+            <li><a href="/current-affairs" id="fl-current-affairs">Current Affairs &amp; GK</a></li>
             <li><a href="#" id="fl-contact" onclick="openContactModal(event)">Contact Us</a></li>
+          </ul>
+        </div>
+        <div class="footer-col" id="footer-tools">
+          <h4 class="footer-heading">Student Tools</h4>
+          <ul class="footer-link-list">
+            <li><a href="/student-tools" id="fl-student-tools">All Student Tools</a></li>
+            <li><a href="/bg-remover" id="fl-bg-remover">BG Remover &amp; Crop</a></li>
+            <li><a href="/compressor" id="fl-compressor">Image &amp; PDF Compressor</a></li>
+            <li><a href="/image-to-pdf" id="fl-img2pdf">Image to PDF Converter</a></li>
+            <li><a href="/pdf-to-image" id="fl-pdf2img">PDF to Image Converter</a></li>
+            <li><a href="/ssc-bmi-calculator" id="fl-bmi">SSC BMI &amp; Age / Cutoff</a></li>
           </ul>
         </div>
         <div class="footer-col" id="footer-info">
@@ -1017,16 +1021,19 @@
     </div>
   </footer>
 
-  <nav class="mobile-bottom-nav" id="mobile-bottom-nav">
+  <nav class="mobile-bottom-nav" id="mobile-bottom-nav" aria-label="Mobile quick navigation">
     <a href="/" class="mobile-nav-item active" id="mob-nav-home">
       <span class="nav-icon">🏠</span>
       <span>Home</span>
     </a>
-    <a href="/#central-jobs-section" class="mobile-nav-item" id="mob-nav-govt">
-      <span class="nav-icon">💼</span>
-      <span>Govt Jobs</span>
+    <a href="/#result-admit-section" class="mobile-nav-item" id="mob-nav-results">
+      <span class="nav-icon">📋</span>
+      <span>Results</span>
     </a>
-
+    <a href="/student-tools" class="mobile-nav-item" id="mob-nav-tools">
+      <span class="nav-icon">🧰</span>
+      <span>Tools</span>
+    </a>
     <a href="/mockola" class="mobile-nav-item" id="mob-nav-mocktest">
       <span class="nav-icon">📝</span>
       <span>MockOla</span>
@@ -1067,7 +1074,7 @@
     </div>
   </div>
 
-  <script type="module" src="/job.js?v=110"></script>
+  <script type="module" src="/job.js?v=111"></script>
   <script type="module">
     import { fetchJobById, fetchResultAdmitById } from '/firebase.js?v=98';
 

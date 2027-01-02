@@ -2954,8 +2954,9 @@ html.light-theme .theme-icon-moon {
 
 .footer-grid {
   display: grid;
-  grid-template-columns: 2fr 1fr 1fr 1.5fr;
-  gap: 36px;
+  grid-template-columns: 1.55fr 0.95fr 1.05fr 0.95fr 1.3fr;
+  gap: 28px;
+  align-items: start;
 }
 
 .footer-heading {
@@ -3169,6 +3170,10 @@ html.light-theme .theme-icon-moon {
   .footer-grid {
     grid-template-columns: 1fr 1fr;
     gap: 28px;
+  }
+
+  .footer-col#footer-about {
+    grid-column: 1 / -1;
   }
 
   .quick-nav-grid {
@@ -3452,10 +3457,6 @@ html.light-theme .theme-icon-moon {
     position: static;
   }
 
-  .footer-grid {
-    grid-template-columns: 1fr;
-  }
-
   /* Stack footer items */
   .join-banner {
     grid-template-columns: 1fr;
@@ -3716,7 +3717,11 @@ html.light-theme .theme-icon-moon {
 
   /* Add bottom padding to body so content isn't hidden behind bottom nav */
   body {
-    padding-bottom: 70px;
+    padding-bottom: 76px;
+  }
+
+  .footer-bottom {
+    padding-bottom: 22px;
   }
 }
 

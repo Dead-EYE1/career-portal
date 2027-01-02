@@ -1091,9 +1091,19 @@ function initNavLinks() {
 function initMobileNav() {
   const items = document.querySelectorAll('.mobile-nav-item');
   items.forEach(item => {
-    item.addEventListener('click', () => {
+    item.addEventListener('click', (e) => {
       items.forEach(i => i.classList.remove('active'));
       item.classList.add('active');
+
+      const href = item.getAttribute('href') || '';
+      if (href.includes('#') && !document.documentElement.classList.contains('job-detail-mode')) {
+        const hash = href.substring(href.indexOf('#'));
+        const target = document.querySelector(hash);
+        if (target) {
+          e.preventDefault();
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }
     });
   });
 }
